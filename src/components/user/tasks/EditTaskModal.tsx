@@ -586,9 +586,11 @@ export default function EditTaskModal({
         [departments]
     );
 
+    const hasCase = !!(task && task.case);
+
     const canSubmit =
         title.trim().length > 0 &&
-        selectedCase !== null &&
+        (!hasCase || selectedCase !== null) &&
         selectedDepartment !== null &&
         selectedEmployees.length > 0 &&
         !submitting;
@@ -620,7 +622,7 @@ export default function EditTaskModal({
         try {
             const payload = {
                 title: title.trim(),
-                case: selectedCase,
+                ...(hasCase ? { case: selectedCase } : {}),
                 department: selectedDepartment,
                 assigned_employee: selectedEmployees,
             };
@@ -706,7 +708,7 @@ export default function EditTaskModal({
 
                     <div className="shrink-0 px-8 pb-4">
                         <div className="flex flex-wrap items-center gap-1.5">
-                            {selectedCaseObj && (
+                            {hasCase && selectedCaseObj && (
                                 <span className="flex items-center gap-1.5 rounded-xl bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
                                     <FolderOpen size={11} />
                                     {selectedCaseObj.title}
@@ -789,7 +791,8 @@ export default function EditTaskModal({
                                 }}
                             />
 
-                            <NiceSelect
+                            {hasCase && (
+<NiceSelect
                                 label="پرونده"
                                 placeholder="انتخاب پرونده"
                                 emptyText="پرونده‌ای یافت نشد"
@@ -798,6 +801,7 @@ export default function EditTaskModal({
                                 onChange={() => { }}
                                 disabled={true}
                             />
+)}
 
                             <NiceSelect
                                 label="دپارتمان"

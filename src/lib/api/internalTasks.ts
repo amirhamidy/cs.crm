@@ -101,6 +101,19 @@ export const internalTasksApi = {
       }),
     ),
 
+  update: (
+    id: number,
+    data: {
+      title: string;
+      description: string;
+      assigned_to: number[];
+      created_by: number;
+    },
+  ) =>
+    mutate(
+      axiosInstance.patch<InternalTaskItem>(`${BASE}${id}/update/`, data),
+    ),
+
   updateStatus: (id: number, status: InternalTaskStatus) =>
     mutate(
       axiosInstance.patch<InternalTaskItem>(`${BASE}${id}/update/`, { status }),
@@ -171,7 +184,7 @@ export const internalTasksApi = {
   updateRoutine: (id: number, payload: UpdateInternalTaskRoutinePayload) =>
     mutate(
       axiosInstance.patch<InternalTaskRoutineItem>(
-        `${ROUTINE}${id}/update/`,
+        `${ROUTINE}${id}/patch/`,
         payload,
       ),
     ),

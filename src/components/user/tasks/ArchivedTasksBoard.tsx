@@ -26,7 +26,7 @@ const STATUS_FILTERS = [
 const ARCHIVE_PAGE_SIZE = 12;
 
 /** اگر بک‌اند فیلتر department_id/status را اعمال نکند، خودکار به «حالت امن» می‌رود. */
-let archiveSafeMode = false;
+let archiveSafeMode = true; // فیلتر سمت کلاینت: آیتم‌های لغوشده/بدون دپارتمان از لیست سرور حذف نشوند
 
 export default function ArchivedTasksBoard({ admin = false }: { admin?: boolean } = {}) {
     const me = useCurrentEmployee();
@@ -76,7 +76,9 @@ export default function ArchivedTasksBoard({ admin = false }: { admin?: boolean 
                 (!status || task.status === status) &&
                 (department_id
                     ? Number(task.department_id) === department_id
-                    : admin || allowed.includes(Number(task.department_id)));
+                    : admin ||
+                      task.department_id == null ||
+                      allowed.includes(Number(task.department_id)));
 
             if (!archiveSafeMode) {
                 const res = await tasksApi.archivePage<ArchiveTask>(

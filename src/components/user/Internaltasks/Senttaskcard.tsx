@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import {
     Ban, CalendarClock, CheckCircle2, ClipboardX, Clock, Loader, Loader2,
-    MessageSquareText, RotateCcw, Trash2, UserRound, X,
+    MessageSquareText, Pencil, RotateCcw, Trash2, UserRound, X,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAuthStore } from "@/store/authStore";
@@ -15,6 +15,7 @@ import InternalTimeRangeModal from "./InternalTimeRangeModal";
 import InternalTaskDeadlineModal from "./InternalTaskDeadlineModal";
 import InternalTaskActionModal from "./InternalTaskActionModal";
 import { reopenInternalTask } from "./Api";
+import EditInternalTaskModal from "./EditInternalTaskModal";
 
 const InternalTaskChatModal = dynamic(() => import("./InternalTaskChatModal"), { ssr: false, loading: () => null });
 
@@ -94,6 +95,7 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
     const [savingTime, setSavingTime] = useState(false);
     const [timeError, setTimeError] = useState<string | null>(null);
     const [chatOpen, setChatOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
     const [actionModal, setActionModal] = useState<"complete" | "cancel" | null>(null);
     const [reopening, setReopening] = useState(false);
     const [stepDeadline, setStepDeadline] = useState<StepDeadline>({
@@ -234,6 +236,9 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
                     </div>
 
                     <div className="flex items-center gap-1.5">
+                        <button type="button" onClick={() => setEditOpen(true)}
+                            className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 transition-colors"
+                            title="ویرایش تیکت"><Pencil size={11} /></button>
                         <button type="button" onClick={() => setChatOpen(true)}
                             className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
                             style={{ background: isDark ? "rgba(99,102,241,.1)" : "rgba(99,102,241,.07)", color: isDark ? "#a5b4fc" : "#6366f1" }}
@@ -312,6 +317,7 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
                 )}
             </AnimatePresence>
 
+            <AnimatePresence>{editOpen && <EditInternalTaskModal task={task} onClose={() => setEditOpen(false)} onUpdated={t => onUpdated?.(t)} />}</AnimatePresence>
             {actionModal && <InternalTaskActionModal isOpen action={actionModal} task={task} onClose={() => setActionModal(null)} onDone={updatedTask => { onUpdated?.(updatedTask); setActionModal(null); }} />}
             <InternalTimeRangeModal open={timeModalOpen} initialStartedAt={stepDeadline.started_at} initialDeadline={stepDeadline.deadline} loading={savingTime} error={timeError} onClose={() => setTimeModalOpen(false)} onSubmit={handleTimeSubmit} />
             <InternalTaskDeadlineModal

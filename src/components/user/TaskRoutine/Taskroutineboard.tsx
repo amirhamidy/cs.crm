@@ -1,6 +1,7 @@
 
 "use client";
 
+import EditRoutineButton from "@/components/InternalTaskRoutine/EditRoutineButton";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -55,12 +56,14 @@ function RoutineCard({
     index,
     onDelete,
     isDeleting,
+    onRoutineUpdated,
 }: {
     routine: InternalTaskRoutine;
     task: InternalTask | undefined;
     index: number;
     onDelete: (routine: InternalTaskRoutine) => void;
     isDeleting: boolean;
+    onRoutineUpdated?: (routine: InternalTaskRoutine) => void;
 }) {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
@@ -98,6 +101,7 @@ function RoutineCard({
                     {routine.is_active ? "فعال" : "متوقف‌شده"}
                 </span>
 
+                <EditRoutineButton routine={routine} onUpdated={onRoutineUpdated} />
                 <button
                     type="button"
                     onClick={() => setShowConfirm(true)}
@@ -421,6 +425,7 @@ export default function TaskRoutineBoard() {
                                 index={index}
                                 onDelete={handleDelete}
                                 isDeleting={deletingId === routine.id}
+                                onRoutineUpdated={(r) => setRoutines((prev) => prev.map((x) => (x.id === r.id ? r : x)))}
                             />
                         ))}
                     </div>

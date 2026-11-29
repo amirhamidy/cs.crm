@@ -428,7 +428,11 @@ function DepartmentManagerModal({
     }, []);
 
     const myMemberships = useMemo(
-        () => memberships.filter((item) => Number(item.employee) === Number(employeeId)),
+        () => memberships.filter((item) => {
+            const e = item.employee as unknown;
+            const id = e && typeof e === "object" ? (e as { id?: number }).id : e;
+            return Number(id) === Number(employeeId);
+        }),
         [memberships, employeeId]
     );
 
@@ -447,6 +451,10 @@ function DepartmentManagerModal({
         if (savingId !== null) return;
 
         const nextValue = !membership.is_manager;
+        if (nextValue && !myMemberships.some((m) => m.id === membership.id)) {
+            setActionError("این کاربر عضو این دپارتمان نیست");
+            return;
+        }
         setSavingId(membership.id);
         setActionError("");
 
