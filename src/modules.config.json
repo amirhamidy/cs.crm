@@ -1,6 +1,7 @@
 {
     "enabled": [
-        "calendar"
+        "calendar",
+        "departments"
     ],
     "disabled": []
 }

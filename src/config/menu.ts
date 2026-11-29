@@ -1,4 +1,4 @@
-import { Home, Users, ClipboardList, Building2, FolderKanban, CalendarCheck2, Ticket, Archive, MessageSquareText, UserRound, ListTodo, BarChart3, Trophy, ShoppingBag, Boxes, ShoppingCart, ShieldCheck, Factory, ClipboardCheck, KeyRound } from "lucide-react";
+import { Home, Users, ClipboardList, FolderKanban, CalendarCheck2, Ticket, Archive, MessageSquareText, UserRound, ListTodo, BarChart3, Trophy, ShoppingBag, Boxes, ShoppingCart, ShieldCheck, Factory, ClipboardCheck, KeyRound } from "lucide-react";
 
 import { LucideIcon } from "lucide-react";
 
@@ -83,11 +83,6 @@ export const adminMenuItems: MenuItem[] = [
     icon: Users,
     label: "صورت جلسه",
     href: "/admin/minutes/",
-  },
-  {
-    icon: Building2,
-    label: "دپارتمان‌ها",
-    href: "/admin/departments",
   },
   {
     icon: Users,
