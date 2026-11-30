@@ -22,6 +22,7 @@ import Pagination from "@/components/ui/Pagination";
 const ACTIVE_STATUS = "in_progress" as TaskStatus;
 const PAGE_SIZE = 12;
 
+const CreateTaskEntryModal = dynamic(() => import("@/components/customcomponents/tasks/CreateTaskEntryModal"), { ssr: false });
 const CreateTaskModal = dynamic(() => import("@/components/customcomponents/tasks/CreateTaskModal"), {
     ssr: false,
     loading: () => null,
@@ -369,7 +370,10 @@ function AdminTasksPageContent() {
             )}
 
             <AnimatePresence>
-                {showCreate && <CreateTaskModal isOpen={showCreate} onClose={() => setShowCreate(false)} onSuccess={handleCreateSuccess} />}
+                {showCreate && (
+                    <CreateTaskEntryModal open={showCreate} onClose={() => setShowCreate(false)} onSuccess={handleCreateSuccess}
+                        renderExisting={(close) => <CreateTaskModal isOpen onClose={close} onSuccess={handleCreateSuccess} />} />
+                )}
             </AnimatePresence>
 
             <AnimatePresence>

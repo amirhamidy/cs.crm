@@ -10,7 +10,7 @@ import axiosInstance from "@/lib/axiosInstance";
 
 import { BusyContent } from "@/components/ui/Button";
 import { ListSkeleton } from "@/components/ui/skeletons";
-interface CaseResource {
+export interface CaseResource {
     id: number;
     title: string;
 }
@@ -36,7 +36,7 @@ function toEnglishDigits(value: string) {
         .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
 }
 
-function normalizePhoneNumber(value: string) {
+export function normalizePhoneNumber(value: string) {
     const digits = toEnglishDigits(value).replace(/\D/g, "");
 
     if (digits.startsWith("0098") && digits.length === 14) {
@@ -54,7 +54,7 @@ function normalizePhoneNumber(value: string) {
     return digits.slice(0, 11);
 }
 
-async function getCustomersList() {
+export async function getCustomersList() {
     const { data } = await axiosInstance.get(
         "/customers/api/v1/customers/"
     );
@@ -74,7 +74,7 @@ const EMPTY_FORM: CustomerFormData = {
     status: 1,
 };
 
-const STATUS_OPTIONS = [
+export const STATUS_OPTIONS = [
     { id: 1, label: "مشتری بالقوه", sub: "در مرحله مذاکره و پیگیری" },
     { id: 2, label: "مشتری فعال", sub: "همکاری در جریان است" },
 ];
@@ -158,7 +158,7 @@ interface NiceSelectProps {
     disabled?: boolean;
 }
 
-function NiceSelect({
+export function NiceSelect({
     label,
     placeholder = "انتخاب کنید",
     emptyText = "موردی یافت نشد",
@@ -326,7 +326,7 @@ interface SourceSelectProps {
     deletingId: number | null;
 }
 
-function SourceSelect({
+export function SourceSelect({
     label,
     options,
     value,
