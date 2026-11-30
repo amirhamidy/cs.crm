@@ -1,5 +1,6 @@
 "use client";
 import { STAT_HINTS } from "./glossary";
+import LogDevicePanel from "./machine/LogDevicePanel";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -1512,6 +1513,15 @@ export function LogModal({
                     مدت کار: {toPersianDigits(formatHoursWorked(startTime, endTime))}
                 </p>
             )}
+
+            <LogDevicePanel
+                machineId={machineId}
+                date={date}
+                startTime={startTime}
+                endTime={endTime}
+                produced={produced}
+                waste={waste}
+            />
 
             <div className="grid grid-cols-2 gap-3">
                 <NumberField label="تعداد تولید شده" value={produced} onChange={setProduced} min="0" />

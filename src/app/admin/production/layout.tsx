@@ -31,6 +31,7 @@ const TABS: { href: string; label: string; icon: ReactNode }[] = [
     { href: "/admin/production/machine-summary", label: "عملکرد ماشین", icon: <CalendarCogIcon size={14} /> },
     { href: "/admin/production/highlights", label: "برترین‌ها و ضایعات کارکنان", icon: <Trophy size={14} /> },
     { href: "/admin/production/downtime", label: "آمار توقف دستگاه", icon: <Timer size={14} /> },
+    { href: "/admin/production/machine-report", label: "گزارش شات و قالب", icon: <Timer size={14} /> },
     { href: "/admin/production/search", label: "جستجو", icon: <Search size={14} /> },
 ];
 
