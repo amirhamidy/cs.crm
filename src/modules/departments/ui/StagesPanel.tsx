@@ -8,14 +8,14 @@ import { FreeMode } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/free-mode";
 
-import type { Department, Stage, Task } from "@/modules/departments/api/types";
+import type { Department, Stage } from "@/modules/departments/api/types";
+import type { DepartmentExtension } from "@/modules/departments/extensions";
 import StageCard from "./StageCard";
 import EditStageModal from "./EditStageModal";
 
 interface StagesPanelProps {
     department: Department;
-    tasks: Task[];
-    tasksLoading?: boolean;
+    extension?: DepartmentExtension;
     stageColors?: string[];
     onReorder: (stages: Stage[]) => void;
     onAddStage?: () => void;
@@ -23,15 +23,9 @@ interface StagesPanelProps {
     onDeleteStage?: (stage: Stage) => void;
 }
 
-const getRelationId = (value: string | number | { id: string | number } | null | undefined) => {
-    if (value === null || value === undefined) return null;
-    return typeof value === "object" ? String(value.id ?? "") : String(value);
-};
-
 export default function StagesPanel({
     department,
-    tasks = [],
-    tasksLoading = false,
+    extension,
     onAddStage,
     onEditStage,
     onDeleteStage,
@@ -132,15 +126,14 @@ export default function StagesPanel({
         }
     }, [localStages, onEditStage]);
 
-    const getStageTasks = useCallback((stage: Stage) => tasks.filter(task => getRelationId(task.current_step) === String(stage.id)), [tasks]);
-
     const handleDeleteStage = useCallback((stage: Stage) => {
-        if (!onDeleteStage || getStageTasks(stage).length > 0) return;
+        if (!onDeleteStage || extension?.stageHasTasks?.(stage)) return;
         onDeleteStage(stage);
-    }, [getStageTasks, onDeleteStage]);
+    }, [extension, onDeleteStage]);
 
     const renderStageCard = (stage: Stage, key: string, index: number, isMobile = false) => {
-        const stageTasks = getStageTasks(stage);
+        const locked = extension?.stageHasTasks?.(stage) ?? false;
+        const Slot = extension?.StageSlot;
 
         return (
             <StageCard
@@ -148,15 +141,17 @@ export default function StagesPanel({
                 stage={stage}
                 index={index}
                 isLast={isMobile || index === uniqueLocalStages.length - 1}
-                tasks={stageTasks}
-                tasksLoading={tasksLoading}
+                badge={Slot ? <Slot part="badge" stage={stage} /> : undefined}
+                summary={Slot ? <Slot part="summary" stage={stage} /> : undefined}
                 showHeader
                 showConnector={!isMobile}
-                hasDependencies={stageTasks.length > 0}
+                hasDependencies={locked}
                 dependencyMessage="این فرآیند وظیفه دارد"
                 onEditStage={onEditStage ? () => setEditingStage(stage) : undefined}
                 onDeleteStage={onDeleteStage ? () => handleDeleteStage(stage) : undefined}
-            />
+            >
+                {Slot ? <Slot part="body" stage={stage} /> : null}
+            </StageCard>
         );
     };
 

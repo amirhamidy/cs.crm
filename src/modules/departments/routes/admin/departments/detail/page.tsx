@@ -1,15 +1,16 @@
 "use client";
 
+import "@/generated/module-registers";
 import { Suspense, useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, m } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
-import { Building2, Users, ArrowRight, AlertCircle, ListChecks } from "lucide-react";
-import { fetchAllTasks } from "@/lib/api";
+import { Building2, Users, ArrowRight, AlertCircle } from "lucide-react";
 import { BoardSkeleton, DepartmentDetailSkeleton } from "@/components/ui/skeletons";
 import { useDepartmentStore } from "@/modules/departments/store/departmentStore";
-import { Stage, Employee, Task } from "@/modules/departments/api/types";
+import { Stage, Employee } from "@/modules/departments/api/types";
+import { useDepartmentExtension } from "@/modules/departments/extensions";
 import StagesPanel from "@/modules/departments/ui/StagesPanel";
 import EmployeesPanel from "@/modules/departments/ui/EmployeesPanel";
 import DeleteModal from "@/modules/departments/ui/DeleteModal";
@@ -19,12 +20,6 @@ import AddEmployeeModal from "@/modules/departments/ui/AddEmployeeModal";
 type DeleteTarget = { type: "stage"; stage: Stage } | { type: "employee"; employee: Employee } | null;
 
 const stageColors = ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#3b82f6", "#ef4444", "#14b8a6"];
-
-const getRelationId = (value: string | number | { id: string | number } | null | undefined) => {
-    if (value === null || value === undefined) return null;
-    if (typeof value === "object") return value.id == null ? null : String(value.id);
-    return String(value);
-};
 
 function DepartmentDetailPage() {
     const id = useSearchParams().get("id") ?? "";
@@ -36,23 +31,11 @@ function DepartmentDetailPage() {
     const [stageRefreshing, setStageRefreshing] = useState(false);
     const [addStageOpen, setAddStageOpen] = useState(false);
     const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
-    const [tasks, setTasks] = useState<Task[]>([]);
-    const [tasksLoading, setTasksLoading] = useState(false);
     const [pageLoading, setPageLoading] = useState(true);
 
     const department = useMemo(() => departments.find((department) => String(department.id) === String(id)) ?? null, [departments, id]);
+    const ext = useDepartmentExtension();
     const accent = department?.accent || "#6366f1";
-
-    const fetchTasks = useCallback(async () => {
-        setTasksLoading(true);
-        try {
-            setTasks((await fetchAllTasks()) as unknown as Task[]);
-        } catch {
-            setTasks([]);
-        } finally {
-            setTasksLoading(false);
-        }
-    }, []);
 
     useEffect(() => {
         let mounted = true;
@@ -60,20 +43,9 @@ function DepartmentDetailPage() {
             if (departments.length === 0) await fetchAll();
             if (mounted) setPageLoading(false);
         };
-        void Promise.all([init(), fetchTasks()]);
+        void init();
         return () => { mounted = false; };
-    }, [fetchAll, fetchTasks, departments.length]);
-
-    const departmentTasks = useMemo(() => {
-        if (!department?.stages?.length) return [];
-        const stageIds = new Set(department.stages.map((stage) => String(stage.id)));
-        return tasks.filter((task) => {
-            const stageId = getRelationId(task.current_step);
-            const status = String(task.status ?? "").toLowerCase();
-            if (!stageId || !stageIds.has(stageId)) return false;
-            return !["completed", "cancelled", "sold"].includes(status);
-        });
-    }, [tasks, department]);
+    }, [fetchAll, departments.length]);
 
     const handleConfirmDelete = async () => {
         if (!deleteTarget || !id) return;
@@ -153,7 +125,7 @@ function DepartmentDetailPage() {
                         <h3 className="truncate text-[13.5px] font-extrabold text-gray-900 dark:text-white">{department.name}</h3>
                         <div className="mt-0.5 flex items-center gap-3 text-[11px] text-gray-400 dark:text-gray-600">
                             <span className="flex items-center gap-1"><Users size={9} />{department.employees?.length ?? 0} عضو</span>
-                            <span className="flex items-center gap-1"><ListChecks size={9} />{departmentTasks.length} تسک فعال</span>
+                            {ext.HeaderExtra && <ext.HeaderExtra department={department} />}
                         </div>
                     </div>
                 </div>
@@ -187,8 +159,7 @@ function DepartmentDetailPage() {
 
                     <StagesPanel
                         department={department}
-                        tasks={departmentTasks}
-                        tasksLoading={tasksLoading}
+                        extension={ext}
                         stageColors={stageColors}
                         onAddStage={() => setAddStageOpen(true)}
                         onEditStage={async (stage, values) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/generated/module-registers";
 import { useEffect, useRef, useState, forwardRef, InputHTMLAttributes, useMemo } from "react";
 import { m, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Backdrop } from "@/components/ui/Backdrop";
@@ -13,7 +14,6 @@ import { Department } from "@/modules/departments/api/types";
 import DepartmentCard from "@/modules/departments/ui/DepartmentCard";
 import DeleteModal from "@/modules/departments/ui/DeleteModal";
 import AddDepartmentModal from "@/modules/departments/ui/AddDepartmentDrawer";
-import { fetchAllTasks } from "@/lib/api";
 
 import { BusyContent } from "@/components/ui/Button";
 interface FloatingInputProps
@@ -22,11 +22,6 @@ interface FloatingInputProps
     id: string;
 }
 
-interface TaskDependency {
-    id: number;
-    department: number | null;
-    current_step: number | null;
-}
 
 const FloatingInput = forwardRef<HTMLInputElement, FloatingInputProps>(
     ({ label, id, className = "", ...props }, ref) => (
@@ -50,61 +45,6 @@ const FloatingInput = forwardRef<HTMLInputElement, FloatingInputProps>(
 );
 
 FloatingInput.displayName = "FloatingInput";
-
-function getTaskRelationId(
-    value:
-        | string
-        | number
-        | { id: string | number }
-        | null
-        | undefined
-) {
-    if (value === null || value === undefined) {
-        return null;
-    }
-
-    if (typeof value === "object") {
-        return value.id === null || value.id === undefined
-            ? null
-            : Number(value.id);
-    }
-
-    const id = Number(value);
-
-    return Number.isNaN(id) ? null : id;
-}
-
-function extractTasks(data: unknown): TaskDependency[] {
-    if (Array.isArray(data)) {
-        return data.map((item: any) => ({
-            id: Number(item?.id),
-            department: getTaskRelationId(item?.department),
-            current_step: getTaskRelationId(item?.current_step),
-        }));
-    }
-
-    if (data && typeof data === "object") {
-        const value = data as any;
-
-        if (Array.isArray(value.results)) {
-            return value.results.map((item: any) => ({
-                id: Number(item?.id),
-                department: getTaskRelationId(item?.department),
-                current_step: getTaskRelationId(item?.current_step),
-            }));
-        }
-
-        if (Array.isArray(value.data)) {
-            return value.data.map((item: any) => ({
-                id: Number(item?.id),
-                department: getTaskRelationId(item?.department),
-                current_step: getTaskRelationId(item?.current_step),
-            }));
-        }
-    }
-
-    return [];
-}
 
 export default function DepartmentsPage() {
     const reduced = useReducedMotion() ?? false;
@@ -137,25 +77,11 @@ export default function DepartmentsPage() {
     const [editName, setEditName] = useState("");
     const [editLoading, setEditLoading] = useState(false);
     const [editSuccess, setEditSuccess] = useState(false);
-    const [tasks, setTasks] = useState<TaskDependency[]>([]);
     const editInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         fetchAll();
     }, [fetchAll]);
-
-    const fetchTasks = async () => {
-        try {
-            const all = await fetchAllTasks();
-            setTasks(extractTasks(all));
-        } catch {
-            setTasks([]);
-        }
-    };
-
-    useEffect(() => {
-        fetchTasks();
-    }, []);
 
     useEffect(() => {
         if (editDept) {
@@ -172,7 +98,7 @@ export default function DepartmentsPage() {
 
     const handleAddDepartment = async (data: { name: string }) => {
         await addDepartment(data.name);
-        await Promise.all([fetchAll(), fetchTasks()]);
+        await fetchAll();
     };
 
     const handleEditDepartment = async () => {
@@ -207,7 +133,7 @@ export default function DepartmentsPage() {
 
         try {
             await deleteDepartment(deleteTarget.id);
-            await Promise.all([fetchAll(), fetchTasks()]);
+            await fetchAll();
         } finally {
             setDeleteLoading(false);
             setDeleteTarget(null);
@@ -217,16 +143,12 @@ export default function DepartmentsPage() {
     const getDepartmentDependencies = (department: Department) => {
         const hasEmployees = (department.employees?.length ?? 0) > 0;
         const hasStages = (department.stages?.length ?? 0) > 0;
-        const hasTasks = tasks.some(
-            (task) => task.department === Number(department.id)
-        );
 
         return {
             hasDependencies:
-                hasEmployees || hasStages || hasTasks,
+                hasEmployees || hasStages,
             hasEmployees,
             hasStages,
-            hasTasks,
         };
     };
 
@@ -479,7 +401,7 @@ export default function DepartmentsPage() {
                     <div className="flex items-center gap-2">
                         <button
                             onClick={async () => {
-                                await Promise.all([fetchAll(), fetchTasks()]);
+                                await fetchAll();
                             }}
                             disabled={loading}
                             className="flex h-10 w-10 items-center justify-center rounded-2xl transition-colors disabled:opacity-50"
@@ -558,9 +480,7 @@ export default function DepartmentsPage() {
                                                     dependencies.hasDependencies
                                                 }
                                                 dependencyMessage={
-                                                    dependencies.hasTasks
-                                                        ? "این دپارتمان وظیفه دارد"
-                                                        : dependencies.hasStages
+                                                    dependencies.hasStages
                                                             ? "این دپارتمان فرآیند دارد"
                                                             : "این دپارتمان عضو دارد"
                                                 }

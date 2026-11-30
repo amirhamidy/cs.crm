@@ -6,6 +6,7 @@ import { BusyContent } from "@/components/ui/Button";
 import { AnimatePresence, m } from "framer-motion";
 import { AlarmClock, CalendarDays, CheckCircle2, Clock3, FileText, MessageSquareText, Pencil, Trash2, User, UsersRound } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
+import { tasksApi } from "@/lib/api";
 import { JALALI_MONTHS, pad2, toJalali, toPersianDigits } from "@/lib/jalali";
 import type { Task, TaskRelationId } from "@/modules/department-tasks/api/types";
 import TaskAssignees from "./TaskAssignees";
@@ -56,6 +57,8 @@ interface CaseResponse {
     customer: number;
     title: string;
 }
+
+const customerCache = new Map<string | number, CustomerResponse>();
 
 interface CustomerResponse {
     id: number;
@@ -203,7 +206,14 @@ export default function TaskCard({
         started_at: task.started_at ?? null,
         deadline: task.deadline ?? task.due_date ?? null,
     });
+    const [deadlineOpen, setDeadlineOpen] = useState(false);
+    const [deadlineChecked, setDeadlineChecked] = useState(false);
+    const [deadlineFetching, setDeadlineFetching] = useState(false);
+    const [deadlineFetchError, setDeadlineFetchError] = useState(false);
+    const [statusOpen, setStatusOpen] = useState(false);
     const [customer, setCustomer] = useState<CustomerResponse | null>(null);
+    const [customerLoading, setCustomerLoading] = useState(false);
+    const [customerError, setCustomerError] = useState(false);
 
     useEffect(() => {
         setMounted(true);
@@ -249,44 +259,46 @@ export default function TaskCard({
         });
     }, [task.started_at, task.deadline, task.due_date]);
 
-    useEffect(() => {
-        if (!taskId || !stepId) return;
-        axiosInstance
-            .get<DeadlineResponse>(
-                `/tasks/api/v1/tasks/${taskId}/steps/${stepId}/deadline/`
-            )
-            .then((res) => {
-                setSchedule({
-                    started_at: res.data?.started_at ?? null,
-                    deadline: res.data?.deadline ?? null,
-                });
-            })
-            .catch(() => undefined);
-    }, [taskId, stepId]);
+    // Deadline is fetched only when the user clicks the button (one request per click).
+    const toggleDeadline = async () => {
+        if (deadlineOpen) {
+            setDeadlineOpen(false);
+            return;
+        }
+        setDeadlineOpen(true);
+        if (deadlineChecked || !taskId || !stepId) return;
+        setDeadlineFetching(true);
+        setDeadlineFetchError(false);
+        try {
+            const d = await tasksApi.stepDeadline<DeadlineResponse>(taskId, stepId);
+            setSchedule({ started_at: d?.started_at ?? null, deadline: d?.deadline ?? null });
+            setDeadlineChecked(true);
+        } catch {
+            setDeadlineFetchError(true);
+        } finally {
+            setDeadlineFetching(false);
+        }
+    };
 
-    useEffect(() => {
-        if (!caseId) return;
-        let cancelled = false;
-        axiosInstance
-            .get<CaseResponse>(`/tasks/api/v1/cases/${caseId}/`)
-            .then((caseRes) => {
-                if (cancelled) return;
-                const customerId = caseRes.data?.customer;
-                if (!customerId) return;
-                return axiosInstance
-                    .get<CustomerResponse>(
-                        `/customers/api/v1/customers/${customerId}/`
-                    )
-                    .then((customerRes) => {
-                        if (cancelled) return;
-                        setCustomer(customerRes.data ?? null);
-                    });
-            })
-            .catch(() => undefined);
-        return () => {
-            cancelled = true;
-        };
-    }, [caseId]);
+    // Customer is loaded only on click; cached per case so repeats cost nothing.
+    const loadCustomer = async () => {
+        if (customer || customerLoading || !caseId) return;
+        const hit = customerCache.get(caseId);
+        if (hit) return setCustomer(hit);
+        setCustomerLoading(true);
+        setCustomerError(false);
+        try {
+            const caseRes = await axiosInstance.get<CaseResponse>(`/tasks/api/v1/cases/${caseId}/`);
+            const customerId = caseRes.data?.customer;
+            if (!customerId) { setCustomerError(true); return; }
+            const res = await axiosInstance.get<CustomerResponse>(`/customers/api/v1/customers/${customerId}/`);
+            if (res.data) { customerCache.set(caseId, res.data); setCustomer(res.data); }
+        } catch {
+            setCustomerError(true);
+        } finally {
+            setCustomerLoading(false);
+        }
+    };
 
     const buildEditableTask = (overrides?: Partial<Task>): Task =>
     ({
@@ -333,6 +345,7 @@ export default function TaskCard({
                 { started_at: startedAt, deadline }
             );
             setSchedule({ started_at: startedAt, deadline });
+            setDeadlineChecked(true);
             setTimeModalOpen(false);
             onUpdated?.(
                 buildEditableTask({ started_at: startedAt, deadline, due_date: deadline })
@@ -360,18 +373,12 @@ export default function TaskCard({
 
                 <div className="mb-3 flex items-start justify-between gap-3 pl-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                            className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${deadlineState.background} ${deadlineState.color}`}
-                        >
-                            <DeadlineIcon size={10} />
-                            {deadlineState.label}
-                        </span>
-
-                        {statusBadge && (
+                        {(deadlineChecked || schedule.deadline) && (
                             <span
-                                className={`flex items-center rounded-full border px-2.5 py-1 text-[10px] font-extrabold ${statusBadge.light} dark:${statusBadge.dark}`}
+                                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${deadlineState.background} ${deadlineState.color}`}
                             >
-                                {statusBadge.label}
+                                <DeadlineIcon size={10} />
+                                {deadlineState.label}
                             </span>
                         )}
                     </div>
@@ -434,24 +441,34 @@ export default function TaskCard({
                         </div>
                     )}
 
-                    {deadlineDate && (
+                    {deadlineOpen && (
                         <div className="flex items-center justify-between gap-2 rounded-2xl bg-gray-50 px-3 py-2.5 dark:bg-white/[0.035]">
-                            <div className="flex min-w-0 items-center gap-2 text-gray-500 dark:text-white/45">
-                                <CalendarDays size={13} />
-                                <div className="min-w-0">
-                                    <p className="text-[9.5px] font-bold">مهلت انجام</p>
-                                    <p className={`mt-0.5 text-[11px] font-extrabold ${deadlineState.color}`}>
-                                        {deadlineDate.full} · {deadlineDate.time}
-                                    </p>
-                                </div>
-                            </div>
-                            {startedDate && (
-                                <div className="border-r border-gray-200 pr-2 dark:border-white/[0.08]">
-                                    <p className="text-[9px] font-bold text-gray-400">شروع</p>
-                                    <p className="mt-0.5 text-[10px] font-bold text-gray-500 dark:text-white/50">
-                                        {startedDate.short}
-                                    </p>
-                                </div>
+                            {deadlineFetching ? (
+                                <p className="text-[11px] font-bold text-gray-400">در حال دریافت…</p>
+                            ) : deadlineFetchError ? (
+                                <p className="text-[11px] font-bold text-red-500">دریافت ددلاین انجام نشد، دوباره کلیک کن</p>
+                            ) : deadlineDate ? (
+                                <>
+                                    <div className="flex min-w-0 items-center gap-2 text-gray-500 dark:text-white/45">
+                                        <CalendarDays size={13} />
+                                        <div className="min-w-0">
+                                            <p className="text-[9.5px] font-bold">مهلت انجام</p>
+                                            <p className={`mt-0.5 text-[11px] font-extrabold ${deadlineState.color}`}>
+                                                {deadlineDate.full} · {deadlineDate.time}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    {startedDate && (
+                                        <div className="border-r border-gray-200 pr-2 dark:border-white/[0.08]">
+                                            <p className="text-[9px] font-bold text-gray-400">شروع</p>
+                                            <p className="mt-0.5 text-[10px] font-bold text-gray-500 dark:text-white/50">
+                                                {startedDate.short}
+                                            </p>
+                                        </div>
+                                    )}
+                                </>
+                            ) : (
+                                <p className="text-[11px] font-bold text-gray-400">ددلاینی وجود ندارد</p>
                             )}
                         </div>
                     )}
@@ -475,6 +492,38 @@ export default function TaskCard({
                         >
                             <MessageSquareText size={13} />
                             یادداشت‌ها
+                        </button>
+
+                        {!customer && caseId && (
+                            <button
+                                type="button"
+                                onClick={loadCustomer}
+                                disabled={customerLoading}
+                                title={customerError ? "دریافت نشد، دوباره کلیک کن" : undefined}
+                                className={`flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-[10.5px] font-extrabold transition-colors disabled:opacity-60 ${customerError ? "bg-red-50 text-red-500 dark:bg-red-500/10" : "bg-gray-50 text-gray-600 hover:bg-gray-100 dark:bg-white/[0.05] dark:text-white/55 dark:hover:bg-white/[0.1]"}`}
+                            >
+                                <User size={13} />
+                                {customerLoading ? "در حال دریافت…" : customerError ? "تلاش دوباره" : "مشتری"}
+                            </button>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={toggleDeadline}
+                            disabled={!taskId || !stepId}
+                            className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gray-50 px-3 text-[10.5px] font-extrabold text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white/[0.05] dark:text-white/55 dark:hover:bg-white/[0.1]"
+                        >
+                            <CalendarDays size={13} />
+                            ددلاین
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setStatusOpen(true)}
+                            className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gray-50 px-3 text-[10.5px] font-extrabold text-gray-600 transition-colors hover:bg-gray-100 dark:bg-white/[0.05] dark:text-white/55 dark:hover:bg-white/[0.1]"
+                        >
+                            <CheckCircle2 size={13} />
+                            وضعیت
                         </button>
 
                         {canManageDeadline && (
@@ -510,6 +559,54 @@ export default function TaskCard({
                         loading={deadlineLoading}
                         error={deadlineError}
                     />,
+                    document.body
+                )}
+
+            {mounted &&
+                createPortal(
+                    <AnimatePresence>
+                        {statusOpen && (
+                            <m.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="fixed inset-0 z-[70] flex items-center justify-center bg-gray-950/50 px-4 backdrop-blur-layer"
+                                onClick={() => setStatusOpen(false)}
+                            >
+                                <m.div
+                                    initial={{ scale: 0.95, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 0.95, opacity: 0 }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="w-full max-w-sm rounded-[2rem] border border-gray-100 bg-white p-6 text-right shadow-2xl dark:border-white/[0.08] dark:bg-[#111a2d]"
+                                >
+                                    <h4 className="text-[14px] font-extrabold text-gray-900 dark:text-white">وضعیت تسک</h4>
+                                    <p className="mt-1 text-[11.5px] font-medium text-gray-400">{taskTitle}</p>
+                                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                                        {statusBadge ? (
+                                            <span className={`rounded-full border px-3 py-1.5 text-[11px] font-extrabold ${statusBadge.light} dark:${statusBadge.dark}`}>
+                                                {statusBadge.label}
+                                            </span>
+                                        ) : (
+                                            <span className="text-[11.5px] font-bold text-gray-400">وضعیتی ثبت نشده است</span>
+                                        )}
+                                        {task.current_step_name && (
+                                            <span className="rounded-full bg-gray-100 px-3 py-1.5 text-[11px] font-bold text-gray-500 dark:bg-white/[0.06] dark:text-white/50">
+                                                مرحله: {task.current_step_name}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setStatusOpen(false)}
+                                        className="mt-5 flex h-10 w-full items-center justify-center rounded-full bg-gray-100 text-[11.5px] font-extrabold text-gray-500 hover:bg-gray-200 dark:bg-white/[0.06] dark:text-white/50"
+                                    >
+                                        بستن
+                                    </button>
+                                </m.div>
+                            </m.div>
+                        )}
+                    </AnimatePresence>,
                     document.body
                 )}
 

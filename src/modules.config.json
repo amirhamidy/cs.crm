@@ -1,7 +1,8 @@
 {
     "enabled": [
         "calendar",
-        "departments"
+        "departments",
+        "department-tasks"
     ],
     "disabled": []
 }
