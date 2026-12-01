@@ -49,6 +49,6 @@ export const contractsApi = {
   signatureDetail: async (id: number) => (await axiosInstance.get<ContractSignature>(URLS.signatureDetail(id))).data,
   send: (id: number) => post(URLS.send(id)),
   cancel: (id: number) => post(URLS.cancel(id)),
-  sign: (id: number, signature: string) => post(URLS.sign(id), { signature }),
-  registerSignature: (id: number, signature: string) => post(URLS.register(id), { signature }),
+  sign: (id: number, signature: string) => post(URLS.sign(id), { signature_image: signature }),
+  registerSignature: (id: number, signature: string) => post(URLS.register(id), { signature_image: signature }),
 };

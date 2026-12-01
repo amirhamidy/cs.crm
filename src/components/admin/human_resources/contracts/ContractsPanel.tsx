@@ -14,16 +14,14 @@ import { BTN_GHOST, BTN_PRIMARY, INPUT, LABEL } from "@/components/minutes/ui";
 const ACTION_BASE = "flex h-8 items-center justify-center gap-1.5 rounded-full px-3 text-[11px] font-extrabold transition disabled:cursor-not-allowed disabled:opacity-50";
 const ACTION_PRIMARY = `${ACTION_BASE} bg-indigo-600 text-white hover:bg-indigo-500`;
 const ACTION_GHOST = `${ACTION_BASE} bg-gray-50 text-gray-600 hover:bg-gray-100 dark:bg-white/[0.04] dark:text-gray-300`;
-import { getEmployees } from "../humanResourceApi";
+import { accountsApi } from "@/lib/api/accounts";
+import { NiceSelect } from "@/components/ui/NiceSelect";
 import { CONTRACT_FILTERS, CONTRACT_STATUS, PAGE_SIZE, formatFaDate } from "./contractUtils";
 import type { Contract, ContractStatus } from "@/types/contract";
 
 type SignMode = "sign" | "register";
 
-interface EmployeeOption {
-  id: number;
-  name: string;
-}
+
 
 function StatusBadge({ status }: { status: ContractStatus }) {
   const meta = CONTRACT_STATUS[status];
@@ -40,10 +38,8 @@ function ContractFormModal({
   onSaved: () => void;
 }) {
   const [title, setTitle] = useState(contract?.title ?? "");
-  const [content, setContent] = useState(contract?.content ?? "");
-  const [employee, setEmployee] = useState<number | "">(contract?.employee ?? "");
+  const [body, setBody] = useState(contract?.body ?? "");
   const [department, setDepartment] = useState<number | "">(contract?.department ?? "");
-  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [departments, setDepartments] = useState<DepartmentChoice[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -51,15 +47,10 @@ function ContractFormModal({
 
   useEffect(() => {
     let alive = true;
-    getEmployees()
-      .then((r) => {
-        if (alive) setEmployees(r.data.map((e) => ({ id: e.id, name: e.full_name || e.username })));
-      })
-      .catch((e) => alive && setError(parseApiError(e, "خطا در دریافت کارمندان").message));
     departmentsApi
       .choices()
       .then((r) => alive && setDepartments(r))
-      .catch(() => undefined);
+      .catch((e) => alive && setError(parseApiError(e, "خطا در دریافت دپارتمان‌ها").message));
     return () => {
       alive = false;
     };
@@ -68,14 +59,14 @@ function ContractFormModal({
   const submit = async () => {
     const local: Record<string, string> = {};
     if (!title.trim()) local.title = "عنوان الزامی است.";
-    if (!content.trim()) local.content = "متن قرارداد الزامی است.";
-    if (employee === "") local.employee = "کارمند را انتخاب کنید.";
+    if (!body.trim()) local.body = "متن قرارداد الزامی است.";
+    if (department === "") local.department = "دپارتمان را انتخاب کنید.";
     setFields(local);
-    if (Object.keys(local).length || employee === "") return;
+    if (Object.keys(local).length) return;
     setBusy(true);
     setError("");
     try {
-      const payload = { title: title.trim(), content, employee, department: department === "" ? null : department };
+      const payload = { title: title.trim(), body, department: department as number };
       if (contract) await contractsApi.update(contract.id, payload);
       else await contractsApi.create(payload);
       onSaved();
@@ -94,35 +85,24 @@ function ContractFormModal({
       <div className="flex flex-col gap-3">
         <div>
           <label className={LABEL}>عنوان</label>
-          <input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className={`${INPUT} !rounded-full !px-5`} value={title} onChange={(e) => setTitle(e.target.value)} />
           {err("title")}
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className={LABEL}>کارمند</label>
-            <select className={INPUT} value={employee} onChange={(e) => setEmployee(e.target.value ? Number(e.target.value) : "")}>
-              <option value="">انتخاب کنید</option>
-              {employees.map((o) => (
-                <option key={o.id} value={o.id}>{o.name}</option>
-              ))}
-            </select>
-            {err("employee")}
-          </div>
-          <div>
-            <label className={LABEL}>دپارتمان</label>
-            <select className={INPUT} value={department} onChange={(e) => setDepartment(e.target.value ? Number(e.target.value) : "")}>
-              <option value="">بدون دپارتمان</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
-            </select>
-            {err("department")}
-          </div>
+        <div>
+          <NiceSelect
+            label="دپارتمان *"
+            placeholder="انتخاب کنید"
+            emptyText="دپارتمانی یافت نشد"
+            options={departments.map((d) => ({ id: d.id, label: d.name }))}
+            value={department === "" ? null : department}
+            onChange={(id) => setDepartment(id)}
+          />
+          {err("department")}
         </div>
         <div>
           <label className={LABEL}>متن قرارداد</label>
-          <textarea className={`${INPUT} min-h-[180px]`} value={content} onChange={(e) => setContent(e.target.value)} />
-          {err("content")}
+          <textarea className={`${INPUT} min-h-[180px] !rounded-3xl !px-5`} value={body} onChange={(e) => setBody(e.target.value)} />
+          {err("body")}
         </div>
         {error && <p className="text-[12px] font-semibold text-red-500">{error}</p>}
         <div className="flex justify-end gap-2">
@@ -167,6 +147,11 @@ function SignModal({
         setBusy(false);
         return;
       }
+      if (target.is_signed) {
+        setError("شما قبلاً این قرارداد را امضا کرده‌اید.");
+        setBusy(false);
+        return;
+      }
       if (mode === "sign") await contractsApi.sign(target.id, signature);
       else await contractsApi.registerSignature(target.id, signature);
       onDone();
@@ -207,24 +192,73 @@ function SignatureImage({ src, label }: { src?: string | null; label: string }) 
   );
 }
 
-function DetailModal({ contract, onClose }: { contract: Contract; onClose: () => void }) {
+function DetailModal({ contract: initial, onClose }: { contract: Contract; onClose: () => void }) {
+  const [contract, setContract] = useState<Contract>(initial);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    contractsApi
+      .get(initial.id)
+      .then((d) => alive && setContract({ ...initial, ...d }))
+      .catch((e) => alive && setLoadError(parseApiError(e, "خطا در دریافت جزئیات قرارداد").message))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [initial]);
+  const signatures = contract.signatures || [];
+  const signedCount = signatures.filter((s: any) => s.is_signed).length;
+  
   return (
     <Modal title={contract.title} onClose={onClose} maxWidthClass="max-w-2xl">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-gray-500">
           <StatusBadge status={contract.status} />
-          {contract.employee_name && <span>{contract.employee_name}</span>}
-          {contract.department_name && <span>· {contract.department_name}</span>}
+          {contract.department_name && <span>{contract.department_name}</span>}
+          {contract.created_by_username && <span>· {contract.created_by_username}</span>}
           <span>· {formatFaDate(contract.created_at)}</span>
         </div>
+        {loading && <p className="flex items-center gap-2 text-[12px] text-gray-400"><Loader2 size={14} className="animate-spin" /> در حال دریافت جزئیات…</p>}
+        {loadError && <p className="text-[12px] font-semibold text-red-500">{loadError}</p>}
         <p className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl bg-black/[0.03] p-3 text-[12.5px] leading-7 dark:bg-white/[0.04]">
-          {contract.content}
+          {contract.body}
         </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <SignatureImage src={contract.employee_signature} label="امضای کارمند" />
-          <SignatureImage src={contract.employer_signature} label="امضای کارفرما" />
-        </div>
-        {contract.signed_at && <p className="text-[11.5px] text-gray-500">تاریخ امضا: {formatFaDate(contract.signed_at)}</p>}
+        {contract.status === "draft" && (contract.will_sign?.length ?? 0) > 0 && (
+          <div className="rounded-xl border border-gray-100 p-3 dark:border-white/[0.06]">
+            <h3 className="mb-2 text-[11.5px] font-bold text-gray-700 dark:text-gray-300">با ارسال، این افراد باید امضا کنند ({contract.will_sign!.length})</h3>
+            <div className="flex flex-wrap gap-1.5">
+              {contract.will_sign!.map((e) => (
+                <span key={e.id} className="rounded-full bg-gray-100 px-2.5 py-1 text-[10.5px] font-semibold text-gray-600 dark:bg-white/[0.06] dark:text-gray-300">{e.full_name}</span>
+              ))}
+            </div>
+          </div>
+        )}
+        {signatures.length > 0 && (
+          <div className="rounded-xl border border-gray-100 p-3 dark:border-white/[0.06]">
+            <h3 className="mb-2 text-[11.5px] font-bold text-gray-700 dark:text-gray-300">
+              امضاها ({signedCount} از {signatures.length})
+            </h3>
+            <div className="space-y-2">
+              {signatures.map((sig: any) => (
+                <div key={sig.id} className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 dark:bg-white/[0.03]">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11.5px] font-semibold text-gray-700 dark:text-gray-200">{sig.employee_name}</span>
+                    {!sig.is_signed && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9.5px] font-bold text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">منتظر امضا</span>
+                    )}
+                    {sig.is_signed && (
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-bold text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                        امضا شده
+                      </span>
+                    )}
+                  </div>
+                  {sig.signed_at && <span className="text-[10.5px] text-gray-400">{formatFaDate(sig.signed_at)}</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </Modal>
   );
@@ -244,6 +278,7 @@ export default function ContractsPanel({ canManage = false }: { canManage?: bool
   const [form, setForm] = useState<{ contract: Contract | null } | null>(null);
   const [signing, setSigning] = useState<{ contract: Contract; mode: SignMode } | null>(null);
   const [detail, setDetail] = useState<Contract | null>(null);
+  const [signedIds, setSignedIds] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -259,6 +294,12 @@ export default function ContractsPanel({ canManage = false }: { canManage?: bool
       setError("");
       try {
         const r = await contractsApi.list({ page, page_size: PAGE_SIZE, search, status }, signal);
+        if (!canManage) {
+          try {
+            const mine = await contractsApi.mySignatures();
+            setSignedIds(new Set(mine.filter((m) => m.is_signed).map((m) => (typeof m.contract === "object" ? m.contract?.id : m.contract) as number)));
+          } catch {}
+        }
         setItems(r.results);
         setCount(r.count);
       } catch (e) {
@@ -269,7 +310,7 @@ export default function ContractsPanel({ canManage = false }: { canManage?: bool
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [page, search, status],
+    [page, search, status, canManage],
   );
 
   useEffect(() => {
@@ -440,7 +481,7 @@ export default function ContractsPanel({ canManage = false }: { canManage?: bool
                                   <UserRound size={10} className="text-gray-400" />
                                 </span>
                                 <span className="truncate text-[10.5px] font-semibold text-gray-400">
-                                  {c.employee_name ?? "—"}{c.department_name ? ` · ${c.department_name}` : ""}
+                                  {c.department_name ?? "—"}
                                 </span>
                               </div>
                             </div>
@@ -462,13 +503,13 @@ export default function ContractsPanel({ canManage = false }: { canManage?: bool
                         )}
                         {canManage && c.status === "pending" && (
                           <>
-                            {!c.employer_signature && (
-                              <button type="button" disabled={busy} className={ACTION_PRIMARY} onClick={() => setSigning({ contract: c, mode: "register" })}><BadgeCheck size={12} /> ثبت امضای کارفرما</button>
-                            )}
                             <button type="button" disabled={busy} className={ACTION_GHOST} onClick={() => act(c, () => contractsApi.cancel(c.id), "قرارداد لغو شود؟")}><Ban size={12} /> لغو</button>
                           </>
                         )}
-                        {!canManage && c.status === "pending" && (
+                        {!canManage && signedIds.has(c.id) && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[10.5px] font-bold text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"><BadgeCheck size={12} /> شما امضا کرده‌اید</span>
+                        )}
+                        {!canManage && c.status === "pending" && !signedIds.has(c.id) && (
                           <button type="button" disabled={busy} className={ACTION_PRIMARY} onClick={() => setSigning({ contract: c, mode: "sign" })}><PenLine size={12} /> امضا</button>
                         )}
                         <button type="button" disabled={busy} className={ACTION_GHOST} onClick={() => setDetail(c)}>جزئیات</button>

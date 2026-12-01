@@ -3,24 +3,26 @@ export type ContractStatus = "draft" | "pending" | "signed" | "canceled";
 export interface Contract {
   id: number;
   title: string;
-  content: string;
+  body: string;
   status: ContractStatus;
-  employee: number;
-  employee_name?: string;
-  department?: number | null;
-  department_name?: string | null;
-  employee_signature?: string | null;
-  employer_signature?: string | null;
-  signed_at?: string | null;
-  created_at?: string;
+  department: number;
+  department_name?: string;
+  content_hash?: string;
+  created_by?: number;
+  created_by_username?: string;
+  signatures?: any[];
+  will_sign?: { id: number; full_name: string }[];
+  signatures_count?: number;
+  signed_count?: number;
+  sent_at?: string | null;
+  created_at: string;
   updated_at?: string;
 }
 
 export interface ContractPayload {
   title: string;
-  content: string;
-  employee: number;
-  department?: number | null;
+  body: string;
+  department: number;
 }
 
 export interface ContractListParams {
@@ -34,5 +36,7 @@ export interface ContractSignature {
   id: number;
   contract?: number | { id: number };
   status?: string;
+  is_signed?: boolean;
+  signed_at?: string | null;
   signature?: string | null;
 }
