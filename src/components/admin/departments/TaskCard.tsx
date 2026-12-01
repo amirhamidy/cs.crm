@@ -417,7 +417,7 @@ export default function TaskCard({
                 </h3>
 
                 {taskDescription && (
-                    <p className="mt-2 line-clamp-2 text-[11.5px] font-medium leading-5 text-gray-500 dark:text-white/50">
+                    <p className="mt-2 whitespace-pre-wrap break-words text-[11.5px] font-medium leading-5 text-gray-500 dark:text-white/50">
                         {taskDescription}
                     </p>
                 )}

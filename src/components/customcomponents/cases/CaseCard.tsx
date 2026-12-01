@@ -297,7 +297,7 @@ export default function CaseCard({
                             </h3>
                             {description.length > 0 && (
                                 <p
-                                    className="mt-1 line-clamp-2 text-[12px] leading-6"
+                                    className="mt-1 whitespace-pre-wrap break-words text-[12px] leading-6"
                                     style={{
                                         color: isDark ? "#94a3b8" : "#64748b",
                                         maxWidth: "180px",

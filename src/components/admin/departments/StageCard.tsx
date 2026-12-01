@@ -258,7 +258,7 @@ export default function StageCard({
                                     </div>
 
                                     {stage.description && (
-                                        <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-gray-400 dark:text-gray-500">
+                                        <p className="mt-0.5 whitespace-pre-wrap break-words text-[11px] font-medium text-gray-400 dark:text-gray-500">
                                             {
                                                 stage.description
                                             }

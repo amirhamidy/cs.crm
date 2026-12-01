@@ -362,7 +362,7 @@ function RoutineCard({
                         {task?.title || `تسک #${routine.task}`}
                     </h3>
 
-                    <p className="line-clamp-2 text-[11.5px] leading-6 text-gray-500 dark:text-white/40">
+                    <p className="whitespace-pre-wrap break-words text-[11.5px] leading-6 text-gray-500 dark:text-white/40">
                         {task?.description || "بدون توضیحات"}
                     </p>
                 </div>

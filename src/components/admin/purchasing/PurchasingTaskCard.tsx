@@ -212,7 +212,7 @@ export default function PurchasingTaskCard({
 
                     {task.description && (
                         <div className="mb-3 rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/[0.035]">
-                            <p className="line-clamp-2 text-[10px] font-medium leading-5 text-gray-500 dark:text-white/50">
+                            <p className="whitespace-pre-wrap break-words text-[10px] font-medium leading-5 text-gray-500 dark:text-white/50">
                                 {task.description}
                             </p>
                         </div>

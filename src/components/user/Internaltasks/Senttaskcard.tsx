@@ -238,7 +238,7 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
 
                 <div className="flex flex-col gap-1">
                     <h3 className="text-[13.5px] font-extrabold leading-tight" style={{ color: isDark ? "#f1f5f9" : "#1e293b" }}>{task.title}</h3>
-                    {task.description && <p className="line-clamp-2 text-[12px] leading-6" style={{ color: isDark ? "#94a3b8" : "#64748b" }}>{task.description}</p>}
+                    {task.description && <p className="whitespace-pre-wrap break-words text-[12px] leading-6" style={{ color: isDark ? "#94a3b8" : "#64748b" }}>{task.description}</p>}
                 </div>
 
                 <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-2.5" style={{ borderColor: isDark ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.05)" }}>

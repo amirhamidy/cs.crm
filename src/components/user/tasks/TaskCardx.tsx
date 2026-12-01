@@ -474,7 +474,7 @@ export default function TaskCard({
                     </h3>
                     {task.description ? (
                         <p
-                            className="line-clamp-2 text-[12px] leading-6"
+                            className="whitespace-pre-wrap break-words text-[12px] leading-6"
                             style={{ color: isDark ? "#9ca3af" : "#6b7280" }}
                         >
                             {task.description}

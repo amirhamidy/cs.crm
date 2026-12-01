@@ -38,7 +38,7 @@ export default function InternalTaskCard({
       <p className="mb-2 text-sm font-medium text-white">{task.title}</p>
 
       {task.description && (
-        <p className="mb-3 line-clamp-2 text-xs text-white/50">
+        <p className="mb-3 whitespace-pre-wrap break-words text-xs text-white/50">
           {task.description}
         </p>
       )}

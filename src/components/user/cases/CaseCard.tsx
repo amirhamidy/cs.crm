@@ -479,7 +479,7 @@ function CaseCard({
                             <span>
                                 توضیحات :
                             </span>
-                            <span className="line-clamp-2 flex-1">{description}</span>
+                            <span className="whitespace-pre-wrap break-words flex-1">{description}</span>
                         </div>
                     )}
 

@@ -485,7 +485,7 @@ export default function WarehouseEmployeeTaskCard({
                             size={11}
                             className="mt-0.5 shrink-0 text-gray-400"
                         />
-                        <p className="line-clamp-2 text-[10.5px] font-medium leading-5 text-gray-600 dark:text-gray-300">
+                        <p className="whitespace-pre-wrap break-words text-[10.5px] font-medium leading-5 text-gray-600 dark:text-gray-300">
                             {task.note}
                         </p>
                     </div>

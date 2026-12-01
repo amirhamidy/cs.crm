@@ -107,7 +107,7 @@ function TruncatedText({ text, onExpand }: { text: string; onExpand: () => void 
 
     return (
         <div>
-            <p ref={ref} className="text-sm leading-6 dark:text-gray-400 text-gray-500 line-clamp-2">{text}</p>
+            <p ref={ref} className="text-sm leading-6 dark:text-gray-400 text-gray-500 whitespace-pre-wrap break-words">{text}</p>
             {isClamped && (
                 <button onClick={onExpand} className="text-xs font-medium dark:text-violet-400 text-violet-500 mt-1 hover:underline">
                     بیشتر...

@@ -105,7 +105,7 @@ function ReceivedTaskCard({ task, employees, isRoutine = false, onUpdated }: Rec
                 </h3>
 
                 {currentTask.description && (
-                    <p className="line-clamp-3 text-[12px] font-medium leading-relaxed text-gray-500 dark:text-white/40">
+                    <p className="whitespace-pre-wrap break-words text-[12px] font-medium leading-relaxed text-gray-500 dark:text-white/40">
                         {currentTask.description}
                     </p>
                 )}

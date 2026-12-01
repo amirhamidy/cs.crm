@@ -511,7 +511,7 @@ export default function CaseTaskViewCard({
                     </h3>
 
                     {description && (
-                        <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                        <p className="mt-1.5 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
                             {description}
                         </p>
                     )}

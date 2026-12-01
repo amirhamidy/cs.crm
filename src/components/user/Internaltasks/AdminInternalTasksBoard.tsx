@@ -231,7 +231,7 @@ const AdminInternalTaskCard = memo(function AdminInternalTaskCard({
 
             <div className="relative z-10 flex flex-col gap-1">
                 <h3 className="line-clamp-1 text-[13.5px] font-extrabold" style={{ color: isDark ? "#f1f5f9" : "#1e293b" }}>{task.title || "بدون عنوان"}</h3>
-                {task.description ? <p className="line-clamp-2 text-[11.5px] leading-6" style={{ color: isDark ? "#94a3b8" : "#64748b" }}>{task.description}</p> : null}
+                {task.description ? <p className="whitespace-pre-wrap break-words text-[11.5px] leading-6" style={{ color: isDark ? "#94a3b8" : "#64748b" }}>{task.description}</p> : null}
             </div>
 
             <div className="relative z-10 flex flex-col gap-2 border-t pt-3" style={{ borderColor: isDark ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.05)" }}>

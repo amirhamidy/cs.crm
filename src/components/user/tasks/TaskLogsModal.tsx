@@ -179,7 +179,7 @@ function LogItem({ log, isLast, isDark }: { log: TaskLog; isLast: boolean; isDar
                     >
                         <MessageSquareText size={13} className="mt-0.5 shrink-0" style={{ color: meta.color }} />
                         <p
-                            className="text-[11.5px] font-semibold leading-6"
+                            className="text-[11.5px] font-semibold leading-6 whitespace-pre-wrap break-words"
                             style={{ color: isDark ? "#e5e7eb" : "#374151" }}
                         >
                             {log.note}
