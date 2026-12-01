@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, FileSignature, Loader2, MapPin, PenLine, Plus, RefreshCw, Search, UserRound } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, FileText, FileSignature, Loader2, MapPin, PenLine, Plus, RefreshCw, Search, UserRound } from "lucide-react";
 import { minutesApi } from "@/lib/minutesApi";
 import { STATUS_FILTERS, formatDateTime, parseApiError } from "@/lib/minutesUtils";
 import MeetingStatusBadge from "./MeetingStatusBadge";
@@ -43,6 +43,16 @@ export default function MinutesListPage({ basePath }: { basePath: string }) {
     return () => controller.abort();
   }, [load]);
 
+  const stats = [
+    { label: "کل", value: items.length, icon: FileText, cls: "bg-indigo-500/10 text-indigo-500" },
+    { label: "پیش‌نویس", value: items.filter((i) => i.status === "draft").length, icon: FileSignature, cls: "bg-slate-500/10 text-slate-500" },
+    { label: "در انتظار امضا", value: items.filter((i) => i.status === "pending").length, icon: Clock, cls: "bg-amber-500/10 text-amber-500" },
+    { label: "امضا‌شده", value: items.filter((i) => i.status === "signed").length, icon: CheckCircle2, cls: "bg-emerald-500/10 text-emerald-500" },
+  ];
+  const accent: Record<string, string> = {
+    draft: "bg-slate-400", pending: "bg-amber-500", signed: "bg-emerald-500", canceled: "bg-rose-500",
+  };
+
   const filtered = status !== "" || search !== "";
 
   return (
@@ -73,6 +83,22 @@ export default function MinutesListPage({ basePath }: { basePath: string }) {
           </Link>
         </div>
       </div>
+
+      {!loading && !error && !filtered && items.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className={`${CARD} flex items-center gap-3 p-3.5`}>
+              <div className={`flex h-10 w-10 items-center justify-center rounded-2xl ${s.cls}`}>
+                <s.icon size={18} />
+              </div>
+              <div>
+                <p className="text-[18px] font-extrabold leading-6 text-gray-900 dark:text-white">{s.value.toLocaleString("fa-IR")}</p>
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">{s.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -145,8 +171,9 @@ export default function MinutesListPage({ basePath }: { basePath: string }) {
               <Link
                 key={m.id}
                 href={`${basePath}/${m.id}`}
-                className={`${CARD} group flex flex-col gap-3 p-4 transition-shadow hover:shadow-[0_0_0_1px_rgba(99,102,241,0.35),0_10px_30px_rgba(99,102,241,0.18)]`}
+                className={`${CARD} group relative flex flex-col gap-3 overflow-hidden p-4 pt-5 transition-all hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(99,102,241,0.35),0_10px_30px_rgba(99,102,241,0.18)]`}
               >
+                <span className={`absolute inset-x-0 top-0 h-1 ${accent[m.status] ?? "bg-slate-400"}`} aria-hidden />
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="line-clamp-2 text-[13.5px] font-extrabold leading-6 text-gray-800 dark:text-gray-100">
                     {m.title}
@@ -154,7 +181,7 @@ export default function MinutesListPage({ basePath }: { basePath: string }) {
                   <MeetingStatusBadge status={m.status} />
                 </div>
 
-                <div className="flex flex-col gap-1.5 text-[11.5px] text-gray-400 dark:text-gray-500">
+                <div className="flex flex-col gap-2 rounded-2xl bg-black/[0.025] p-3 text-[11.5px] text-gray-500 dark:bg-white/[0.03] dark:text-gray-400">
                   <span className="flex items-center gap-1.5">
                     <CalendarDays size={13} /> {formatDateTime(m.held_at)}
                   </span>

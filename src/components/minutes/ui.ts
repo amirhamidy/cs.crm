@@ -1,9 +1,9 @@
 /** کلاس‌های مشترک برای هماهنگی با ظاهر بقیه‌ی پنل */
 export const CARD =
-  "rounded-2xl border border-black/[0.06] bg-[#fafafa] dark:border-white/[0.06] dark:bg-white/[0.02]";
+  "rounded-3xl border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/[0.07] dark:bg-white/[0.03] dark:shadow-none";
 
 export const INPUT =
-  "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-[12.5px] text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-100 dark:placeholder:text-gray-600";
+  "w-full rounded-2xl border border-black/10 bg-[#fafafa] px-3.5 py-3 text-[12.5px] text-gray-800 outline-none transition-colors placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-100 dark:placeholder:text-gray-600";
 
 export const INPUT_ERROR = "!border-red-500/60 focus:!border-red-500 focus:!ring-red-500/20";
 

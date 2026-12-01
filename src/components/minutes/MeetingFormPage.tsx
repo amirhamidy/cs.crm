@@ -15,6 +15,7 @@ import { useUserOptions } from "@/hooks/useUserOptions";
 import SignerDraftForm from "./SignerDraftForm";
 import { BTN_GHOST, BTN_PRIMARY, CARD, INPUT, INPUT_ERROR, LABEL } from "./ui";
 import type { MeetingDetail, SignerInput } from "@/types/minutes";
+import JalaliDateTimeField from "@/components/ui/JalaliDateTimeField";
 
 interface Props {
   basePath: string; // "/admin/minutes" | "/user/minutes"
@@ -176,6 +177,7 @@ export default function MeetingFormPage({ basePath, mode }: Props) {
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         <section className={`${CARD} flex flex-col gap-4 p-4 sm:p-5`}>
+          <h2 className="border-b border-black/5 pb-3 text-[13px] font-extrabold text-gray-800 dark:border-white/5 dark:text-gray-100">اطلاعات جلسه</h2>
           <div>
             <label htmlFor="m-title" className={LABEL}>عنوان جلسه</label>
             <input
@@ -192,12 +194,11 @@ export default function MeetingFormPage({ basePath, mode }: Props) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="m-held" className={LABEL}>زمان برگزاری</label>
-              <input
+              <JalaliDateTimeField
                 id="m-held"
-                type="datetime-local"
                 value={heldAt}
-                onChange={(e) => setHeldAt(e.target.value)}
-                className={`${INPUT} ${errors.held_at ? INPUT_ERROR : ""}`}
+                onChange={setHeldAt}
+                hasError={!!errors.held_at}
               />
               {errors.held_at && <p className="mt-1 text-[11.5px] font-semibold text-red-500">{errors.held_at}</p>}
             </div>
@@ -256,7 +257,7 @@ export default function MeetingFormPage({ basePath, mode }: Props) {
                   .map((s, idx) => (
                     <li
                       key={`${s.user ?? s.full_name}-${idx}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-black/[0.06] bg-white px-3 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.02]"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-[#fafafa] px-3 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.02]"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <UserRound size={15} className="shrink-0 text-slate-400" />

@@ -194,7 +194,7 @@ export default function MeetingDetailPage({ basePath }: { basePath: string }) {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-3 sm:p-4 md:p-6" dir="rtl">
       {/* Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className={`${CARD} flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between`}>
         <div className="flex items-start gap-3">
           <Link
             href={basePath}
@@ -264,7 +264,7 @@ export default function MeetingDetailPage({ basePath }: { basePath: string }) {
 
       {/* Sign call-to-action */}
       {mySigner && meeting.status === "pending" && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-indigo-500/30 bg-indigo-500/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-3xl border border-indigo-500/30 bg-indigo-500/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-[13px] font-extrabold text-indigo-600 dark:text-indigo-300">امضای شما در انتظار است</p>
             <p className="mt-0.5 text-[11.5px] text-gray-500 dark:text-gray-400">
@@ -279,9 +279,9 @@ export default function MeetingDetailPage({ basePath }: { basePath: string }) {
 
       {/* Body */}
       <section className={`${CARD} p-4 sm:p-5`}>
-        <h2 className="mb-3 text-[13px] font-extrabold text-gray-800 dark:text-gray-100">متن صورت‌جلسه</h2>
+        <h2 className="mb-4 border-b border-black/5 pb-3 text-[13px] font-extrabold text-gray-800 dark:border-white/5 dark:text-gray-100">متن صورت‌جلسه</h2>
         {meeting.body?.trim() ? (
-          <p className="whitespace-pre-wrap break-words text-[13px] leading-8 text-gray-700 dark:text-gray-300">
+          <p className="whitespace-pre-wrap break-words rounded-2xl bg-[#fafafa] p-4 text-[13px] leading-8 text-gray-700 dark:bg-white/[0.02] dark:text-gray-300">
             {meeting.body}
           </p>
         ) : (
