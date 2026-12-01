@@ -78,6 +78,7 @@ const SWEEP_COLORS: Record<string, string> = {
     delete: "#ef4444",
     edit: "linear-gradient(90deg, #3b82f6, #8b5cf6)",
     scores: "#eab308",
+    portal: "#8b5cf6",
     call: "#22c55e",
 };
 
@@ -402,7 +403,7 @@ export default function CustomerCard({
         {
             key: "delete",
             icon: <Trash2 size={16} />,
-            offset: { x: 36, y: -22 },
+            offset: { x: 0, y: -27 },
             delay: 0,
             disabled: hasActiveCase,
             onClick: (e: React.MouseEvent) => {
@@ -417,7 +418,7 @@ export default function CustomerCard({
         {
             key: "edit",
             icon: <SquarePen size={16} />,
-            offset: { x: -36, y: -22 },
+            offset: { x: -54, y: -27 },
             delay: 0.08,
             disabled: false,
             onClick: (e: React.MouseEvent) => {
@@ -429,7 +430,7 @@ export default function CustomerCard({
         {
             key: "scores",
             icon: <MessageCircle size={16} />,
-            offset: { x: 36, y: 30 },
+            offset: { x: 54, y: -27 },
             delay: 0.16,
             disabled: false,
             onClick: (e: React.MouseEvent) => {
@@ -441,7 +442,7 @@ export default function CustomerCard({
         {
             key: "call",
             icon: <Phone size={16} />,
-            offset: { x: -36, y: 30 },
+            offset: { x: -27, y: 27 },
             delay: 0.24,
             disabled: false,
             href: phoneHref,
@@ -461,7 +462,6 @@ export default function CustomerCard({
                 setShowPortalAccess(true);
             },
             title: "ساخت دسترسی پرتال",
-            noAnimation: true,
         }] : []),
     ];
 
@@ -699,7 +699,6 @@ export default function CustomerCard({
                                                 iconColor={iconColor}
                                                 title={action.title}
                                                 href={action.href}
-                                                noAnimation={!!action.noAnimation}
                                                 onEnter={() => {
                                                     if (
                                                         action.key === "delete" &&
