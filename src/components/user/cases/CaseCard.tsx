@@ -15,7 +15,9 @@ import {
     Briefcase,
     Building2,
     ListTodo,
+    FileBarChart,
 } from "lucide-react";
+import CaseReportModal from "./CaseReportModal";
 import type { CaseItem } from "@/types/case";
 import type { Customer } from "@/types/customer";
 import type { Department } from "@/types/department";
@@ -250,6 +252,7 @@ function CaseCard({
     const [hovered, setHovered] = useState(false);
     const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
 
+    const [showReport, setShowReport] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
     const [isDeletingState, setIsDeletingState] = useState(false);
     const [deleteError, setDeleteError] = useState("");
@@ -351,6 +354,18 @@ function CaseCard({
             icon: <ListTodo size={16} />,
         },
         {
+            key: "report",
+            tooltip: "گزارش پرونده",
+            disabled: false,
+            delay: 0.035,
+            color: tasksColor,
+            onClick: (e: ReactMouseEvent) => {
+                e.stopPropagation();
+                setShowReport(true);
+            },
+            icon: <FileBarChart size={16} />,
+        },
+        {
             key: "edit",
             tooltip: "ویرایش اطلاعات",
             disabled: false,
@@ -382,6 +397,7 @@ function CaseCard({
 
     return (
         <>
+            <CaseReportModal caseId={showReport ? item.id : null} onClose={() => setShowReport(false)} />
             <motion.div
                 ref={cardRef}
                 initial={{ opacity: 0, y: 12 }}
@@ -639,6 +655,21 @@ function CaseCard({
                                 >
                                     <ListTodo size={17} />
                                     مشاهده وظایف {caseTasks.length > 0 && `(${caseTasks.length})`}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowMobileSheet(false);
+                                        setShowReport(true);
+                                    }}
+                                    className="flex w-full items-center gap-3 rounded-2xl p-3 text-sm font-bold text-gray-700 dark:text-gray-200"
+                                    style={{
+                                        background: isDark ? "rgba(255,255,255,0.05)" : "#f8fafc",
+                                    }}
+                                >
+                                    <FileBarChart size={17} />
+                                    گزارش پرونده
                                 </button>
 
                                 <button
