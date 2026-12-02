@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Eye, Loader2, RotateCcw, Save, Search, ShieldOff } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, Loader2, RotateCcw, Save, Search, ShieldCheck, ShieldOff } from "lucide-react";
 import { accessApi } from "@/lib/api/access";
 import type { PermissionGroup } from "@/lib/api/access";
 import { permissionSections } from "@/config/permissionSections";
@@ -36,6 +36,12 @@ function regroup(groups: PermissionGroup[]): Group[] {
   if (rest.length) out.push({ group: "سایر", resources: rest });
   return out;
 }
+
+const QUICK = [
+  { mode: "none" as const, label: "بدون دسترسی", icon: ShieldOff, cls: "bg-rose-500/10 text-rose-600" },
+  { mode: "view" as const, label: "فقط مشاهده", icon: Eye, cls: "bg-sky-500/10 text-sky-600" },
+  { mode: "full" as const, label: "دسترسی کامل", icon: ShieldCheck, cls: "bg-emerald-500/10 text-emerald-600" },
+];
 
 const codeOf = (r: Res, a: string) => r.actions.find((x) => x.action === a)?.code;
 const allCodes = (r: Res) => r.actions.map((a) => a.code);
@@ -281,6 +287,9 @@ export default function PermissionsEditor({ employeeId, employeeName, onDirtyCha
       </div>
 
       {/* ماتریس */}
+      <p className="px-4 pt-3 text-[10.5px] font-semibold text-gray-400">
+        با فعال کردن هر دسترسی، «مشاهده» همان منبع هم خودکار فعال می‌شود. غیرفعال کردن «مشاهده» همه‌ی دسترسی‌های آن منبع را برمی‌دارد.
+      </p>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
         {shown.length === 0 && <p className="py-10 text-center text-[12.5px] text-gray-400">موردی یافت نشد</p>}
         {shown.map((g) => {
@@ -295,20 +304,21 @@ export default function PermissionsEditor({ employeeId, employeeName, onDirtyCha
                   </span>
                 </div>
                 <div className="flex gap-1">
-                  <button type="button" onClick={() => setGroup(g, "none")} className="flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-1 text-[10.5px] font-bold text-rose-600">
-                    <ShieldOff size={11} /> بدون دسترسی
-                  </button>
-                  <button type="button" onClick={() => setGroup(g, "view")} className="flex items-center gap-1 rounded-full bg-sky-500/10 px-2.5 py-1 text-[10.5px] font-bold text-sky-600">
-                    <Eye size={11} /> فقط مشاهده
-                  </button>
-                  <button type="button" onClick={() => setGroup(g, "full")} className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10.5px] font-bold text-emerald-600">
-                    دسترسی کامل
-                  </button>
+                  {QUICK.map((q) => (
+                    <button
+                      key={q.mode}
+                      type="button"
+                      onClick={() => setGroup(g, q.mode)}
+                      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold ${q.cls}`}
+                    >
+                      <q.icon size={11} /> {q.label}
+                    </button>
+                  ))}
                 </div>
               </header>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[460px] text-[12.5px]">
-                  <thead>
+                  <thead className="sticky top-0 z-10 bg-white dark:bg-[#111827]">
                     <tr className="text-[10.5px] font-bold text-gray-400">
                       <th className="p-2 text-right font-bold">منبع</th>
                       {COLS.map((c) => (
