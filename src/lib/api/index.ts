@@ -35,3 +35,4 @@ export type { PurchasingArchiveStatus, PurchasingCounts } from "./purchasing";
 export { qualityControlApi } from "./qualityControl";
 export type { QCListStatus, QCReviewedStatus, QCCounts } from "./qualityControl";
 export { fetchStatusPage, fetchStatusCount, listAllByStatus, isStatusFilterServerSide } from "./statusPage";
+export { accessApi } from "./access";

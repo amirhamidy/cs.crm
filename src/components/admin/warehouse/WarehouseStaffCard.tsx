@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Loader2, Power, Trash2, Warehouse as WarehouseIcon, X } from "lucide-react";
@@ -135,7 +136,7 @@ export default function WarehouseStaffCard({ staff, index, onDelete, onUpdated }
                 </svg>
 
                 <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5">
-                    <button
+                    <Can resource="warehouse_staff" action="delete"><button
                         type="button"
                         onClick={(e) => {
                             e.stopPropagation();
@@ -149,7 +150,7 @@ export default function WarehouseStaffCard({ staff, index, onDelete, onUpdated }
                         title="حذف"
                     >
                         <Trash2 size={12} />
-                    </button>
+                    </button></Can>
                 </div>
 
                 <div className="flex items-center justify-start gap-2.5">
@@ -196,7 +197,7 @@ export default function WarehouseStaffCard({ staff, index, onDelete, onUpdated }
                         <span className="font-medium text-gray-600 dark:text-gray-300">{joinedDate}</span>
                     </div>
 
-                    <button
+                    <Can resource="warehouse_staff" action="update"><button
                         type="button"
                         onClick={handleToggleActive}
                         disabled={statusLoading}
@@ -232,7 +233,7 @@ export default function WarehouseStaffCard({ staff, index, onDelete, onUpdated }
                                 </motion.span>
                             </AnimatePresence>
                         </motion.span>
-                    </button>
+                    </button></Can>
                 </div>
             </motion.div>
 

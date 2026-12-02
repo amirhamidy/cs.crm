@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
+import Can from "@/components/access/Can";
+import { usePermission } from "@/hooks/usePermission";
 import { useAuthStore } from "@/store/authStore";
 
 interface CompanyNewsProps {
@@ -13,6 +15,7 @@ export default function CompanyNews({
     onNoteCreated,
 }: CompanyNewsProps) {
     const { userId } = useAuthStore();
+    const perm = usePermission();
 
     const [description, setDescription] = useState("");
     const [submitting, setSubmitting] = useState(false);
@@ -51,7 +54,7 @@ export default function CompanyNews({
             !event.shiftKey
         ) {
             event.preventDefault();
-            handleSubmit();
+            if (perm.can("notes", "create")) handleSubmit();
         }
     };
 
@@ -82,7 +85,7 @@ export default function CompanyNews({
                         ثبت با Ctrl + Enter
                     </div>
 
-                    <button
+                    <Can resource="notes" action="create"><button
                         type="button"
                         onClick={handleSubmit}
                         disabled={
@@ -102,7 +105,7 @@ export default function CompanyNews({
                         ) : (
                             <Send size={18} />
                         )}
-                    </button>
+                    </button></Can>
                 </div>
             </div>
         </div>

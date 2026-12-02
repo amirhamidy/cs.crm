@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -163,7 +164,7 @@ export default function PurchasingPage() {
                             {currentEmployeeName ? ` · ${currentEmployeeName}` : ""}
                         </span>
 
-                        <button
+                        <Can resource="purchase_tasks" action="create"><button
                             type="button"
                             onClick={() => setCreateTaskModalOpen(true)}
                             className="flex h-9 items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 text-[10.5px] font-extrabold text-white transition hover:bg-indigo-500"
@@ -171,7 +172,7 @@ export default function PurchasingPage() {
                             <ShoppingCart size={12} />
                             <span className="hidden sm:inline">ایجاد خرید</span>
                             <span className="sm:hidden">خرید</span>
-                        </button>
+                        </button></Can>
 
                         <button
                             type="button"

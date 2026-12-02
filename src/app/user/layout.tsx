@@ -2,6 +2,7 @@
 
 import AuthGate from "@/components/AuthGate";
 import AppShell from "@/components/shell/AppShell";
+import RouteGuard from "@/components/access/RouteGuard";
 
 export default function UserLayout({
     children,
@@ -10,7 +11,9 @@ export default function UserLayout({
 }) {
     return (
         <AuthGate role={2}>
-            <AppShell>{children}</AppShell>
+            <AppShell>
+                <RouteGuard>{children}</RouteGuard>
+            </AppShell>
         </AuthGate>
     );
 }

@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { ComponentType, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -604,7 +605,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                             </motion.button>
                                         )}
 
-                                        <motion.button
+                                        <Can resource="warehouse_products" action="create"><motion.button
                                             type="button"
                                             whileTap={{ scale: 0.97 }}
                                             onClick={() => setProductWizardOpen(true)}
@@ -612,7 +613,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                         >
                                             <PackagePlus size={16} />
                                             افزودن محصول
-                                        </motion.button>
+                                        </motion.button></Can>
                                     </div>
                                 </div>
 
@@ -680,7 +681,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                             </div>
                                         )}
 
-                                        <motion.button
+                                        <Can resource="warehouse_orders" action="create"><motion.button
                                             type="button"
                                             whileTap={{ scale: 0.97 }}
                                             onClick={() => setCreateOrderTaskOpen(true)}
@@ -688,7 +689,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                         >
                                             <Plus size={15} />
                                             ثبت وظیفه برای انبار
-                                        </motion.button>
+                                        </motion.button></Can>
                                     </div>
                                 </div>
 
@@ -840,7 +841,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                         <p className={subtitleClass}>دسته‌بندی‌های موجود در انبار</p>
                                     </div>
 
-                                    <motion.button
+                                    <Can resource="warehouses" action="update"><motion.button
                                         type="button"
                                         whileTap={{ scale: 0.97 }}
                                         onClick={() => setShowCategoryModal(true)}
@@ -848,7 +849,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                     >
                                         <Package size={16} />
                                         افزودن دسته‌بندی
-                                    </motion.button>
+                                    </motion.button></Can>
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -883,7 +884,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                             مدیریت انبارداران و دسترسی‌های این انبار
                                         </p>
                                     </div>
-                                    <motion.button
+                                    <Can resource="warehouse_staff" action="create"><motion.button
                                         type="button"
                                         whileTap={{ scale: 0.97 }}
                                         onClick={() => setShowAddStaffModal(true)}
@@ -891,7 +892,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                     >
                                         <UserPlus size={14} />
                                         افزودن انباردار
-                                    </motion.button>
+                                    </motion.button></Can>
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

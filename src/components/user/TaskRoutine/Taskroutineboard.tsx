@@ -1,6 +1,7 @@
 
 "use client";
 
+import Can from "@/components/access/Can";
 import EditRoutineButton from "@/components/InternalTaskRoutine/EditRoutineButton";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -101,8 +102,8 @@ function RoutineCard({
                     {routine.is_active ? "فعال" : "متوقف‌شده"}
                 </span>
 
-                <EditRoutineButton routine={routine} onUpdated={onRoutineUpdated} />
-                <button
+                <Can resource="task_routines" action="update"><EditRoutineButton routine={routine} onUpdated={onRoutineUpdated} /></Can>
+                <Can resource="task_routines" action="delete"><button
                     type="button"
                     onClick={() => setShowConfirm(true)}
                     disabled={isDeleting}
@@ -114,7 +115,7 @@ function RoutineCard({
                     ) : (
                         <Trash2 size={13} />
                     )}
-                </button>
+                </button></Can>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -340,14 +341,14 @@ export default function TaskRoutineBoard() {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
-                    <button
+                    <Can resource="task_routines" action="create"><button
                         type="button"
                         onClick={() => setCreateOpen(true)}
                         className="flex items-center gap-1.5 rounded-2xl bg-indigo-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-indigo-500"
                     >
                         <Plus size={13} />
                         روتین جدید
-                    </button>
+                    </button></Can>
 
                     <button
                         type="button"
@@ -406,13 +407,13 @@ export default function TaskRoutineBoard() {
                         هنوز هیچ تسک روتینی ثبت نشده است.
                     </p>
 
-                    <button
+                    <Can resource="task_routines" action="create"><button
                         type="button"
                         onClick={() => setCreateOpen(true)}
                         className="rounded-xl bg-indigo-500/10 px-4 py-2 text-[11px] font-bold text-indigo-500"
                     >
                         ایجاد اولین روتین
-                    </button>
+                    </button></Can>
                 </div>
             ) : (
                 <AnimatePresence mode="popLayout">

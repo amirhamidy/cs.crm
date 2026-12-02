@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -265,7 +266,7 @@ export default function WarehouseSelector() {
                 </div>
 
                 {isAdmin && (
-                    <motion.button
+                    <Can resource="warehouses" action="create"><motion.button
                         type="button"
                         whileTap={{ scale: 0.97 }}
                         onClick={() => setShowCreate(true)}
@@ -273,7 +274,7 @@ export default function WarehouseSelector() {
                     >
                         <Plus size={15} />
                         ایجاد انبار
-                    </motion.button>
+                    </motion.button></Can>
                 )}
             </div>
 
@@ -347,7 +348,7 @@ export default function WarehouseSelector() {
 
                                     {isAdmin && (
                                         <div className="flex items-center gap-1">
-                                            <button
+                                            <Can resource="warehouses" action="update"><button
                                                 type="button"
                                                 aria-label="ویرایش انبار"
                                                 onClick={(e) => {
@@ -357,8 +358,8 @@ export default function WarehouseSelector() {
                                                 className="flex h-8 w-8 items-center justify-center rounded-xl text-indigo-500 transition-colors hover:bg-indigo-500/10"
                                             >
                                                 <Pencil size={14} />
-                                            </button>
-                                            <button
+                                            </button></Can>
+                                            <Can resource="warehouses" action="update"><button
                                                 type="button"
                                                 aria-label={warehouse.is_active ? "غیرفعال‌سازی انبار" : "فعال‌سازی انبار"}
                                                 title={warehouse.is_active ? "غیرفعال‌سازی انبار" : "فعال‌سازی انبار"}
@@ -372,7 +373,7 @@ export default function WarehouseSelector() {
                                                     }`}
                                             >
                                                 {warehouse.is_active ? <PowerOff size={14} /> : <Power size={14} />}
-                                            </button>
+                                            </button></Can>
                                         </div>
                                     )}
                                 </div>

@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, Loader, Pencil, Plus, Trash2 } from "lucide-react";
@@ -191,18 +192,18 @@ export default function PurchasingStageCard({
 
                         <div className="flex shrink-0 items-center gap-1">
                             {onEditStep && (
-                                <button
+                                <Can resource="purchase_steps" action="update"><button
                                     type="button"
                                     onClick={() => onEditStep(step)}
                                     className="flex h-7 w-7 items-center justify-center rounded-lg transition"
                                     style={{ color: accent, backgroundColor: `${accent}12` }}
                                 >
                                     <Pencil size={12} />
-                                </button>
+                                </button></Can>
                             )}
 
                             {onDeleteStep && (
-                                <button
+                                <Can resource="purchase_steps" action="delete"><button
                                     type="button"
                                     onClick={() => {
                                         if (hasDependencies) return;
@@ -220,7 +221,7 @@ export default function PurchasingStageCard({
                                     }}
                                 >
                                     <Trash2 size={12} />
-                                </button>
+                                </button></Can>
                             )}
                         </div>
                     </div>

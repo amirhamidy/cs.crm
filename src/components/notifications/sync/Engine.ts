@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useNotificationStore } from "@/store/notificationStore";
+import { usePermissionStore, hasCode } from "@/store/permissionStore";
 import type { NotificationInput } from "@/components/notifications/types";
 import { isTicketActive } from "./activeTickets";
 import { SYNC_CONFIG as CFG } from "./config";
@@ -133,7 +134,9 @@ export function createSyncEngine({ userId, username }: EngineOptions) {
       let users: unknown[] = [];
 
       try {
-        users = await fetchUsers(signal);
+        if (hasCode(usePermissionStore.getState(), "users.view")) {
+          users = await fetchUsers(signal);
+        }
       } catch (error) {
         if (axios.isCancel(error) || signal.aborted) {
           throw error;
@@ -182,10 +185,21 @@ export function createSyncEngine({ userId, username }: EngineOptions) {
       tasks: false,
     };
 
+    // فقط منابعی که کاربر مجوز مشاهده‌شان را دارد درخواست می‌شود (جلوگیری از 403)
+    const perms = usePermissionStore.getState();
+    const allowed = {
+      tickets: hasCode(perms, "internal_tasks.view"),
+      routines: hasCode(perms, "task_routines.view"),
+      tasks: hasCode(perms, "tasks.view"),
+    };
+    let attempted = 0;
+
     const attempt = async (
       label: keyof typeof fresh,
       fn: () => Promise<void>,
     ) => {
+      if (!allowed[label]) return;
+      attempted++;
       try {
         await fn();
         fresh[label] = true;
@@ -210,6 +224,11 @@ export function createSyncEngine({ userId, username }: EngineOptions) {
 
         projectTasksAt = startedAt;
       });
+    }
+
+    if (attempted === 0) {
+      controller = null;
+      return;
     }
 
     if (!fresh.tickets && !fresh.routines && !fresh.tasks) {

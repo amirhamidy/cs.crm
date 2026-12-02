@@ -1,5 +1,6 @@
 "use client";
 
+import Can from "@/components/access/Can";
 import { useMemo, useState } from "react";
 import Pagination from "@/components/ui/Pagination";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
@@ -125,9 +126,9 @@ export default function SentTicketsBoard() {
                         <p className="text-[11px] text-gray-400 dark:text-gray-600">{list.count} تیکت</p>
                     </div>
                 </div>
-                <button type="button" onClick={() => setCreateOpen(true)} className="flex shrink-0 items-center gap-1.5 rounded-2xl bg-indigo-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-indigo-500">
+                <Can resource="internal_tasks" action="create"><button type="button" onClick={() => setCreateOpen(true)} className="flex shrink-0 items-center gap-1.5 rounded-2xl bg-indigo-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-indigo-500">
                     <Plus size={13} />تیکت جدید
-                </button>
+                </button></Can>
             </div>
 
             {error && (

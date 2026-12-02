@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { motion } from "framer-motion";
 import { Plus, Trash2, Users } from "lucide-react";
@@ -34,7 +35,7 @@ export default function QCTeamBar({ employees, names, canManage, onAdd, onDelete
                 </div>
 
                 {canManage && (
-                    <motion.button
+                    <Can resource="quality_control_employees" action="create"><motion.button
                         type="button"
                         whileTap={{ scale: 0.97 }}
                         onClick={onAdd}
@@ -42,7 +43,7 @@ export default function QCTeamBar({ employees, names, canManage, onAdd, onDelete
                     >
                         <Plus size={13} />
                         افزودن عضو
-                    </motion.button>
+                    </motion.button></Can>
                 )}
             </div>
 
@@ -65,14 +66,14 @@ export default function QCTeamBar({ employees, names, canManage, onAdd, onDelete
                                     <p className="text-[9.5px] font-semibold text-gray-400" dir="ltr">@{e.username}</p>
                                 </div>
                                 {canManage && (
-                                    <button
+                                    <Can resource="quality_control_employees" action="delete"><button
                                         type="button"
                                         onClick={() => onDelete(e)}
                                         title="حذف از تیم"
                                         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
                                     >
                                         <Trash2 size={11} />
-                                    </button>
+                                    </button></Can>
                                 )}
                             </div>
                         );

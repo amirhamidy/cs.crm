@@ -11,6 +11,7 @@ import type { Employee } from "@/types/employee";
 import type { TaskItem } from "@/types/task";
 import type { CaseItem } from "@/types/case";
 import type { Customer } from "@/types/customer";
+import Can from "@/components/access/Can";
 import CreateCaseModal from "@/components/user/cases/CreateCaseModal";
 import EditCaseModal from "@/components/user/cases/EditCaseModal";
 import CaseCard from "@/components/user/cases/CaseCard";
@@ -292,7 +293,8 @@ export default function UserCasesPage() {
                         <RefreshCw size={15} className={loading || isFetching ? "animate-spin" : ""} />
                     </button>
 
-                    <button
+                    <Can resource="cases" action="create">
+<button
                         onClick={() => setCaseModalOpen(true)}
                         type="button"
                         className="flex h-10 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 text-[12.5px] font-bold text-white transition-colors hover:bg-indigo-700"
@@ -300,6 +302,7 @@ export default function UserCasesPage() {
                         <Plus size={15} />
                         <span>پرونده جدید</span>
                     </button>
+</Can>
                 </div>
             </div>
 

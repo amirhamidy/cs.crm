@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Can from "@/components/access/Can";
+import { usePermission } from "@/hooks/usePermission";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
@@ -32,6 +34,7 @@ type Confirm = null | "send" | "cancel" | "delete" | { type: "deleteSigner"; sig
 
 export default function MeetingDetailPage({ basePath }: { basePath: string }) {
   const router = useRouter();
+  const perm = usePermission();
   const params = useParams<{ id: string }>();
   const meetingId = Number(params?.id);
 
@@ -218,7 +221,7 @@ export default function MeetingDetailPage({ basePath }: { basePath: string }) {
 
         <div className="flex flex-wrap items-center gap-2">
           {isDraft && (
-            <>
+            <Can resource="meetings" action="update">
               <Link href={`${basePath}/${meeting.id}/edit`} className={BTN_GHOST}>
                 <Pencil size={14} /> ویرایش
               </Link>
@@ -231,14 +234,17 @@ export default function MeetingDetailPage({ basePath }: { basePath: string }) {
               >
                 <Send size={14} /> ارسال برای امضا
               </button>
-            </>
+            </Can>
           )}
           {canCancel && (
+            <Can resource="meetings" action="update">
             <button type="button" onClick={() => setConfirm("cancel")} className={BTN_GHOST}>
               <XCircle size={14} /> لغو
             </button>
+            </Can>
           )}
           {canDelete && (
+            <Can resource="meetings" action="delete">
             <button
               type="button"
               onClick={() => setConfirm("delete")}
@@ -246,6 +252,7 @@ export default function MeetingDetailPage({ basePath }: { basePath: string }) {
             >
               <Trash2 size={14} /> حذف
             </button>
+            </Can>
           )}
         </div>
       </div>
@@ -305,9 +312,11 @@ export default function MeetingDetailPage({ basePath }: { basePath: string }) {
             </p>
           </div>
           {isDraft && (
+            <Can resource="meetings" action="update">
             <button type="button" onClick={() => setSignerModal({ editing: null })} className={BTN_GHOST}>
               <Plus size={14} /> افزودن
             </button>
+            </Can>
           )}
         </div>
 
@@ -329,7 +338,7 @@ export default function MeetingDetailPage({ basePath }: { basePath: string }) {
         <SignerList
           signers={meeting.signers}
           meetingStatus={meeting.status}
-          canManage={isDraft}
+          canManage={isDraft && perm.can("meetings", "update")}
           mySignerId={mySignerId}
           onEdit={(signer) => setSignerModal({ editing: signer })}
           onDelete={(signer) => setConfirm({ type: "deleteSigner", signer })}

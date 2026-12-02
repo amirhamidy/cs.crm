@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CalendarDays, Clock, Loader2, Send, Tag, Trash2, X } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
 import { useAuthStore } from "@/store/authStore";
+import Can from "@/components/access/Can";
 
 export interface CalendarNote {
     id: number;
@@ -252,7 +253,7 @@ export default function CalendarNoteModal({
                                     {disabled ? "برای روزهای گذشته امکان ثبت یادداشت وجود ندارد" : "یادداشت این روز..."}
                                 </label>
 
-                                <button
+                                <Can resource="notes" action="create"><button
                                     onClick={handleSubmit}
                                     disabled={submitting || !description.trim() || disabled}
                                     className="absolute left-4 bottom-4 flex h-11 w-11 items-center justify-center rounded-full bg-blue-500 text-white transition-all hover:bg-blue-600 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -262,7 +263,7 @@ export default function CalendarNoteModal({
                                     ) : (
                                         <Send size={18} />
                                     )}
-                                </button>
+                                </button></Can>
                             </div>
 
                             <div className="max-h-[300px] overflow-y-auto space-y-3">
@@ -289,7 +290,7 @@ export default function CalendarNoteModal({
                                                         {note.displayDescription}
                                                     </p>
 
-                                                    <button
+                                                    <Can resource="notes" action="delete"><button
                                                         onClick={() => handleDelete(note.id)}
                                                         disabled={deletingId === note.id}
                                                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all hover:bg-rose-500/10"
@@ -299,7 +300,7 @@ export default function CalendarNoteModal({
                                                         ) : (
                                                             <Trash2 size={15} className="text-rose-500" />
                                                         )}
-                                                    </button>
+                                                    </button></Can>
                                                 </div>
                                             </motion.div>
                                         ))}

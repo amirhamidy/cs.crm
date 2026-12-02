@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -91,7 +92,7 @@ export default function PurchasingStagesPanel({
                 </div>
 
                 {onAddStep && (
-                    <button
+                    <Can resource="purchase_steps" action="create"><button
                         type="button"
                         onClick={onAddStep}
                         className="flex h-7 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[10.5px] font-extrabold transition-all active:scale-95"
@@ -104,7 +105,7 @@ export default function PurchasingStagesPanel({
                         <Plus size={11} strokeWidth={2.7} />
                         <span className="hidden sm:inline">افزودن مرحله</span>
                         <span className="sm:hidden">افزودن</span>
-                    </button>
+                    </button></Can>
                 )}
             </div>
 

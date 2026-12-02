@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { motion } from "framer-motion";
 import { Plus, Power, Trash2, Users } from "lucide-react";
@@ -45,10 +46,10 @@ export default function PurchasingEmployeesBar({ employees, canManage, onAdd, on
                 </div>
 
                 {canManage && (
-                    <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={onAdd} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-indigo-600 px-4 text-[11px] font-extrabold text-white transition hover:bg-indigo-500">
+                    <Can resource="purchase_employees" action="create"><motion.button type="button" whileTap={{ scale: 0.97 }} onClick={onAdd} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-indigo-600 px-4 text-[11px] font-extrabold text-white transition hover:bg-indigo-500">
                         <Plus size={13} />
                         افزودن عضو
-                    </motion.button>
+                    </motion.button></Can>
                 )}
             </div>
 
@@ -73,12 +74,12 @@ export default function PurchasingEmployeesBar({ employees, canManage, onAdd, on
                                 </div>
                                 {canManage && (
                                     <div className="flex shrink-0 items-center gap-0.5">
-                                        <button type="button" onClick={() => onToggleActive(e)} title={active ? "غیرفعال‌سازی" : "فعال‌سازی"} className={`flex h-6 w-6 items-center justify-center rounded-lg transition ${active ? "text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10" : "text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06]"}`}>
+                                        <Can resource="purchase_employees" action="update"><button type="button" onClick={() => onToggleActive(e)} title={active ? "غیرفعال‌سازی" : "فعال‌سازی"} className={`flex h-6 w-6 items-center justify-center rounded-lg transition ${active ? "text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10" : "text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06]"}`}>
                                             <Power size={11} />
-                                        </button>
-                                        <button type="button" onClick={() => onDelete(e)} title="حذف از تیم" className="flex h-6 w-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10">
+                                        </button></Can>
+                                        <Can resource="purchase_employees" action="delete"><button type="button" onClick={() => onDelete(e)} title="حذف از تیم" className="flex h-6 w-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10">
                                             <Trash2 size={11} />
-                                        </button>
+                                        </button></Can>
                                     </div>
                                 )}
                             </div>

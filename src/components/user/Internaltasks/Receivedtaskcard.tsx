@@ -145,7 +145,7 @@ function ReceivedTaskCard({ task, employees, isRoutine = false, onUpdated }: Rec
                 open={chatOpen}
                 task={currentTask}
                 onClose={() => setChatOpen(false)}
-                onUpdated={(updatedTask) => {
+                onUpdated={(updatedTask: InternalTask) => {
                     setCurrentTask(updatedTask);
                     onUpdated(updatedTask);
                 }}

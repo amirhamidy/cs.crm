@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -305,7 +306,7 @@ export default function WarehouseCategoryCard({
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                        <motion.button
+                        <Can resource="warehouses" action="update"><motion.button
                             type="button"
                             whileTap={{ scale: 0.92 }}
                             onClick={openEdit}
@@ -313,9 +314,9 @@ export default function WarehouseCategoryCard({
                             className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 transition-colors hover:bg-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-300"
                         >
                             <Pencil size={13} />
-                        </motion.button>
+                        </motion.button></Can>
 
-                        <motion.button
+                        <Can resource="warehouses" action="delete"><motion.button
                             type="button"
                             whileTap={{ scale: 0.92 }}
                             onClick={openConfirm}
@@ -323,7 +324,7 @@ export default function WarehouseCategoryCard({
                             className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500 transition-colors hover:bg-red-500/20 dark:bg-red-500/15"
                         >
                             <Trash2 size={13} />
-                        </motion.button>
+                        </motion.button></Can>
                     </div>
                 </div>
             </motion.div>

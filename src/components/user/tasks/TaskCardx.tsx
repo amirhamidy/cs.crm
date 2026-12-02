@@ -1,5 +1,6 @@
 "use client";
 
+import Can from "@/components/access/Can";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -439,7 +440,7 @@ export default function TaskCard({
                                 <Clock size={11} />
                             </button>
                         )}
-                        <button
+                        <Can resource="tasks" action="update"><button
                             type="button"
                             onClick={() => onEdit(toTask(task))}
                             className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
@@ -452,8 +453,8 @@ export default function TaskCard({
                             title="ویرایش تسک"
                         >
                             <Pencil size={11} />
-                        </button>
-                        <button
+                        </button></Can>
+                        <Can resource="tasks" action="delete"><button
                             type="button"
                             onClick={() => setShowConfirm(true)}
                             disabled={deleting}
@@ -471,7 +472,7 @@ export default function TaskCard({
                             ) : (
                                 <Trash2 size={11} />
                             )}
-                        </button>
+                        </button></Can>
                     </div>
                 </div>
 

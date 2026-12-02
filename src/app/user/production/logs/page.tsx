@@ -1,5 +1,6 @@
 "use client";
 
+import Can from "@/components/access/Can";
 import { formatProductionInteger, formatProductionPercent, formatProductionLogHours } from "@/lib/productionFormat";
 
 import TimePicker from "@/components/TimePicker";
@@ -190,7 +191,7 @@ export default function UserProductionLogsPage() {
           </div>
         </div>
 
-        <button
+        <Can resource="production_logs" action="create"><button
           type="button"
           onClick={() => {
             setError("");
@@ -200,7 +201,7 @@ export default function UserProductionLogsPage() {
         >
           <Plus size={15} />
           ثبت رکورد تولید جدید
-        </button>
+        </button></Can>
       </div>
 
       <div className="flex items-center justify-between text-xs text-gray-500">
@@ -266,14 +267,14 @@ export default function UserProductionLogsPage() {
                       ) : "—"}
                     </td>
                     <td className="p-4 text-center">
-                      <button
+                      <Can resource="production_logs" action="delete"><button
                         type="button"
                         onClick={() => handleDelete(log.id)}
                         className="p-2 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors"
                         title="حذف"
                       >
                         <Trash2 size={13} />
-                      </button>
+                      </button></Can>
                     </td>
                   </tr>
                 ))}

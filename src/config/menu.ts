@@ -24,6 +24,7 @@ export interface MenuItem {
   icon: LucideIcon;
   label: string;
   href: string;
+  permission?: string;
 }
 
 export const adminMenuItems: MenuItem[] = [
@@ -103,6 +104,11 @@ export const adminMenuItems: MenuItem[] = [
     href: "/admin/users",
   },
   {
+    icon: ShieldCheck,
+    label: "دسترسی کارمندان",
+    href: "/admin/access",
+  },
+  {
     icon: BarChart3,
     label: "آمار و عملکرد",
     href: "/admin/performance",
@@ -129,61 +135,73 @@ export const userMenuItems: MenuItem[] = [
     icon: FolderKanban,
     label: "پرونده‌ها",
     href: "/user/cases",
+    permission: "cases.view",
   },
   {
     icon: ListTodo,
     label: "وظایف",
     href: "/user/processes",
+    permission: "tasks.view",
   },
   {
     icon: Archive,
     label: "بایگانی وظایف",
     href: "/user/archive",
+    permission: "tasks.view",
   },
   {
     icon: ClipboardList,
     label: "ایجاد وظایف",
     href: "/user/tasks",
+    permission: "tasks.create",
   },
   {
     icon: ClipboardList,
     label: "وظایف تکرارشونده",
     href: "/user/taskroutine",
+    permission: "task_routines.view",
   },
   {
     icon: Ticket,
     label: "تیکت ارسال شده",
     href: "/user/Ticketsent",
+    permission: "internal_tasks.view",
   },
   {
     icon: Ticket,
     label: "تیکت دریافت شده",
     href: "/user/Ticketreceipt",
+    permission: "internal_tasks.view",
   },
   {
     icon: Archive,
     label: "صورت جلسه",
     href: "/user/minutes/",
+    permission: "meetings.view",
   },
   {
     icon: UserRound,
     label: "مشتری",
     href: "/user/customer",
+    permission: "customers.view",
   },
   {
     icon: Boxes,
     label: "انبارداری",
     href: "/user/warehouse",
+    permission: "warehouses.view",
   },
   {
     icon: ShoppingCart,
     label: "فرآیند خرید و تولید",
     href: "/user/purchasing",
+    permission: "purchase_tasks.view",
   },
   {
     icon: ShieldCheck,
     label: "کنترل کیفی",
     href: "/user/qualityControl",
+    permission: "quality_control.view",
   },
   {
     icon: CalendarCheck2,

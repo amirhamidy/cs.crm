@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import type { Customer } from "@/types/customer";
 import { useEmployeeDirectory } from "@/hooks/useEmployeeDirectory";
+import Can from "@/components/access/Can";
+import { usePermission } from "@/hooks/usePermission";
 import CustomerDeleteModal from "./DeleteModal";
 import CustomerScoresModal from "./CustomerScoresModal";
 import axiosInstance from "@/lib/axiosInstance";
@@ -383,6 +385,10 @@ export default function CustomerCard({
 
     const iconColor = isDark ? "#e5e7eb" : "#374151";
 
+    const perm = usePermission();
+    const canDelete = perm.can("customers", "delete");
+    const canUpdate = perm.can("customers", "update");
+
     const actions = [
         {
             key: "delete",
@@ -649,7 +655,7 @@ export default function CustomerCard({
                             }}
                         >
                             <div className="relative h-24 w-40">
-                                {actions.map((action) => (
+                                {actions.filter((a) => (a.key === "delete" ? canDelete : a.key === "edit" ? canUpdate : true)).map((action) => (
                                     <div
                                         key={action.key}
                                         className="absolute left-1/2 top-1/2"
@@ -820,6 +826,7 @@ export default function CustomerCard({
                                     <span>تماس با مشتری</span>
                                 </a>
 
+<Can resource="customers" action="update">
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -840,6 +847,7 @@ export default function CustomerCard({
                                     <SquarePen size={18} />
                                     <span>ویرایش اطلاعات</span>
                                 </button>
+</Can>
 
                                 <button
                                     type="button"
@@ -862,6 +870,7 @@ export default function CustomerCard({
                                     <span>امتیازها و نظرات</span>
                                 </button>
 
+<Can resource="customers" action="delete">
                                 <div className="flex flex-col gap-1.5 pt-1">
                                     <button
                                         type="button"
@@ -912,6 +921,7 @@ export default function CustomerCard({
                                         </div>
                                     )}
                                 </div>
+</Can>
                             </div>
                         </motion.div>
                     </div>

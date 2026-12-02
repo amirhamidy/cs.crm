@@ -1,5 +1,7 @@
 "use client";
 
+import Can from "@/components/access/Can";
+import { usePermission } from "@/hooks/usePermission";
 import { memo, useEffect, useState, useRef, useCallback, useMemo } from "react";
 import type { ReactNode, MouseEvent as ReactMouseEvent } from "react";
 import { motion, AnimatePresence, animate } from "framer-motion";
@@ -295,6 +297,7 @@ function CaseCard({
 
     const description =
         typeof item.description === "string" ? item.description.trim() : "";
+    const perm = usePermission();
     const canDelete = !hasActiveTasks;
 
     const deleteTooltipText = useMemo(() => {
@@ -530,7 +533,7 @@ function CaseCard({
                                 transition={{ duration: 0.18, ease: "easeOut" }}
                                 className="pointer-events-auto absolute -right-[59px] top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2.5 pl-6"
                             >
-                                {actions.map((act) => (
+                                {actions.filter((a) => (a.key === "edit" ? perm.can("cases", "update") : a.key === "delete" ? perm.can("cases", "delete") : true)).map((act) => (
                                     <div
                                         key={act.key}
                                         className="relative flex items-center justify-center"
@@ -641,7 +644,8 @@ function CaseCard({
                                     مشاهده وظایف {caseTasks.length > 0 && `(${caseTasks.length})`}
                                 </button>
 
-                                <button
+                                <Can resource="cases" action="update">
+<button
                                     type="button"
                                     onClick={() => {
                                         setShowMobileSheet(false);
@@ -655,8 +659,10 @@ function CaseCard({
                                     <SquarePen size={17} />
                                     ویرایش پرونده
                                 </button>
+</Can>
 
-                                <button
+                                <Can resource="cases" action="delete">
+<button
                                     type="button"
                                     disabled={!canDelete}
                                     onClick={() => {
@@ -672,6 +678,7 @@ function CaseCard({
                                     <Trash2 size={17} />
                                     {canDelete ? "حذف پرونده" : "دارای وظیفه فعال"}
                                 </button>
+</Can>
                             </div>
                         </motion.div>
                     </div>

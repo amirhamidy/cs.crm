@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePermission } from "@/hooks/usePermission";
 
 import { motion } from "framer-motion";
 
@@ -277,8 +278,9 @@ export default function UserTaskCard({
     const isCompleted = (status as string) === "completed";
 
     // فقط کارمندِ مسئولِ فعلیِ تسک در حال انجام می‌تواند آن را منتقل کند
+    const perm = usePermission();
     const canTransfer =
-        isActive && staffId > 0 && assigneeIds.includes(Number(staffId));
+        perm.can("tasks", "update") && isActive && staffId > 0 && assigneeIds.includes(Number(staffId));
 
     const deadline = formatJalali(schedule.deadline);
     const started = formatJalali(schedule.started_at);

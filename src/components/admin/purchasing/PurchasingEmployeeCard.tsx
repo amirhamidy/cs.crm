@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -132,14 +133,14 @@ export default function PurchasingEmployeeCard({
                     </div>
 
                     {canManage && (
-                        <button
+                        <Can resource="purchase_employees" action="delete"><button
                             type="button"
                             onClick={() => setConfirmDelete(true)}
                             disabled={loading}
                             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500 opacity-0 transition-all group-hover:opacity-100 disabled:opacity-40"
                         >
                             <Trash2 size={12} />
-                        </button>
+                        </button></Can>
                     )}
                 </div>
 
@@ -170,7 +171,7 @@ export default function PurchasingEmployeeCard({
                 )}
 
                 {canManage && (
-                    <button
+                    <Can resource="purchase_employees" action="update"><button
                         type="button"
                         onClick={toggle}
                         disabled={toggling}
@@ -215,7 +216,7 @@ export default function PurchasingEmployeeCard({
                                 )}
                             </motion.span>
                         </span>
-                    </button>
+                    </button></Can>
                 )}
             </motion.div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Can from "@/components/access/Can";
 import { memo, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
@@ -236,9 +237,9 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                        <button type="button" onClick={() => setEditOpen(true)}
+                        <Can resource="internal_tasks" action="update"><button type="button" onClick={() => setEditOpen(true)}
                             className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 transition-colors"
-                            title="ویرایش تیکت"><Pencil size={11} /></button>
+                            title="ویرایش تیکت"><Pencil size={11} /></button></Can>
                         <button type="button" onClick={() => setChatOpen(true)}
                             className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
                             style={{ background: isDark ? "rgba(99,102,241,.1)" : "rgba(99,102,241,.07)", color: isDark ? "#a5b4fc" : "#6366f1" }}
@@ -252,10 +253,10 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
                             style={{ background: isDark ? "rgba(99,102,241,.1)" : "rgba(99,102,241,.07)", color: isDark ? "#a5b4fc" : "#6366f1" }}
                             title="تعیین بازه زمانی"><Clock size={11} /></button>
                         {onDelete && (
-                            <button type="button" onClick={() => setShowConfirm(true)} disabled={effectiveDeleting}
+                            <Can resource="internal_tasks" action="delete"><button type="button" onClick={() => setShowConfirm(true)} disabled={effectiveDeleting}
                                 className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors disabled:opacity-40"
                                 style={{ background: isDark ? "rgba(239,68,68,.1)" : "rgba(239,68,68,.07)", color: "#ef4444" }}
-                                title="حذف تسک">{effectiveDeleting ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}</button>
+                                title="حذف تسک">{effectiveDeleting ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}</button></Can>
                         )}
                     </div>
                 </div>

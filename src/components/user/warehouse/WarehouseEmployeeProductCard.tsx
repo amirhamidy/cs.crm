@@ -1,5 +1,6 @@
 "use client";
 
+import Can from "@/components/access/Can";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTheme } from "next-themes";
@@ -350,7 +351,7 @@ export default function WarehouseEmployeeProductCard({
                         )}
                     </button>
 
-                    <button
+                    <Can resource="warehouse_products" action="update"><button
                         type="button"
                         onClick={() => setShowEdit(true)}
                         className="flex h-7 w-7 items-center justify-center rounded-xl transition-transform active:scale-90"
@@ -363,9 +364,9 @@ export default function WarehouseEmployeeProductCard({
                         title="ویرایش"
                     >
                         <Pencil size={12} />
-                    </button>
+                    </button></Can>
 
-                    <button
+                    <Can resource="warehouse_products" action="delete"><button
                         type="button"
                         onClick={() => setShowConfirm(true)}
                         className="flex h-7 w-7 items-center justify-center rounded-xl transition-transform active:scale-90"
@@ -378,7 +379,7 @@ export default function WarehouseEmployeeProductCard({
                         title="حذف"
                     >
                         <Trash2 size={12} />
-                    </button>
+                    </button></Can>
                 </div>
 
                 <div className="relative z-[1] mt-7 flex items-center gap-3">

@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -106,14 +107,14 @@ export default function QCItemCard({ item, index, reviewer, reviewerName, names,
 
                     {item.status === "pending" && (
                         <div className="mt-3 grid grid-cols-2 gap-2">
-                            <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => setAction("approve")} className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-emerald-600 text-[11.5px] font-extrabold text-white transition hover:bg-emerald-500">
+                            <Can resource="quality_control" action="update"><motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => setAction("approve")} className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-emerald-600 text-[11.5px] font-extrabold text-white transition hover:bg-emerald-500">
                                 <CheckCircle2 size={13} />
                                 تایید کالا
-                            </motion.button>
-                            <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => setAction("reject")} className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-red-600 text-[11.5px] font-extrabold text-white transition hover:bg-red-500">
+                            </motion.button></Can>
+                            <Can resource="quality_control" action="update"><motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => setAction("reject")} className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-red-600 text-[11.5px] font-extrabold text-white transition hover:bg-red-500">
                                 <XCircle size={13} />
                                 رد کالا
-                            </motion.button>
+                            </motion.button></Can>
                         </div>
                     )}
                 </div>

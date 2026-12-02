@@ -33,6 +33,7 @@ import { accountsApi, departmentsApi } from "@/lib/api";
 import type { ApiEmployee } from "@/types/users";
 import EditUserModal from "@/components/admin/users/EditUserModal";
 import AdjustScoreModal from "@/components/admin/users/AdjustScoreModal";
+import EmployeePermissionsModal from "@/components/access/EmployeePermissionsModal";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -733,6 +734,7 @@ function MobileSheet({
     onEdit,
     onAdjust,
     onManager,
+    onPermissions,
     onRequestDelete,
 }: {
     employee: ApiEmployee;
@@ -748,6 +750,7 @@ function MobileSheet({
     onEdit: () => void;
     onAdjust: () => void;
     onManager: () => void;
+    onPermissions: () => void;
     onRequestDelete: () => void;
 }) {
     return (
@@ -821,6 +824,14 @@ function MobileSheet({
                         label="تعیین مدیر دپارتمان"
                         onClick={onManager}
                     />
+                    {!isAdmin && (
+                        <SheetButton
+                            tone="amber"
+                            icon={<ShieldCheck size={18} />}
+                            label="سطح دسترسی"
+                            onClick={onPermissions}
+                        />
+                    )}
 
                     <div className="flex flex-col gap-1.5 pt-1">
                         <SheetButton
@@ -877,6 +888,7 @@ function UserCard({
     const [showEdit, setShowEdit] = useState(false);
     const [showAdjust, setShowAdjust] = useState(false);
     const [showManager, setShowManager] = useState(false);
+    const [showPermissions, setShowPermissions] = useState(false);
     const [showMobileSheet, setShowMobileSheet] = useState(false);
 
     const editMounted = useMountedOnce(showEdit);
@@ -1241,6 +1253,7 @@ function UserCard({
                             if (!isAdmin) closeSheetThen(() => setShowAdjust(true));
                         }}
                         onManager={() => closeSheetThen(() => setShowManager(true))}
+                        onPermissions={() => closeSheetThen(() => setShowPermissions(true))}
                         onRequestDelete={() => {
                             if (canDelete) closeSheetThen(() => setShowConfirm(true));
                         }}
@@ -1270,6 +1283,18 @@ function UserCard({
                         employeeId={employee.id}
                         employeeName={employee.full_name || employee.username}
                         onClose={() => setShowManager(false)}
+                    />
+                )}
+            </AnimatePresence>
+
+            {/* ---------- Permissions (فقط کارمند) ---------- */}
+            <AnimatePresence>
+                {showPermissions && !isAdmin && (
+                    <EmployeePermissionsModal
+                        isOpen={showPermissions}
+                        employeeId={employee.id}
+                        employeeName={employee.full_name || employee.username}
+                        onClose={() => setShowPermissions(false)}
                     />
                 )}
             </AnimatePresence>

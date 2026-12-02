@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Can from "@/components/access/Can";
 import Link from "next/link";
 import { CalendarDays, FileSignature, Loader2, MapPin, PenLine, Plus, RefreshCw, Search, UserRound } from "lucide-react";
 import { minutesApi } from "@/lib/minutesApi";
@@ -65,9 +66,11 @@ export default function MinutesListPage({ basePath }: { basePath: string }) {
           <Link href={`${basePath}/my-signatures`} className={BTN_GHOST}>
             <PenLine size={15} /> امضاهای من
           </Link>
-          <Link href={`${basePath}/create`} className={BTN_PRIMARY}>
-            <Plus size={15} /> صورت‌جلسه جدید
-          </Link>
+          <Can resource="meetings" action="create">
+            <Link href={`${basePath}/create`} className={BTN_PRIMARY}>
+              <Plus size={15} /> صورت‌جلسه جدید
+            </Link>
+          </Can>
         </div>
       </div>
 
@@ -127,9 +130,11 @@ export default function MinutesListPage({ basePath }: { basePath: string }) {
             {filtered ? "صورت‌جلسه‌ای با این فیلتر پیدا نشد" : "هنوز صورت‌جلسه‌ای ثبت نشده"}
           </p>
           {!filtered && (
-            <Link href={`${basePath}/create`} className="mt-1 text-[12px] font-bold text-indigo-500 hover:underline">
-              اولین صورت‌جلسه را بسازید
-            </Link>
+            <Can resource="meetings" action="create">
+              <Link href={`${basePath}/create`} className="mt-1 text-[12px] font-bold text-indigo-500 hover:underline">
+                اولین صورت‌جلسه را بسازید
+              </Link>
+            </Can>
           )}
         </div>
       )}

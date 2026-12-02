@@ -2,6 +2,7 @@
 
 import Sidebar from "@/components/sidebar/Sidebar";
 import Topbar from "@/components/topbar/Topbar";
+import PermissionsLoader from "@/components/access/PermissionsLoader";
 import { useSidebarIsOpen } from "@/store/mobileSidebarStore";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ export default function AppShell({
 
     return (
         <div className="min-h-screen  bg-gray-50/30 transition-colors duration-300 dark:bg-black">
+            <PermissionsLoader />
             <Topbar />
             <Sidebar />
 

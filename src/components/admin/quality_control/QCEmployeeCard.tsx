@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -47,7 +48,7 @@ export default function QCEmployeeCard({ employee, index, onDeleted }: { employe
 
             <div className="mt-3 h-px bg-gray-100 dark:bg-white/[0.06]" />
 
-            <button
+            <Can resource="quality_control_employees" action="delete"><button
                 type="button"
                 onClick={remove}
                 disabled={loading}
@@ -55,7 +56,7 @@ export default function QCEmployeeCard({ employee, index, onDeleted }: { employe
             >
                 {loading ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
                 حذف از تیم کنترل کیفی
-            </button>
+            </button></Can>
         </motion.div>
     );
 }

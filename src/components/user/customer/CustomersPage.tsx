@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "next-themes";
 import { Users, Plus, Loader, RefreshCw, Filter, FileSpreadsheet } from "lucide-react";
 import CustomerCard from "./CustomerCard";
+import Can from "@/components/access/Can";
 import AddCustomerModal from "./AddCustomerModal";
 import ImportExcelModal from "./ImportExcelModal";
 import Pagination from "@/components/ui/Pagination";
@@ -178,7 +179,8 @@ export default function CustomersPage() {
                         <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
                     </button>
 
-                    <button
+                    <Can resource="customers" action="create">
+<button
                         onClick={() => setShowImport(true)}
                         className="flex h-10 items-center justify-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 text-[12.5px] font-bold text-emerald-600 transition-colors hover:bg-emerald-500 hover:text-white dark:text-emerald-400 dark:hover:bg-emerald-600 dark:hover:text-white"
                         type="button"
@@ -186,8 +188,10 @@ export default function CustomersPage() {
                         <FileSpreadsheet size={15} />
                         <span>افزودن با اکسل</span>
                     </button>
+</Can>
 
-                    <button
+                    <Can resource="customers" action="create">
+<button
                         onClick={() => setShowAdd(true)}
                         className="flex h-10 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 text-[12.5px] font-bold text-white transition-colors hover:bg-indigo-700"
                         type="button"
@@ -195,6 +199,7 @@ export default function CustomersPage() {
                         <Plus size={15} />
                         <span>افزودن مشتری</span>
                     </button>
+</Can>
                 </div>
             </div>
 

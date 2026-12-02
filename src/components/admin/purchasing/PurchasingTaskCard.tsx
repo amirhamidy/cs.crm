@@ -1,4 +1,5 @@
 "use client";
+import Can from "@/components/access/Can";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -352,7 +353,7 @@ export default function PurchasingTaskCard({
                         </button>
 
                         {canAct && !isCompleted && !isLastStep && (
-                            <button
+                            <Can resource="purchase_tasks" action="update"><button
                                 type="button"
                                 onClick={() =>
                                     setPendingAction("advance")
@@ -361,7 +362,7 @@ export default function PurchasingTaskCard({
                             >
                                 <ArrowLeftCircle size={12} />
                                 مرحله بعد
-                            </button>
+                            </button></Can>
                         )}
 
                         {canAct && !isCompleted && isLastStep && (
@@ -380,7 +381,7 @@ export default function PurchasingTaskCard({
                         )}
 
                         {canAct && !isCompleted && !isFirstStep && (
-                            <button
+                            <Can resource="purchase_tasks" action="update"><button
                                 type="button"
                                 onClick={() =>
                                     setPendingAction("revert")
@@ -389,7 +390,7 @@ export default function PurchasingTaskCard({
                                 title="بازگشت به مرحله قبل"
                             >
                                 <ArrowRightCircle size={13} />
-                            </button>
+                            </button></Can>
                         )}
 
                         {filesCount > 0 && (
