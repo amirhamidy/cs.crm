@@ -13,7 +13,6 @@ export const PERIODS: Period[] = ["weekly", "monthly", "yearly"];
 
 export const dashboardRoutes = {
   summary: `${BASE}/summary/`,
-  salesChart: `${BASE}/sales-chart/`,
   customerSources: `${BASE}/customer-sources/`,
   cancelledByDepartment: `${BASE}/cancelled-by-department/`,
   topExperts: `${BASE}/top-experts/`,
@@ -104,13 +103,6 @@ export interface ApiSummary {
   projects_in_progress: { count: number; change: ApiChange };
 }
 
-interface ApiSalesChart {
-  period: Period;
-  total: number;
-  empty?: boolean;
-  points: { key: string; label: string; value: number }[];
-}
-
 interface ApiCustomerSources {
   period: Period;
   total: number;
@@ -165,29 +157,6 @@ export async function getSummary() {
       change: signedChange(data.projects_in_progress.change),
     },
   };
-}
-
-
-
-
-
-function formatLabel(label: string | number) {
-  const text = String(label);
-
-  return /^\d+$/.test(text) ? toPersianDigits(text) : text;
-}
-
-export async function getSalesChartData() {
-  return fetchAllPeriods(async (period) => {
-    const data = await cached(`sales:${period}`, () =>
-      fetchJson<ApiSalesChart>(dashboardRoutes.salesChart, { period }),
-    );
-
-    return (data.points ?? []).map((point) => ({
-      name: formatLabel(point.label),
-      sales: Number(point.value) || 0,
-    }));
-  });
 }
 
 

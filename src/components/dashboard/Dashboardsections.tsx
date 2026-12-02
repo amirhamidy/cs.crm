@@ -7,10 +7,6 @@ import UsersCard from "@/components/charts/UsersCard";
 import { ChartSkeleton, DashboardStatsSkeleton } from "@/components/ui/skeletons";
 
 
-const SalesChart = dynamic(() => import("@/components/charts/SalesChart"), {
-    ssr: false,
-    loading: () => <ChartSkeleton />,
-});
 const CategoryChart = dynamic(() => import("@/components/charts/CategoryChart"), {
     ssr: false,
     loading: () => <ChartSkeleton />,
@@ -19,7 +15,7 @@ const VisitsChart = dynamic(() => import("@/components/charts/VisitsChart"), {
     ssr: false,
     loading: () => <ChartSkeleton />,
 });
-import { DashboardForbiddenError, getCancelledTasksByDepartment, getCustomerSourcesData, getSalesChartData, getSummary, getTopUsers } from "@/lib/dashboard";
+import { DashboardForbiddenError, getCancelledTasksByDepartment, getCustomerSourcesData, getSummary, getTopUsers } from "@/lib/dashboard";
 
 function SectionError({
     title,
@@ -114,16 +110,6 @@ export function StatsSection() {
             ))}
         </div>
     );
-}
-
-export function SalesSection() {
-    const state = useSection(getSalesChartData, "sales section");
-
-    if (state.status === "loading") return <ChartSkeleton />;
-    if (state.status === "forbidden") return null;
-    if (state.status === "error") return <SectionError title="نمودار فروش" />;
-
-    return <SalesChart data={state.data} />;
 }
 
 export function SourcesSection() {

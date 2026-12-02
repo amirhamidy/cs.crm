@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { m } from "framer-motion";
 
-import { AlarmClock, ArrowLeftCircle, ArrowLeftRight, ArrowRightCircle, Building2, CalendarDays, CheckCircle2, Clock3, History, Layers3, MessageSquareText, RotateCcw, ShoppingBag, XCircle, FileText, Users } from "lucide-react";
+import { AlarmClock, ArrowLeftCircle, ArrowLeftRight, ArrowRightCircle, Building2, CalendarDays, CheckCircle2, Clock3, History, Layers3, MessageSquareText, RotateCcw, XCircle, FileText, Users } from "lucide-react";
 
 import axiosInstance from "@/lib/axiosInstance";
 import { tasksApi, casesApi, customersApi } from "@/lib/api";
@@ -12,7 +12,6 @@ import { tasksApi, casesApi, customersApi } from "@/lib/api";
 import TaskCaseDescriptionModal from "./TaskCaseDescriptionModal";
 import TaskNotesModal from "./TaskNotesModal";
 import TaskActionModal from "./TaskActionModal";
-import SoldOrderTaskModal from "./SoldOrderTaskModal";
 import TaskLogsModal from "./TaskLogsModal";
 import TaskTransferModal from "./TaskTransferModal";
 import ActionBtn from "./ActionBtn";
@@ -86,9 +85,7 @@ interface LatestLog {
 type ModalType =
     | "next"
     | "prev"
-    | "sold"
     | "cancel"
-    | "unsold"
     | "uncancel"
     | "complete";
 
@@ -101,17 +98,9 @@ const modalMeta: Record<ModalType, { title: string; desc: string }> = {
         title: "برگشت به مرحله قبل",
         desc: "تسک به مرحله قبل برمی‌گردد",
     },
-    sold: {
-        title: "ثبت فروش",
-        desc: "فروش مشتری ثبت می‌شود",
-    },
     cancel: {
         title: "لغو تسک",
         desc: "تسک لغو خواهد شد",
-    },
-    unsold: {
-        title: "لغو فروش",
-        desc: "وضعیت فروش بازگردانده می‌شود",
     },
     uncancel: {
         title: "بازگشت از لغو",
@@ -301,25 +290,6 @@ export default function UserTaskCard({
             .catch(() => undefined);
     }, [ext.case, customerName]);
 
-    async function syncCustomer() {
-        try {
-            if (!ext.case) return;
-
-            const data = (await casesApi.get(Number(ext.case))) as unknown as {
-                customer?: number;
-            };
-
-            if (data.customer) {
-                await axiosInstance.patch(
-                    `/customers/api/v1/customers/${data.customer}/update/`,
-                    { status: 2 }
-                );
-            }
-        } catch {
-            setBlockMsg("مشتری آپدیت نشد، بعداً دستی چک کن");
-        }
-    }
-
     async function action(
         direction: ModalType,
         data: {
@@ -350,7 +320,7 @@ export default function UserTaskCard({
 
             if (
                 hasCase &&
-                ["next", "prev", "cancel", "sold", "complete"].includes(
+                ["next", "prev", "cancel", "complete"].includes(
                     direction
                 )
             ) {
@@ -400,18 +370,6 @@ export default function UserTaskCard({
                         },
                     }
                 );
-            } else if (direction === "sold") {
-                response = await axiosInstance.post(
-                    `/tasks/api/v1/tasks/${task.id}/mark-as-sold/`,
-                    form,
-                    {
-                        headers: {
-                            "Content-Type": "multipart/form-data",
-                        },
-                    }
-                );
-
-                await syncCustomer();
             } else {
                 const { data: result } = await axiosInstance.put(
                     `/tasks/api/v1/tasks/${task.id}/update/`,
@@ -461,76 +419,6 @@ export default function UserTaskCard({
         (onTransferred ?? onUpdated)(merged);
     }
 
-    async function submitSale(data: {
-        task_id: number;
-        warehouse_id: number;
-        staff_id: number;
-        items: Array<{ product_id: number; quantity: number }>;
-        note: string;
-        file?: File;
-        started_at?: string;
-        deadline?: string;
-        score: number;
-        score_reason: string;
-    }) {
-        setSubmitting(true);
-        setBlockMsg(null);
-
-        try {
-            const form = new FormData();
-
-            form.append("task_id", String(data.task_id));
-            form.append("warehouse_id", String(data.warehouse_id));
-            form.append("staff_id", String(data.staff_id));
-            form.append("items", JSON.stringify(data.items));
-
-            if (data.note) form.append("note", data.note);
-            if (data.file) form.append("file", data.file);
-            if (data.started_at) form.append("started_at", data.started_at);
-            if (data.deadline) form.append("deadline", data.deadline);
-
-            await axiosInstance.post(
-                "/warehouse/api/v1/order_task/create/",
-                form,
-                {
-                    headers: {
-                        "Content-Type": "multipart/form-data",
-                    },
-                }
-            );
-
-            const soldForm = new FormData();
-
-            soldForm.append("score", String(data.score));
-            soldForm.append("score_reason", data.score_reason);
-
-            const response = await axiosInstance.post(
-                `/tasks/api/v1/tasks/${task.id}/mark-as-sold/`,
-                soldForm,
-                {
-                    headers: {
-                        "Content-Type": "multipart/form-data",
-                    },
-                }
-            );
-
-            await syncCustomer();
-
-            onUpdated({
-                ...task,
-                ...(response.data ?? {}),
-                status: "sold",
-            });
-
-            fetchLog();
-            setOpenModal(null);
-        } catch (error) {
-            setBlockMsg(parseError(error));
-            throw error;
-        } finally {
-            setSubmitting(false);
-        }
-    }
 
     return (
         <>
@@ -733,15 +621,9 @@ export default function UserTaskCard({
                             full
                         />
                     ) : isSold ? (
-                        <ActionBtn
-                            rippleKey={`unsold-${task.id}`}
-                            active={false}
-                            onClick={() => setOpenModal("unsold")}
-                            color="amber"
-                            icon={<RotateCcw size={13} />}
-                            label="لغو فروش"
-                            full
-                        />
+                        <div className="flex items-center justify-center gap-1.5 rounded-xl bg-amber-500/10 py-2.5 text-[10.5px] font-extrabold text-amber-500">
+                            این تسک قبلاً فروش رفته است
+                        </div>
                     ) : isCompleted ? (
                         <div className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 py-2.5 text-[10.5px] font-extrabold text-emerald-500">
                             <CheckCircle2 size={13} />
@@ -779,17 +661,6 @@ export default function UserTaskCard({
                                     full
                                 />
 
-                                {hasCase && (
-                                    <ActionBtn
-                                        rippleKey={`sold-${task.id}`}
-                                        active={false}
-                                        onClick={() => setOpenModal("sold")}
-                                        color="amber"
-                                        icon={<ShoppingBag size={13} />}
-                                        label="فروش"
-                                        full
-                                    />
-                                )}
                             </div>
 
                             <div className="mt-1.5 flex flex-col gap-1.5">
@@ -833,9 +704,7 @@ export default function UserTaskCard({
                 </div>
             </m.div>
 
-            {(Object.keys(modalMeta) as ModalType[])
-                .filter((direction) => direction !== "sold")
-                .map((direction) => {
+            {(Object.keys(modalMeta) as ModalType[]).map((direction) => {
                     const meta = modalMeta[direction];
 
                     const finalTitle =
@@ -869,17 +738,6 @@ export default function UserTaskCard({
                         />
                     );
                 })}
-
-            {hasCase && (
-                <SoldOrderTaskModal
-                    isOpen={openModal === "sold"}
-                    onClose={() => setOpenModal(null)}
-                    taskId={task.id}
-                    onSubmit={submitSale}
-                    staffId={staffId}
-                    submitting={submitting}
-                />
-            )}
 
             {canTransfer && (
                 <TaskTransferModal
