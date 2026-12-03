@@ -90,6 +90,7 @@ export default function EditUserModal({
 }: EditUserModalProps) {
     const [fullName, setFullName] = useState("");
     const [phoneNumber, setPhoneNumber] = useState("");
+    const [receiveSms, setReceiveSms] = useState(true);
     const [matchedUser, setMatchedUser] = useState<ApiUser | null>(null);
     const [fetchingUser, setFetchingUser] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -100,6 +101,7 @@ export default function EditUserModal({
 
         setFullName(employee.full_name || "");
         setPhoneNumber("");
+        setReceiveSms(true);
         setError("");
         setMatchedUser(null);
 
@@ -120,6 +122,7 @@ export default function EditUserModal({
                 if (found) {
                     setMatchedUser(found);
                     setPhoneNumber(found.phone_number || "");
+                    setReceiveSms(found.receive_sms ?? true);
                 }
             } catch {
                 if (mounted) {
@@ -166,12 +169,9 @@ export default function EditUserModal({
 
             if (matchedUser?.id) {
                 const userPayload = {
-                    username: matchedUser.username,
-                    phone_number: phoneNumber.trim(),
-                    type: matchedUser.type,
-                    is_active: matchedUser.is_active,
+                    receive_sms: receiveSms,
                 };
-                userPromise = axiosInstance.put(
+                userPromise = axiosInstance.patch(
                     `/accounts/api/v1/user/${matchedUser.id}/update/`,
                     userPayload
                 );
@@ -262,6 +262,18 @@ export default function EditUserModal({
                                 }}
                                 dir="ltr"
                             />
+
+                            <label className="flex items-center gap-3 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={receiveSms}
+                                    onChange={(e) => setReceiveSms(e.target.checked)}
+                                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-white/20 dark:bg-white/5"
+                                />
+                                <span className="text-sm text-gray-700 dark:text-gray-300">
+                                    دریافت پیامک
+                                </span>
+                            </label>
 
                             {error && (
                                 <p className="text-center text-[11.5px] font-semibold text-red-500 -mt-2">

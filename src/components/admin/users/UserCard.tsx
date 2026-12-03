@@ -28,11 +28,13 @@ import {
     Crown,
     Building2,
     X,
+    KeyRound,
 } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
 import type { ApiEmployee, ApiUser } from "@/types/users";
 import EditUserModal from "@/components/admin/users/EditUserModal";
 import AdjustScoreModal from "@/components/admin/users/AdjustScoreModal";
+import ChangeCredentialsModal from "@/components/admin/users/ChangeCredentialsModal";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -62,7 +64,7 @@ interface UserCardProps {
 }
 
 type Placement = "left" | "right";
-type ActionKey = "toggleActive" | "edit" | "adjustScore" | "manager" | "delete";
+type ActionKey = "toggleActive" | "edit" | "adjustScore" | "manager" | "delete" | "changeCredentials";
 
 type DepartmentMembership = {
     id: number;
@@ -83,6 +85,7 @@ const EMPTY_TITLES: string[] = [];
 
 const SWEEP_GRADIENTS: Record<string, string> = {
     edit: "linear-gradient(90deg, #3b82f6, #8b5cf6)",
+    changeCredentials: "linear-gradient(90deg, #8b5cf6, #6366f1)",
     adjustScore: "linear-gradient(90deg, #f59e0b, #10b981)",
     manager: "linear-gradient(90deg, #f59e0b, #f97316)",
     delete: "#ef4444",
@@ -90,6 +93,7 @@ const SWEEP_GRADIENTS: Record<string, string> = {
 
 const SHEET_TONES = {
     blue: "border-blue-500/15 bg-blue-500/[0.08] text-blue-600 dark:border-blue-500/20 dark:bg-blue-500/[0.12] dark:text-blue-400",
+    violet: "border-violet-500/15 bg-violet-500/[0.08] text-violet-600 dark:border-violet-500/20 dark:bg-violet-500/[0.12] dark:text-violet-400",
     emerald:
         "border-emerald-500/15 bg-emerald-500/[0.08] text-emerald-600 dark:border-emerald-500/20 dark:bg-emerald-500/[0.12] dark:text-emerald-400",
     amber:
@@ -741,6 +745,7 @@ function MobileSheet({
     onEdit,
     onAdjust,
     onManager,
+    onChangeCredentials,
     onRequestDelete,
 }: {
     employee: ApiEmployee;
@@ -756,6 +761,7 @@ function MobileSheet({
     onEdit: () => void;
     onAdjust: () => void;
     onManager: () => void;
+    onChangeCredentials: () => void;
     onRequestDelete: () => void;
 }) {
     return (
@@ -815,6 +821,13 @@ function MobileSheet({
                         icon={<SquarePen size={18} />}
                         label="ویرایش اطلاعات کاربر"
                         onClick={onEdit}
+                    />
+                    <SheetButton
+                        tone="violet"
+                        icon={<KeyRound size={18} />}
+                        label="تغییر نام کاربری و رمز عبور"
+                        disabled={isAdmin || isSelf}
+                        onClick={onChangeCredentials}
                     />
                     <SheetButton
                         tone="emerald"
@@ -885,6 +898,7 @@ function UserCard({
     const [showEdit, setShowEdit] = useState(false);
     const [showAdjust, setShowAdjust] = useState(false);
     const [showManager, setShowManager] = useState(false);
+    const [showChangeCredentials, setShowChangeCredentials] = useState(false);
     const [showMobileSheet, setShowMobileSheet] = useState(false);
 
     const editMounted = useMountedOnce(showEdit);
@@ -1047,6 +1061,13 @@ function UserCard({
                 disabled: false,
                 icon: <SquarePen size={16} />,
                 onClick: () => setShowEdit(true),
+            },
+            {
+                key: "changeCredentials",
+                tooltip: isAdmin || isSelf ? "امکان تغییر اعتبارنامه مدیر یا خود وجود ندارد" : "تغییر نام کاربری و رمز عبور",
+                disabled: isAdmin || isSelf,
+                icon: <KeyRound size={16} />,
+                onClick: () => setShowChangeCredentials(true),
             },
             {
                 key: "adjustScore",
@@ -1257,6 +1278,9 @@ function UserCard({
                         onClose={() => setShowMobileSheet(false)}
                         onToggleActive={handleToggleActive}
                         onEdit={() => closeSheetThen(() => setShowEdit(true))}
+                        onChangeCredentials={() => {
+                            if (!isAdmin && !isSelf) closeSheetThen(() => setShowChangeCredentials(true));
+                        }}
                         onAdjust={() => {
                             if (!isAdmin) closeSheetThen(() => setShowAdjust(true));
                         }}
@@ -1319,6 +1343,21 @@ function UserCard({
                         onSuccess={(action, amount) =>
                             onScoreChanged?.(employee.id, action, amount)
                         }
+                    />
+                )}
+            </AnimatePresence>
+
+            {/* ---------- Change Credentials ---------- */}
+            <AnimatePresence>
+                {showChangeCredentials && (
+                    <ChangeCredentialsModal
+                        isOpen={showChangeCredentials}
+                        employee={employee}
+                        onClose={() => setShowChangeCredentials(false)}
+                        onUpdated={(updatedEmployee) => {
+                            setShowChangeCredentials(false);
+                            // Optionally trigger a refresh or update local state
+                        }}
                     />
                 )}
             </AnimatePresence>

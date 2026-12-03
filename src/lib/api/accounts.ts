@@ -15,6 +15,7 @@ const URLS = {
   employee: (id: number | string) => `${BASE}/employee/${id}/`,
   employeeUpdate: (id: number | string) => `${BASE}/employee/${id}/update/`,
   employeeDelete: (id: number | string) => `${BASE}/employee/${id}/delete/`,
+  employeeCredentials: (id: number | string) => `${BASE}/employee/${id}/credentials/`,
   users: `${BASE}/user/list/`,
   userCreate: `${BASE}/user/create/`,
   userUpdate: (id: number | string) => `${BASE}/user/${id}/update/`,
@@ -198,6 +199,18 @@ export const accountsApi = {
       await axiosInstance.delete(URLS.employeeDelete(id));
       invalidate(KEY);
       employeeById.delete(id);
+    },
+
+    updateCredentials: async (
+      id: number,
+      payload: { username?: string; password?: string },
+    ) => {
+      const { data } = await axiosInstance.patch<{
+        detail: string;
+        username: string;
+      }>(URLS.employeeCredentials(id), payload);
+      invalidate(KEY);
+      return data;
     },
   },
 

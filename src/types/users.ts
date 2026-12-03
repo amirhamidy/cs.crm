@@ -11,6 +11,7 @@ export interface ApiEmployee {
   updated_at: string;
   department?: number;
   role?: string;
+  manager?: number | null;
 }
 
 
@@ -23,6 +24,7 @@ export interface ApiUser {
   created_at: string;
   updated_at: string;
   avatar?: string | null;
+  receive_sms?: boolean;
 }
 
 interface UserCardProps {
