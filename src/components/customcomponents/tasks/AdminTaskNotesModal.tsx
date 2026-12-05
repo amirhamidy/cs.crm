@@ -1,5 +1,6 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
 import TaskFileButtons from "@/components/tasks/TaskFileButtons";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -25,9 +26,11 @@ import {
     RotateCcw,
     Layers3,
     Hash,
+    Send,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import axiosInstance from "@/lib/axiosInstance";
+import { apiRoutes } from "@/lib/apiRoutes";
 import {
     toJalali,
     toPersianDigits,
@@ -62,6 +65,7 @@ interface Props {
     onClose: () => void;
     taskId: number;
     taskTitle: string;
+    taskDescription?: string;
     attachments?: unknown[];
 }
 
@@ -220,7 +224,9 @@ export default function AdminTaskNotesModal({
     isOpen,
     onClose,
     taskId,
-    taskTitle, attachments,
+    taskTitle,
+    taskDescription,
+    attachments,
 }: Props) {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
@@ -235,7 +241,18 @@ export default function AdminTaskNotesModal({
 
         axiosInstance
             .get<TaskLog[]>(`/tasks/api/v1/tasks/${taskId}/logs/`)
-            .then((res) => setLogs(res.data ?? []))
+            .then((res) => {
+                // Ensure we always set an array
+                const data = res.data;
+                if (Array.isArray(data)) {
+                    setLogs(data);
+                } else if (data && typeof data === 'object' && 'results' in data) {
+                    // Handle paginated response
+                    setLogs(Array.isArray((data as any).results) ? (data as any).results : []);
+                } else {
+                    setLogs([]);
+                }
+            })
             .catch(() => setError("خطا در دریافت یادداشت‌ها"))
             .finally(() => setLoading(false));
     }, [taskId]);
@@ -246,12 +263,14 @@ export default function AdminTaskNotesModal({
 
     if (!isOpen || typeof document === "undefined") return null;
 
-    const totalNotes = logs.filter((l) => l.note?.trim()).length;
-    const totalFiles = logs.reduce(
+    // Ensure logs is always an array before using array methods
+    const logsArray = Array.isArray(logs) ? logs : [];
+    const totalNotes = logsArray.filter((l) => l.note?.trim()).length;
+    const totalFiles = logsArray.reduce(
         (t, l) => t + (l.attachments?.length ?? 0),
         0
     );
-    const totalActions = logs.length;
+    const totalActions = logsArray.length;
 
     const surface = isDark ? "#0c1220" : "#ffffff";
     const border = isDark
@@ -331,15 +350,12 @@ export default function AdminTaskNotesModal({
                                     <h3 className="text-[13.5px] font-extrabold text-gray-900 dark:text-white">
                                         یادداشت‌ها و روند تسک
                                     </h3>
-
-                                    <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-gray-500">
-                                        {taskTitle}
-                                    </p>
+                                    <TaskDescription taskId={taskId} text={taskDescription} />
                                 </div>
                             </div>
 
                             <div className="flex shrink-0 items-center gap-1.5">
-                                {!loading && logs.length > 0 && (
+                                {!loading && logsArray.length > 0 && (
                                     <div className="ml-1 flex items-center gap-1">
                                         <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/10 px-2 py-1 text-[10px] font-bold text-indigo-400">
                                             <MessageSquareText size={9} />
@@ -385,7 +401,8 @@ export default function AdminTaskNotesModal({
                         </div>
 
                         <div className="flex-1 overflow-y-auto px-5 py-4">
-<TaskFileButtons attachments={attachments} />
+<TaskFileButtons attachments={attachments} logs={logsArray} />
+
                             {loading ? (
                                 <div className="flex flex-col items-center justify-center gap-3 py-16">
                                     <Loader2
@@ -417,7 +434,7 @@ export default function AdminTaskNotesModal({
                                         تلاش دوباره
                                     </button>
                                 </div>
-                            ) : logs.length === 0 ? (
+                            ) : logsArray.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center gap-3 py-16">
                                     <ClipboardList
                                         size={26}
@@ -430,7 +447,7 @@ export default function AdminTaskNotesModal({
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-3">
-                                    {logs.map((log) => {
+                                    {logsArray.map((log) => {
                                         const { date, time } = formatJalali(
                                             log.created_at
                                         );

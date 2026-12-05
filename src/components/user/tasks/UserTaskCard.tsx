@@ -861,6 +861,8 @@ export default function UserTaskCard({
                             onClose={() => setOpenModal(null)}
                             direction={direction}
                             title={finalTitle}
+                            taskId={task.id}
+                            taskDescription={task.description}
                             description={finalDescription}
                             departmentId={Number.isFinite(departmentId) && departmentId > 0 ? departmentId : undefined}
                             onSubmit={(data) => action(direction, data)}
@@ -887,6 +889,7 @@ export default function UserTaskCard({
                     onClose={() => setTransferOpen(false)}
                     taskId={task.id}
                     taskTitle={task.title}
+                    taskDescription={task.description}
                     currentDepartmentId={
                         Number.isFinite(departmentId) && departmentId > 0
                             ? departmentId
@@ -902,6 +905,7 @@ export default function UserTaskCard({
                 onClose={() => setLogsOpen(false)}
                 taskId={task.id}
                 taskTitle={task.title}
+                taskDescription={task.description}
                 attachments={(task as unknown as { attachments?: unknown[] }).attachments}
             />
 
@@ -910,6 +914,7 @@ export default function UserTaskCard({
                 onClose={() => setNotesOpen(false)}
                 taskId={task.id}
                 taskTitle={task.title}
+                taskDescription={task.description}
                 attachments={(task as unknown as { attachments?: unknown[] }).attachments}
             />
 
@@ -918,6 +923,8 @@ export default function UserTaskCard({
                     isOpen={caseDescOpen}
                     onClose={() => setCaseDescOpen(false)}
                     caseId={ext.case}
+                    taskId={task.id}
+                    taskDescription={task.description}
                     taskTitle={task.title}
                 />
             )}

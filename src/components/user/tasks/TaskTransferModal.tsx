@@ -1,5 +1,6 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
@@ -22,6 +23,7 @@ interface Props {
     onClose: () => void;
     taskId: number;
     taskTitle: string;
+    taskDescription?: string;
     
     currentDepartmentId?: number;
     currentDepartmentName?: string;
@@ -69,6 +71,7 @@ export default function TaskTransferModal({
     onClose,
     taskId,
     taskTitle,
+    taskDescription,
     currentDepartmentId,
     currentDepartmentName,
     onTransferred,
@@ -287,6 +290,7 @@ export default function TaskTransferModal({
                                     <h3 className="text-[15px] font-extrabold text-gray-900 dark:text-white">
                                         انتقال به دپارتمان دیگر
                                     </h3>
+                                    <TaskDescription taskId={taskId} text={taskDescription} />
                                     <p className="mt-1 truncate text-[10.5px] text-gray-400">
                                         {confirming
                                             ? "اطلاعات را بررسی و انتقال را تأیید کنید"

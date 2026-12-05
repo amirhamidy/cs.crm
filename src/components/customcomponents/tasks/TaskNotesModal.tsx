@@ -1,5 +1,6 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
 import TaskFileButtons from "@/components/tasks/TaskFileButtons";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -57,6 +58,7 @@ interface Props {
     onClose: () => void;
     taskId: number;
     taskTitle: string;
+    taskDescription?: string;
     attachments?: unknown[];
 }
 
@@ -189,7 +191,7 @@ function AttachmentUploader({ employeeId, username }: { employeeId?: number; use
     );
 }
 
-export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, attachments }: Props) {
+export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, taskDescription, attachments }: Props) {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
 
@@ -270,6 +272,7 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, att
                                     یادداشت‌ها و روند تسک
                                 </h3>
                                 <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-gray-500">{taskTitle}</p>
+                                <TaskDescription taskId={taskId} text={taskDescription} />
                             </div>
                         </div>
 
@@ -315,7 +318,7 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, att
                     </div>
 
                     <div className="flex-1 overflow-y-auto px-5 py-4">
-<TaskFileButtons attachments={attachments} />
+<TaskFileButtons attachments={attachments} logs={logs} />
                         {loading ? (
                             <div className="flex flex-col items-center justify-center gap-3 py-16">
                                 <Loader2 size={22} className="animate-spin text-emerald-500" />

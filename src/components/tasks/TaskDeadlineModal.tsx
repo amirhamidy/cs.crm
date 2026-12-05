@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "./TaskDescription";
+
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "framer-motion";
@@ -89,6 +91,7 @@ interface TaskDeadlineModalProps {
     onClose: () => void;
     taskId: number;
     taskTitle?: string;
+    taskDescription?: string;
     stepId: number | null;
     
     onLoaded?: (deadline: StepDeadline) => void;
@@ -99,6 +102,7 @@ export default function TaskDeadlineModal({
     onClose,
     taskId,
     taskTitle,
+    taskDescription,
     stepId,
     onLoaded,
 }: TaskDeadlineModalProps) {
@@ -207,6 +211,7 @@ export default function TaskDeadlineModal({
                                 </div>
                                 <div className="min-w-0">
                                     <h3 className="text-[14.5px] font-extrabold text-gray-900 dark:text-white">زمان‌بندی وظیفه</h3>
+                                    <TaskDescription taskId={taskId} text={taskDescription} />
                                     {taskTitle && <p className="mt-0.5 truncate text-[11px] text-gray-400">{taskTitle}</p>}
                                 </div>
                             </div>

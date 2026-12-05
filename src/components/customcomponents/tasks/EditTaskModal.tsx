@@ -1,5 +1,6 @@
 "use client";
 
+import TaskDescription, { useTaskDescription } from "@/components/tasks/TaskDescription";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -390,6 +391,9 @@ export default function EditTaskModal({
     onSuccess,
 }: EditTaskModalProps) {
     const [title, setTitle] = useState("");
+    const originalDescription = useTaskDescription(task?.id, task?.description);
+    const [draft, setDescription] = useState<string>();
+    const description = draft ?? originalDescription ?? "";
     const [selectedCase, setSelectedCase] = useState<number | null>(null);
     const [selectedDepartment, setSelectedDepartment] = useState<number | null>(null);
     const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
@@ -411,6 +415,7 @@ export default function EditTaskModal({
         if (!task) return;
 
         setTitle(task.title ?? "");
+        setDescription(undefined);
         setFiles([]);
         setSubmitError("");
         setSuccess(false);
@@ -655,6 +660,7 @@ export default function EditTaskModal({
         try {
             const payload = {
                 title: title.trim(),
+                ...(draft !== undefined ? { description: draft.trim() } : {}),
                 ...(selectedCase !== null ? { case: selectedCase } : {}),
                 department: selectedDepartment,
                 assigned_employee: selectedEmployees,
@@ -723,6 +729,7 @@ export default function EditTaskModal({
                                 <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
                                     ویرایش وظیفه
                                 </h3>
+                                <TaskDescription text={originalDescription} />
                                 <p className="mt-0.5 text-[11px] text-gray-400">
                                     {task.title}
                                 </p>
@@ -823,6 +830,27 @@ export default function EditTaskModal({
                                     setSubmitError("");
                                 }}
                             />
+
+                            <div className="relative">
+                                <textarea
+                                    disabled={originalDescription === undefined}
+                                    id="edit_task_description"
+                                    placeholder=" "
+                                    value={description}
+                                    onChange={(e) => {
+                                        setDescription(e.target.value);
+                                        setSubmitError("");
+                                    }}
+                                    rows={3}
+                                    className="peer w-full resize-none rounded-2xl border border-gray-100 bg-gray-50 px-4 pt-5 pb-2 text-[12.5px] font-bold text-gray-900 outline-none transition-colors focus:border-blue-500 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-white dark:focus:border-blue-500/50"
+                                />
+                                <label
+                                    htmlFor="edit_task_description"
+                                    className="pointer-events-none absolute right-4 top-[15px] text-[10px] font-semibold text-gray-400 transition-all duration-200 peer-focus:text-blue-500 peer-[:not(:placeholder-shown)]:text-gray-400"
+                                >
+                                    توضیحات وظیفه (اختیاری)
+                                </label>
+                            </div>
 
                             {selectedCase !== null && (
                             <NiceSelect

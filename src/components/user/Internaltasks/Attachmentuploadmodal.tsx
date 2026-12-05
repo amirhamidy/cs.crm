@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
+
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, FileUp, Loader, MessageSquareText, X } from "lucide-react";
@@ -100,6 +102,7 @@ export default function AttachmentUploadModal({
                                 <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
                                     یادداشت و فایل
                                 </h3>
+                                <TaskDescription text={task.description} />
                                 <p className="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
                                     {task.title}
                                 </p>

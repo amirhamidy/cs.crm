@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
+
 import { useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Backdrop } from "@/components/ui/Backdrop";
@@ -106,6 +108,7 @@ export default function OrderTaskAttachmentsModal({
                             </button>
                         </div>
 
+                        <TaskDescription text={orderTask.description} />
                         <div className="mt-4 flex-1 space-y-2 overflow-y-auto">
                             {attachments.length === 0 && (
                                 <p className="py-8 text-center text-[12px] text-gray-400">

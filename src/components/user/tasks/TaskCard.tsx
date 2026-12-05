@@ -246,6 +246,8 @@ export default function TaskCard({ task, index, onUpdated }: TaskCardProps) {
             <TaskActionModal
                 isOpen={openModal === "next"}
                 onClose={() => setOpenModal(null)}
+                taskId={task.id}
+                taskDescription={task.description}
                 direction="next"
                 title="ارسال به مرحله بعد"
                 description="تسک را به مرحله بعدی منتقل کن"
@@ -255,6 +257,8 @@ export default function TaskCard({ task, index, onUpdated }: TaskCardProps) {
             <TaskActionModal
                 isOpen={openModal === "prev"}
                 onClose={() => setOpenModal(null)}
+                taskId={task.id}
+                taskDescription={task.description}
                 direction="prev"
                 title="برگرداندن به مرحله قبل"
                 description="تسک را به مرحله قبلی برگردان"
@@ -264,6 +268,8 @@ export default function TaskCard({ task, index, onUpdated }: TaskCardProps) {
             <TaskActionModal
                 isOpen={openModal === "sold"}
                 onClose={() => setOpenModal(null)}
+                taskId={task.id}
+                taskDescription={task.description}
                 direction="sold"
                 title="ثبت فروش"
                 description="این تسک را به عنوان فروش رفته ثبت کن"

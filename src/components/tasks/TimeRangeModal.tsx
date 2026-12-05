@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "./TaskDescription";
+
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "framer-motion";
@@ -16,6 +18,8 @@ interface FieldState {
 }
 
 interface TimeRangeModalProps {
+    taskId?: number;
+    taskDescription?: string;
     open: boolean;
     initialStartedAt?: string | null;
     initialDeadline?: string | null;
@@ -159,6 +163,8 @@ function NiceSelect({
 
 export default function TimeRangeModal({
     open,
+    taskId,
+    taskDescription,
     initialStartedAt,
     initialDeadline,
     loading,
@@ -544,6 +550,7 @@ export default function TimeRangeModal({
                                     <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
                                         {title}
                                     </h3>
+                                    <TaskDescription taskId={taskId} text={taskDescription} />
 
                                     <p className="mt-0.5 text-[11px] text-gray-400">
                                         {subtitle}

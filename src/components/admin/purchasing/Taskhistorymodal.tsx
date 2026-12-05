@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
+
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -32,6 +34,7 @@ export interface PurchasingTaskHistoryEntry {
 interface Props {
     open: boolean;
     taskTitle: string;
+    taskDescription?: string;
     entries: PurchasingTaskHistoryEntry[];
     loading?: boolean;
     onRefresh?: () => void;
@@ -83,6 +86,7 @@ const actionMeta = (action?: string) => {
 export default function TaskHistoryModal({
     open,
     taskTitle,
+    taskDescription,
     entries,
     loading = false,
     onRefresh,
@@ -141,6 +145,7 @@ export default function TaskHistoryModal({
                                 <p className="mt-0.5 truncate text-[11px] font-medium text-gray-400">
                                     {taskTitle}
                                 </p>
+                                <TaskDescription text={taskDescription ?? ""} />
                             </div>
                         </div>
 

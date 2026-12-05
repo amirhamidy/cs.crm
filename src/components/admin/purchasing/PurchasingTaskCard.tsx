@@ -455,6 +455,7 @@ export default function PurchasingTaskCard({
             <TaskHistoryModal
                 open={historyOpen}
                 taskTitle={task.title || productName}
+                taskDescription={task.description}
                 entries={historyEntries}
                 onClose={() => setHistoryOpen(false)}
                 onRefresh={onUpdated}

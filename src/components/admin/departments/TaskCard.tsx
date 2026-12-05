@@ -515,6 +515,8 @@ export default function TaskCard({
                 createPortal(
                     <TimeRangeModal
                         open={timeModalOpen}
+                        taskId={Number(task.id)}
+                        taskDescription={taskDescription ?? undefined}
                         initialStartedAt={schedule.started_at}
                         initialDeadline={schedule.deadline}
                         onClose={() => setTimeModalOpen(false)}
@@ -533,6 +535,7 @@ export default function TaskCard({
                         onClose={() => setNotesModalOpen(false)}
                         taskId={taskId}
                         taskTitle={taskTitle}
+                        taskDescription={taskDescription ?? undefined}
                         attachments={(task as unknown as { attachments?: unknown[] }).attachments}
                     />,
                     document.body

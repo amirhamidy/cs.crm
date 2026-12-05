@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
+
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Backdrop } from "@/components/ui/Backdrop";
@@ -564,6 +566,7 @@ export default function TaskCard({
                                     </div>
                                     <div>
                                         <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">حذف وظیفه</h3>
+                                        <TaskDescription taskId={task.id} text={task.description} />
                                         <p className="mt-0.5 text-[11px] text-gray-400">این عملیات قابل بازگشت نیست</p>
                                     </div>
                                 </div>
@@ -634,6 +637,7 @@ export default function TaskCard({
                 onClose={() => setDeadlineModalOpen(false)}
                 taskId={task.id}
                 taskTitle={task.title}
+                taskDescription={task.description}
                 stepId={stepId}
                 onLoaded={setStepDeadline}
             />
@@ -644,6 +648,7 @@ export default function TaskCard({
                         isOpen={notesModalOpen}
                         taskId={task.id}
                         taskTitle={task.title}
+                        taskDescription={task.description}
                         attachments={(task as unknown as { attachments?: unknown[] }).attachments}
                         onClose={() => setNotesModalOpen(false)}
                     />
@@ -654,6 +659,8 @@ export default function TaskCard({
                 {timeModalOpen && (
                     <TimeRangeModal
                         open={timeModalOpen}
+                        taskId={task.id}
+                        taskDescription={task.description}
                         initialStartedAt={stepDeadline?.started_at}
                         initialDeadline={stepDeadline?.deadline}
                         loading={savingTime}

@@ -1,5 +1,6 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
 import TaskFileButtons from "@/components/tasks/TaskFileButtons";
 import { useEffect } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
@@ -42,6 +43,7 @@ interface Props {
     onClose: () => void;
     taskId: number;
     taskTitle: string;
+    taskDescription?: string;
     attachments?: unknown[];
 }
 
@@ -211,7 +213,7 @@ function LogItem({ log, isLast, isDark }: { log: TaskLog; isLast: boolean; isDar
 
 const LOGS_PAGE_SIZE = 10;
 
-export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, attachments }: Props) {
+export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, taskDescription, attachments }: Props) {
     const reduced = useReducedMotion() ?? false;
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
@@ -275,6 +277,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, atta
                                 <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-gray-500">
                                     {taskTitle}
                                 </p>
+                                <TaskDescription taskId={taskId} text={taskDescription} />
                             </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -300,7 +303,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, atta
                     </div>
 
                     <div className="flex-1 overflow-y-auto px-5 py-5">
-<TaskFileButtons attachments={attachments} />
+<TaskFileButtons attachments={attachments} logs={logs} />
                         {loading ? (
                             <ListSkeleton rows={4} />
                         ) : error ? (

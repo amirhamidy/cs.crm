@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
+
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, Paperclip, UserRound, X } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -80,6 +82,7 @@ export default function AttachmentsViewModal({
                                 <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
                                     یادداشت‌ها و فایل‌ها
                                 </h3>
+                                <TaskDescription text={task.description} />
                                 <p className="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
                                     {task.title}
                                 </p>

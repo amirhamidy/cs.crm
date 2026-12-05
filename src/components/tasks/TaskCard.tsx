@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "./TaskDescription";
+
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "framer-motion";
@@ -395,6 +397,7 @@ export default function TaskCard({
                                         </div>
                                         <div>
                                             <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">حذف وظیفه</h3>
+                                            <TaskDescription taskId={task.id} text={task.description} />
                                             <p className="mt-0.5 text-[11px] text-gray-400">این عملیات قابل بازگشت نیست</p>
                                         </div>
                                     </div>
@@ -436,6 +439,8 @@ export default function TaskCard({
             {!readOnly && (
                 <TimeRangeModal
                     open={timeModalOpen}
+                    taskId={task.id}
+                    taskDescription={task.description}
                     initialStartedAt={stepDeadline?.started_at}
                     initialDeadline={stepDeadline?.deadline}
                     loading={savingTime}
@@ -451,6 +456,7 @@ export default function TaskCard({
                     onClose={() => setDeadlineModalOpen(false)}
                     taskId={task.id}
                     taskTitle={task.title}
+                    taskDescription={task.description}
                     stepId={stepId}
                     onLoaded={setStepDeadline}
                 />
@@ -461,6 +467,7 @@ export default function TaskCard({
                 onClose={() => setNotesModalOpen(false)}
                 taskId={task.id}
                 taskTitle={task.title}
+                taskDescription={task.description}
                 attachments={(task as unknown as { attachments?: unknown[] }).attachments}
             />
         </>

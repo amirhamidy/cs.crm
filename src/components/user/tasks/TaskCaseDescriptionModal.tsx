@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
+
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
@@ -14,6 +16,8 @@ interface TaskCaseDescriptionModalProps {
     isOpen: boolean;
     onClose: () => void;
     caseId?: number | null;
+    taskId?: number;
+    taskDescription?: string;
     taskTitle?: string;
 }
 
@@ -31,6 +35,8 @@ export default function TaskCaseDescriptionModal({
     isOpen,
     onClose,
     caseId,
+    taskId,
+    taskDescription,
     taskTitle,
 }: TaskCaseDescriptionModalProps) {
     const reduced = useReducedMotion() ?? false;
@@ -100,6 +106,7 @@ export default function TaskCaseDescriptionModal({
                                 <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
                                     توضیحات پرونده
                                 </h3>
+                                <TaskDescription taskId={taskId} text={taskDescription} />
                                 {taskTitle && (
                                     <p className="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
                                         {taskTitle}

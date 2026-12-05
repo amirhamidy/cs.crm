@@ -1,5 +1,6 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
 import TaskFileButtons from "@/components/tasks/TaskFileButtons";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -14,6 +15,8 @@ import { tasksApi } from "@/lib/api";
 import { toJalali, toPersianDigits, JALALI_MONTHS, pad2 } from "@/lib/jalali";
 import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
 import { resolveMediaUrl } from "@/lib/media";
+import axiosInstance from "@/lib/axiosInstance";
+import { apiRoutes } from "@/lib/apiRoutes";
 
 interface Attachment {
     id: number;
@@ -40,6 +43,7 @@ interface Props {
     onClose: () => void;
     taskId: number;
     taskTitle: string;
+    taskDescription?: string;
     attachments?: unknown[];
 }
 
@@ -178,7 +182,7 @@ function AttachmentUploader({ employeeId, username }: { employeeId?: number; use
     );
 }
 
-export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, attachments }: Props) {
+export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, taskDescription, attachments }: Props) {
     const reduced = useReducedMotion() ?? false;
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
@@ -197,6 +201,8 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, att
             .catch(() => setError("خطا در دریافت یادداشت‌ها"))
             .finally(() => setLoading(false));
     }, [taskId]);
+
+
 
     useEffect(() => {
         if (isOpen) {
@@ -248,7 +254,7 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, att
                                 <h3 className="text-[13.5px] font-extrabold text-gray-900 dark:text-white">
                                     یادداشت‌ها و روند تسک
                                 </h3>
-                                <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-gray-500">{taskTitle}</p>
+                                <TaskDescription taskId={taskId} text={taskDescription} />
                             </div>
                         </div>
 
@@ -294,7 +300,8 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, att
                     </div>
 
                     <div className="flex-1 overflow-y-auto px-5 py-4">
-<TaskFileButtons attachments={attachments} />
+<TaskFileButtons attachments={attachments} logs={logs} />
+
                         {loading ? (
                             <ListSkeleton rows={3} />
                         ) : error ? (

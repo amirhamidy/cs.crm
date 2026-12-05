@@ -1,5 +1,6 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
 import TaskFileButtons from "@/components/tasks/TaskFileButtons";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -38,6 +39,7 @@ interface Props {
     onClose: () => void;
     taskId: number;
     taskTitle: string;
+    taskDescription?: string;
     attachments?: unknown[];
 }
 
@@ -202,7 +204,9 @@ export default function AdminTaskNotesModal({
     isOpen,
     onClose,
     taskId,
-    taskTitle, attachments,
+    taskTitle,
+    taskDescription,
+    attachments,
 }: Props) {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
@@ -311,10 +315,7 @@ export default function AdminTaskNotesModal({
                                     <h3 className="text-[13.5px] font-extrabold text-gray-900 dark:text-white">
                                         یادداشت‌ها و روند تسک
                                     </h3>
-
-                                    <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-gray-500">
-                                        {taskTitle}
-                                    </p>
+                                    <TaskDescription taskId={taskId} text={taskDescription} />
                                 </div>
                             </div>
 
@@ -364,7 +365,7 @@ export default function AdminTaskNotesModal({
                         </div>
 
                         <div className="flex-1 overflow-y-auto px-5 py-4">
-<TaskFileButtons attachments={attachments} />
+<TaskFileButtons attachments={attachments} logs={logs} />
                             {loading ? (
                                 <ListSkeleton rows={4} />
                             ) : error ? (

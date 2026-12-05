@@ -1,5 +1,7 @@
 "use client";
 
+import TaskDescription from "@/components/tasks/TaskDescription";
+
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
@@ -20,6 +22,8 @@ interface Props {
     onClose: () => void;
     direction: string;
     title: string;
+    taskId?: number;
+    taskDescription?: string;
     description: string;
     departmentId?: number;
     onSubmit: (data: {
@@ -38,6 +42,8 @@ export default function TaskActionModal({
     onClose,
     direction,
     title,
+    taskId,
+    taskDescription,
     description,
     departmentId,
     onSubmit,
@@ -184,6 +190,7 @@ export default function TaskActionModal({
                         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-white/[.06]">
                             <div>
                                 <h3 className="text-[15px] font-extrabold text-gray-900 dark:text-white">{title}</h3>
+                                <TaskDescription taskId={taskId} text={taskDescription} />
                                 <p className="mt-1 text-[10.5px] text-gray-400">{description}</p>
                             </div>
                             <button type="button" disabled={submitting} onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-white/[.05]">

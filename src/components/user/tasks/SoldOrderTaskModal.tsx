@@ -1,4 +1,6 @@
 "use client";
+
+import TaskDescription from "@/components/tasks/TaskDescription";
 import { FormSkeleton } from "@/components/ui/skeletons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -322,6 +324,7 @@ export default function SoldOrderTaskModal({ isOpen, onClose, taskId, staffId, o
                                     <div className="flex shrink-0 items-center gap-2.5 px-8 pb-4 pt-8">
                                         <button type="button" onClick={() => setTimeModalOpen(false)} aria-label="بازگشت" className="flex h-8 w-8 items-center justify-center rounded-xl bg-gray-100 text-gray-400 transition-colors hover:text-gray-600 dark:bg-white/[0.05] dark:hover:text-gray-300"><ChevronRight size={15} /></button>
                                         <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">تعیین بازه زمانی</h3>
+                                        <TaskDescription taskId={taskId} />
                                     </div>
                                     <TimeRangeModal embedded open initialStartedAt={startedAt || null} initialDeadline={deadline || null} onClose={() => setTimeModalOpen(false)} onSubmit={async (s, d) => { setStartedAt(s); setDeadline(d); setTimeModalOpen(false); }} />
                                 </div>
@@ -331,6 +334,7 @@ export default function SoldOrderTaskModal({ isOpen, onClose, taskId, staffId, o
                                     <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10"><ShoppingBag size={15} className="text-blue-500" /></div>
                                     <div>
                                         <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">ثبت فروش و درخواست انبار</h3>
+                                        <TaskDescription taskId={taskId} />
                                         <p className="mt-0.5 text-[11px] text-gray-400">ابتدا درخواست کالا ثبت می‌شود، سپس فروش نهایی خواهد شد</p>
                                     </div>
                                 </div>

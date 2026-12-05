@@ -55,12 +55,20 @@ function AdminTasksPageContent() {
     const deepLinkRequested = useRef<string | null>(null);
 
     const list = usePaginatedList<Task>(
-        (params, signal) =>
-            fetchPage<Task>(
-                apiRoutes.tasks,
-                { ...params, status: ACTIVE_STATUS },
-                signal,
-            ),
+        async (params, signal) => {
+            const page = await fetchPage<Task>(apiRoutes.tasks, { ...params, status: ACTIVE_STATUS }, signal);
+            const results = [...page.results];
+            for (let start = 0; start < results.length && !signal?.aborted; start += 4) {
+                await Promise.all(results.slice(start, start + 4).map(async (row, index) => {
+                    if (row.description !== undefined) return;
+                    try {
+                        const { data } = await axiosInstance.get<Task>(`/tasks/api/v1/tasks/${row.id}/`, { signal, priority: "low" });
+                        results[start + index] = { ...row, description: data.description };
+                    } catch { /* A failed detail must not hide the list row. */ }
+                }));
+            }
+            return { ...page, results };
+        },
         { pageSize: PAGE_SIZE, scrollTop: true },
     );
 
