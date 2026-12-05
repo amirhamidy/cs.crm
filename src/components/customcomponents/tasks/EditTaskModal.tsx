@@ -707,7 +707,7 @@ export default function EditTaskModal({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 flex items-center justify-center px-4"
+                className="fixed inset-0 z-50 flex items-center justify-center "
                 style={{ background: "rgba(0,0,0,0.45)", backdropFilter: "blur(3px)" }}
                 onClick={handleClose}
             >
@@ -842,11 +842,11 @@ export default function EditTaskModal({
                                         setSubmitError("");
                                     }}
                                     rows={3}
-                                    className="peer w-full resize-none rounded-2xl border border-gray-100 bg-gray-50 px-4 pt-5 pb-2 text-[12.5px] font-bold text-gray-900 outline-none transition-colors focus:border-blue-500 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-white dark:focus:border-blue-500/50"
+                                    className="peer w-full resize-none rounded-2xl border border-gray-100 bg-gray-50 px-4 p-6 text-[12.5px] font-bold text-gray-900 outline-none transition-colors focus:border-blue-500 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-white dark:focus:border-blue-500/50"
                                 />
                                 <label
                                     htmlFor="edit_task_description"
-                                    className="pointer-events-none absolute right-4 top-[15px] text-[10px] font-semibold text-gray-400 transition-all duration-200 peer-focus:text-blue-500 peer-[:not(:placeholder-shown)]:text-gray-400"
+                                    className="pointer-events-none absolute top-[5px] right-4 text-[10px] font-semibold text-gray-400 transition-all duration-200 peer-focus:text-blue-500 peer-[:not(:placeholder-shown)]:text-gray-400"
                                 >
                                     توضیحات وظیفه (اختیاری)
                                 </label>
