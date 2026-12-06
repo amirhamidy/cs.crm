@@ -29,10 +29,6 @@ const CreateNoCaseTaskModal = dynamic(() => import("@/components/customcomponent
     ssr: false,
     loading: () => null,
 });
-const EditTaskModal = dynamic(() => import("@/components/user/tasks/EditTaskModal"), {
-    ssr: false,
-    loading: () => null,
-});
 
 function parseAssignedEmployees(raw: unknown): number[] {
     const values = Array.isArray(raw) ? raw : [raw];
@@ -75,7 +71,6 @@ export default function UserTasksPage() {
     const [departments, setDepartments] = useState<Department[]>([]);
     const [showCreate, setShowCreate] = useState(false);
     const [showCreateNoCase, setShowCreateNoCase] = useState(false);
-    const [editingTask, setEditingTask] = useState<Task | null>(null);
     const [taskDetails, setTaskDetails] = useState<Map<number, Task>>(new Map());
     const [employeeId, setEmployeeId] = useState<number | null>(null);
     const [employeeLoading, setEmployeeLoading] = useState(true);
@@ -201,16 +196,6 @@ export default function UserTasksPage() {
         list.refetch();
     }, [list.refetch]);
 
-    const handleDelete = useCallback(async (taskId: number) => {
-        try {
-            await axiosInstance.delete(apiRoutes.deleteTask(taskId));
-            list.refetch();
-        } catch {
-            list.refetch();
-            throw new Error("delete failed");
-        }
-    }, [list.refetch]);
-
     const handleCreateSuccess = useCallback(() => {
         setShowCreate(false);
         refreshTasks();
@@ -218,11 +203,6 @@ export default function UserTasksPage() {
 
     const handleCreateNoCaseSuccess = useCallback(() => {
         setShowCreateNoCase(false);
-        refreshTasks();
-    }, [refreshTasks]);
-
-    const handleEditSuccess = useCallback(() => {
-        setEditingTask(null);
         refreshTasks();
     }, [refreshTasks]);
 
@@ -271,7 +251,7 @@ export default function UserTasksPage() {
             ) : (
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
                     {tasks.map((task) => (
-                        <TaskCard key={task.id} task={task} onEdit={() => setEditingTask(task)} onDelete={handleDelete} />
+                        <TaskCard key={task.id} task={task} />
                     ))}
                 </div>
             )}
@@ -292,9 +272,6 @@ export default function UserTasksPage() {
             </AnimatePresence>
             <AnimatePresence>
                 {showCreateNoCase && <CreateNoCaseTaskModal isOpen={showCreateNoCase} onClose={() => setShowCreateNoCase(false)} onSuccess={handleCreateNoCaseSuccess} />}
-            </AnimatePresence>
-            <AnimatePresence>
-                {editingTask && <EditTaskModal task={editingTask} departments={departments} onClose={() => setEditingTask(null)} onSuccess={handleEditSuccess} />}
             </AnimatePresence>
         </div>
     );

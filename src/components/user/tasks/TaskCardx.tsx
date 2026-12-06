@@ -1,23 +1,15 @@
 "use client";
 
-import TaskDescription from "@/components/tasks/TaskDescription";
-
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { Backdrop } from "@/components/ui/Backdrop";
-import { panelMotion } from "@/lib/motion";
 import { useVisibleInterval } from "@/hooks/useVisibility";
-import { Building2, CalendarClock, ClipboardX, Clock, FolderKanban, MessageSquareText, Paperclip, Pencil, Trash2, UserRound, X } from "lucide-react";
+import { Building2, CalendarClock, FolderKanban, MessageSquareText, Paperclip, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { Task, TaskStatus, TaskEmployeeRef } from "@/types/task";
 import type { Employee } from "@/types/employee";
 import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
 import AdminTaskNotesModal from "./TaskNotesModal";
-import TimeRangeModal from "@/components/tasks/TimeRangeModal";
-import TaskDeadlineModal, { fetchStepDeadline, type StepDeadline } from "@/components/tasks/TaskDeadlineModal";
-import api from "@/lib/axiosInstance";
-
-import { BusyContent } from "@/components/ui/Button";
+import TaskDeadlineModal, { type StepDeadline } from "@/components/tasks/TaskDeadlineModal";
 const AVATAR_GRADIENTS = [
     ["#6366f1", "#8b5cf6"],
     ["#3b82f6", "#6366f1"],
@@ -105,15 +97,6 @@ function extractDepartmentName(value: unknown): string | null {
     return dep.name ?? null;
 }
 
-function toTask(task: TaskWithStep): Task {
-    const emp = task.assigned_employee;
-    const assignedEmployee = Array.isArray(emp) ? (emp[0] ?? null) : (emp ?? null);
-    return {
-        ...task,
-        assigned_employee: assignedEmployee as Task["assigned_employee"],
-    } as Task;
-}
-
 function Chip({ isDark, children }: { isDark: boolean; children: React.ReactNode }) {
     return (
         <div
@@ -162,33 +145,19 @@ interface TaskCardProps {
     task: TaskWithStep;
     index?: number;
     employees?: Employee[];
-    onEdit: (task: Task) => void;
-    onDelete: (taskId: number) => Promise<boolean | void> | void;
-    onUpdated?: (task: Task) => void;
-    canManageDeadline?: boolean;
 }
 
 export default function TaskCard({
     task,
     index = 0,
     employees,
-    onEdit,
-    onDelete,
-    onUpdated,
-    canManageDeadline = true,
 }: TaskCardProps) {
     const reduced = useReducedMotion() ?? false;
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
 
     const [hovered, setHovered] = useState(false);
-    const [timeModalOpen, setTimeModalOpen] = useState(false);
-    const [showConfirm, setShowConfirm] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
-    const [savingTime, setSavingTime] = useState(false);
     const [notesModalOpen, setNotesModalOpen] = useState(false);
-    const [timeError, setTimeError] = useState<string | null>(null);
     const [stepDeadline, setStepDeadline] = useState<StepDeadline | null>(null);
     const [deadlineModalOpen, setDeadlineModalOpen] = useState(false);
     const [, forceTick] = useState(0);
@@ -213,64 +182,11 @@ export default function TaskCard({
     const accent =
         urgency && urgency !== "normal" ? URGENCY_ACCENT[urgency] : null;
 
-    
-    const openTimeModal = () => {
-        setTimeModalOpen(true);
-        if (stepId && !stepDeadline) {
-            fetchStepDeadline(task.id, stepId).then(setStepDeadline).catch(() => undefined);
-        }
-    };
-
-    
     useVisibleInterval(
         () => forceTick((t) => t + 1),
         60000,
         Boolean(stepDeadline?.deadline) && isActiveTask,
     );
-
-    async function handleDelete() {
-        setDeleting(true);
-        setDeleteError(null);
-        try {
-            await onDelete(task.id);
-            setShowConfirm(false);
-        } catch {
-            setDeleteError("خطا در حذف تسک. دوباره تلاش کن.");
-        } finally {
-            setDeleting(false);
-        }
-    }
-
-    async function handleTimeSubmit(startedAt: string, deadline: string) {
-        if (!stepId) {
-            setTimeError("مرحله فعلی این تسک مشخص نیست");
-            return;
-        }
-        setSavingTime(true);
-        setTimeError(null);
-        try {
-            const { data } = await api.patch(
-                `/tasks/api/v1/tasks/${task.id}/steps/${stepId}/deadline/patch/`,
-                { started_at: startedAt, deadline }
-            );
-            setStepDeadline({
-                started_at: data?.started_at ?? startedAt,
-                deadline: data?.deadline ?? deadline,
-            });
-            onUpdated?.(data);
-            setTimeModalOpen(false);
-        } catch {
-            setTimeError("خطا در ثبت بازه زمانی");
-        } finally {
-            setSavingTime(false);
-        }
-    }
-
-    function handleCloseConfirm() {
-        if (deleting) return;
-        setShowConfirm(false);
-        setDeleteError(null);
-    }
 
     return (
         <>
@@ -291,8 +207,6 @@ export default function TaskCard({
                             ? "rgba(255,255,255,0.02)"
                             : "#fafafa",
                     minHeight: "130px",
-                    opacity: deleting ? 0.45 : 1,
-                    pointerEvents: deleting ? "none" : undefined,
                     boxShadow: accent
                         ? `0 0 0 1px color-mix(in srgb, ${accent} 15%, transparent), 0 4px 24px color-mix(in srgb, ${accent} 12%, transparent)`
                         : isDark
@@ -417,53 +331,6 @@ export default function TaskCard({
                         >
                             <CalendarClock size={11} />
                         </button>
-                        {canManageDeadline && (
-                            <button
-                                type="button"
-                                onClick={openTimeModal}
-                                className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
-                                style={{
-                                    background: isDark
-                                        ? "rgba(99,102,241,0.1)"
-                                        : "rgba(99,102,241,0.07)",
-                                    color: isDark ? "#a5b4fc" : "#6366f1",
-                                }}
-                                title="تعیین بازه زمانی"
-                            >
-                                <Clock size={11} />
-                            </button>
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => onEdit(toTask(task))}
-                            className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
-                            style={{
-                                background: isDark
-                                    ? "rgba(99,102,241,0.1)"
-                                    : "rgba(99,102,241,0.07)",
-                                color: isDark ? "#a5b4fc" : "#6366f1",
-                            }}
-                            title="ویرایش تسک"
-                        >
-                            <Pencil size={11} />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setShowConfirm(true)}
-                            disabled={deleting}
-                            className="relative flex h-7 w-7 items-center justify-center rounded-xl transition-colors disabled:opacity-40"
-                            style={{
-                                background: isDark
-                                    ? "rgba(239,68,68,0.1)"
-                                    : "rgba(239,68,68,0.07)",
-                                color: "#ef4444",
-                            }}
-                            title="حذف تسک"
-                        >
-                            <BusyContent busy={deleting}>
-                                <Trash2 size={11} />
-                            </BusyContent>
-                        </button>
                     </div>
                 </div>
 
@@ -548,90 +415,6 @@ export default function TaskCard({
                 </div>
             </m.div>
 
-            <AnimatePresence>
-                {showConfirm && (
-                    <div
-                        className="fixed inset-0 z-50 flex items-center justify-center px-4"
-                    >
-                        <Backdrop onClick={handleCloseConfirm} />
-                        <m.div
-                            {...panelMotion(false, reduced)}
-                            dir="rtl"
-                            className="relative flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-gray-100 bg-white shadow-sm dark:border-white/[0.06] dark:bg-[#111827]"
-                        >
-                            <div className="flex shrink-0 items-center justify-between px-8 pb-6 pt-8">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 dark:bg-red-500/10">
-                                        <Trash2 size={15} className="text-red-500" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">حذف وظیفه</h3>
-                                        <TaskDescription taskId={task.id} text={task.description} />
-                                        <p className="mt-0.5 text-[11px] text-gray-400">این عملیات قابل بازگشت نیست</p>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={handleCloseConfirm}
-                                    disabled={deleting}
-                                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-gray-100 text-gray-400 transition-colors hover:text-gray-600 disabled:opacity-40 dark:bg-white/[0.05] dark:hover:text-gray-300"
-                                >
-                                    <X size={15} />
-                                </button>
-                            </div>
-
-                            <div className="flex-1 px-8 pb-2">
-                                <p className="text-[12.5px] font-semibold leading-6 text-gray-500 dark:text-gray-400">
-                                    تسک{" "}
-                                    <span className="font-extrabold text-gray-900 dark:text-white">{task.title}</span>{" "}
-                                    برای همیشه حذف خواهد شد.
-                                </p>
-
-                                <AnimatePresence>
-                                    {deleteError && (
-                                        <m.div
-                                            initial={{ opacity: 0, y: 6 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: 4 }}
-                                            className="mt-4 flex items-start gap-2.5 rounded-2xl bg-red-50 px-3.5 py-3 dark:bg-red-500/10"
-                                        >
-                                            <ClipboardX size={14} className="mt-0.5 shrink-0 text-red-500" />
-                                            <p className="flex-1 text-[11.5px] font-semibold leading-5 text-red-500 dark:text-red-400">
-                                                {deleteError}
-                                            </p>
-                                        </m.div>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-2 px-8 pb-8 pt-5">
-                                <button
-                                    type="button"
-                                    onClick={handleCloseConfirm}
-                                    disabled={deleting}
-                                    className="flex h-11 flex-1 items-center justify-center rounded-full bg-gray-100 text-[13px] font-bold text-gray-600 transition-colors hover:bg-gray-200 disabled:opacity-40 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]"
-                                >
-                                    انصراف
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleDelete}
-                                    disabled={deleting}
-                                    className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-red-600 text-[13px] font-bold text-white transition-colors hover:bg-red-500 disabled:opacity-40"
-                                >
-                                    <BusyContent busy={deleting}>
-                                        <>
-                                                <Trash2 size={13} strokeWidth={2.5} />
-                                                حذف کن
-                                            </>
-                                    </BusyContent>
-                                </button>
-                            </div>
-                        </m.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
             <TaskDeadlineModal
                 open={deadlineModalOpen}
                 onClose={() => setDeadlineModalOpen(false)}
@@ -651,25 +434,6 @@ export default function TaskCard({
                         taskDescription={task.description}
                         attachments={(task as unknown as { attachments?: unknown[] }).attachments}
                         onClose={() => setNotesModalOpen(false)}
-                    />
-                )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-                {timeModalOpen && (
-                    <TimeRangeModal
-                        open={timeModalOpen}
-                        taskId={task.id}
-                        taskDescription={task.description}
-                        initialStartedAt={stepDeadline?.started_at}
-                        initialDeadline={stepDeadline?.deadline}
-                        loading={savingTime}
-                        error={timeError}
-                        onClose={() => {
-                            setTimeModalOpen(false);
-                            setTimeError(null);
-                        }}
-                        onSubmit={handleTimeSubmit}
                     />
                 )}
             </AnimatePresence>
