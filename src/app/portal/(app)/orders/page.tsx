@@ -15,16 +15,26 @@ import { toast } from "@/components/notifications/toast";
 
 const LABELS: Record<OrderStatus, string> = {
     pending: "در انتظار بررسی",
+    in_process: "در حال بررسی (هماهنگی / حسابداری)",
+    in_warehouse: "در انتظار تأیید انباردار",
     confirmed: "تأیید شد",
-    rejected: "رد شد",
+    partial: "تأیید جزئی",
+    rejected: "رد شد / تأمین نشد",
+    shipped: "ارسال شد",
+    completed: "تکمیل و تسویه شد",
     cancelled: "لغو توسط مشتری",
 };
 
 // Same tones as the admin orders page
 const TONES: Record<OrderStatus, string> = {
     pending: "bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
+    in_process: "bg-sky-100 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300",
+    in_warehouse: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300",
     confirmed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
+    partial: "bg-teal-100 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300",
     rejected: "bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
+    shipped: "bg-purple-100 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300",
+    completed: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200",
     cancelled: "bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300",
 };
 

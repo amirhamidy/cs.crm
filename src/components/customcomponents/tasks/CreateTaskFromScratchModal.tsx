@@ -111,6 +111,7 @@ export default function CreateTaskFromScratchModal({ onClose, onSuccess }: Props
     // وظیفه
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
+    const [isSalesOrder, setIsSalesOrder] = useState(false);
     const [department, setDepartment] = useState<number | null>(null);
     const [taskStep, setTaskStep] = useState<number | null>(null);
     const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
@@ -250,6 +251,7 @@ export default function CreateTaskFromScratchModal({ onClose, onSuccess }: Props
             const fd = new FormData();
             fd.append("title", title.trim());
             fd.append("description", description.trim());
+            fd.append("is_sales_order", isSalesOrder ? "true" : "false");
             fd.append("case", String(createdCaseId.current));
             fd.append("department", String(department));
             if (taskStep !== null) fd.append("current_step", String(taskStep));
@@ -385,6 +387,22 @@ export default function CreateTaskFromScratchModal({ onClose, onSuccess }: Props
                                         <Field label="توضیحات (اختیاری)">
                                             <textarea value={description} rows={3} onChange={(e) => setDescription(e.target.value)} className={`${inputCls} resize-none py-3`} />
                                         </Field>
+                                        <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-gray-100 bg-gray-50/70 px-3.5 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                                            <input
+                                                type="checkbox"
+                                                checked={isSalesOrder}
+                                                onChange={(e) => setIsSalesOrder(e.target.checked)}
+                                                className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                            />
+                                            <span className="flex flex-col gap-0.5">
+                                                <span className="text-[12px] font-bold text-gray-800 dark:text-gray-200">
+                                                    سفارش فروش (ورود خودکار به گردش کار سفارش)
+                                                </span>
+                                                <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                                                    فقط برای تسک‌هایی فعال شود که از فرم ثبت سفارش فروش ایجاد می‌شوند.
+                                                </span>
+                                            </span>
+                                        </label>
                                         <Field label="دپارتمان" required>
                                             <div className="flex flex-wrap gap-2">
                                                 {departments.length === 0 && <span className="text-[11.5px] text-gray-400">دپارتمانی یافت نشد</span>}

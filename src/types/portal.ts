@@ -13,7 +13,16 @@ export interface PortalProduct {
   volume_unit_detail: ApiUnitDetail | null; area_unit_detail: ApiUnitDetail | null;
   count_unit_detail: ApiUnitDetail | null;
 }
-export type OrderStatus = "pending" | "confirmed" | "rejected" | "cancelled";
+export type OrderStatus =
+  | "pending"
+  | "in_process"
+  | "in_warehouse"
+  | "confirmed"
+  | "partial"
+  | "rejected"
+  | "shipped"
+  | "completed"
+  | "cancelled";
 export interface PortalOrderItem {
   id: number; product: number; product_name: string; quantity: number;
   unit_price: string; line_total: number;

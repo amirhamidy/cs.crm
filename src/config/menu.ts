@@ -125,6 +125,11 @@ export const adminMenuItems: MenuItem[] = [
     href: "/admin/customer-orders/",
   },
   {
+    icon: ClipboardList,
+    label: "فرایند سفارش‌ها",
+    href: "/admin/order-workflow/",
+  },
+  {
     icon: KeyRound,
     label: "حساب‌های پرتال مشتریان",
     href: "/admin/customer-portal/",
@@ -216,6 +221,11 @@ export const userMenuItems: MenuItem[] = [
     icon: ClipboardCheck,
     label: "سفارش‌های مشتریان",
     href: "/user/customer-orders/",
+  },
+  {
+    icon: ClipboardList,
+    label: "فرایند سفارش‌ها",
+    href: "/user/order-workflow/",
   },
   {
     icon: CalendarCheck2,

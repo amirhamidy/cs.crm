@@ -9,6 +9,7 @@ import { useVisibleInterval } from "@/hooks/useVisibility";
 import { Building2, CalendarClock, ClipboardX, Clock, FolderKanban, Paperclip, Pencil, Trash2, UserRound, X, MessageSquareText } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { Task, TaskStatus, TaskEmployeeRef } from "@/types/task";
+import TaskHistoryButton from "./TaskHistoryButton";
 import AdminTaskNotesModal from "./AdminTaskNotesModal";
 import TimeRangeModal from "./TimeRangeModal";
 import TaskDeadlineModal, { fetchStepDeadline, type StepDeadline } from "./TaskDeadlineModal";
@@ -321,6 +322,7 @@ export default function TaskCard({
                     </div>
 
                     <div className="flex items-center gap-1.5">
+                        <TaskHistoryButton taskId={task.id} taskTitle={task.title} />
                         <button onClick={() => setNotesModalOpen(true)} className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400" title="یادداشت‌ها">
                             <MessageSquareText size={14} />
                         </button>

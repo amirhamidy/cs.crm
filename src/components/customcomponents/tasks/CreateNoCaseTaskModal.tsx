@@ -260,6 +260,7 @@ export default function CreateNoCaseTaskModal({ isOpen, onClose, onSuccess }: Pr
     const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
+    const [isSalesOrder, setIsSalesOrder] = useState(false);
     const [files, setFiles] = useState<File[]>([]);
 
     useEffect(() => {
@@ -342,6 +343,7 @@ export default function CreateNoCaseTaskModal({ isOpen, onClose, onSuccess }: Pr
             const formData = new FormData();
             formData.append("title", title);
             formData.append("description", description);
+            formData.append("is_sales_order", isSalesOrder ? "true" : "false");
             formData.append("case", "");
             formData.append("department", String(selectedDepartment));
 
@@ -452,6 +454,23 @@ export default function CreateNoCaseTaskModal({ isOpen, onClose, onSuccess }: Pr
                                 value={description}
                                 onChange={(v) => { setDescription(v); setSubmitError(""); }}
                             />
+
+                            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-gray-100 bg-gray-50/70 px-3.5 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                                <input
+                                    type="checkbox"
+                                    checked={isSalesOrder}
+                                    onChange={(e) => setIsSalesOrder(e.target.checked)}
+                                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                />
+                                <span className="flex flex-col gap-0.5">
+                                    <span className="text-[12px] font-bold text-gray-800 dark:text-gray-200">
+                                        سفارش فروش (ورود خودکار به گردش کار سفارش)
+                                    </span>
+                                    <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                                        فقط برای تسک‌هایی فعال شود که از فرم ثبت سفارش فروش ایجاد می‌شوند.
+                                    </span>
+                                </span>
+                            </label>
 
                             <NiceSelect
                                 label="دپارتمان"

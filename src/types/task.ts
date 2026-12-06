@@ -22,6 +22,7 @@ export interface TaskItem {
   id: number;
   title: string;
   description?: string;
+  is_sales_order?: boolean;
   case?: CaseItem | number | null;
   department?: TaskDepartmentRef | number | null;
   assigned_employee?:
@@ -51,6 +52,7 @@ export interface TaskLog {
 export interface CreateTaskPayload {
   title: string;
   description?: string;
+  is_sales_order?: boolean;
   case?: number | null;
   department?: number | null;
   assigned_employee?: number | null;
@@ -90,6 +92,16 @@ export interface TransferTaskResponse {
   completed_at?: string | null;
   updated_at?: string;
   attachments?: unknown[];
+}
+
+export interface TaskComment {
+  id: number;
+  text: string;
+  user: number;
+  user_name: string;
+  department_name: string;
+  step_name: string;
+  created_at: string;
 }
 
 

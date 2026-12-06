@@ -164,6 +164,18 @@ export const tasksApi = {
     signal?: AbortSignal,
   ) => fetchPage<T>(`/tasks/api/v1/tasks/${id}/logs/`, params as Record<string, unknown>, signal),
 
+  comments: async (id: number | string) =>
+    listAllPages<import("@/types/task").TaskComment>(`/tasks/api/v1/tasks/${id}/comments/`),
+
+  addComment: async (id: number | string, text: string) => {
+    const { data } = await axiosInstance.post<import("@/types/task").TaskComment>(
+      `/tasks/api/v1/tasks/${id}/comments/`,
+      { text },
+    );
+    invalidate(KEY);
+    return data;
+  },
+
   stepDeadline: async <T = unknown>(id: number | string, step: number | string) => {
     const res = await axiosInstance.get<T>(
       `/tasks/api/v1/tasks/${id}/steps/${step}/deadline/`,

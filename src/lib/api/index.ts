@@ -39,6 +39,9 @@ export { fetchStatusPage, fetchStatusCount, listAllByStatus, isStatusFilterServe
 export { customerPortalApi } from "./customerPortal";
 export type { PortalAccountParams, CustomerOrderParams } from "./customerPortal";
 
+export { orderWorkflowApi } from "./orderWorkflow";
+export type { OrderWorkflowListParams } from "./orderWorkflow";
+
 export { rankingApi, commentsApi, scoresApi, casePathApi, productsApi, salesApi, attachmentsApi, issuesApi, seasonalApi, marketplaceApi } from "./crm";
 export type { RankingParams } from "./crm";
 

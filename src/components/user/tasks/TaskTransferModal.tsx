@@ -217,7 +217,8 @@ export default function TaskTransferModal({
 
     function handleFiles(list: FileList | null) {
         if (!list?.length) return;
-        setFiles((current) => [...current, ...Array.from(list)]);
+        const selectedFiles = Array.from(list);
+        setFiles((current) => [...current, ...selectedFiles]);
     }
 
     function removeFile(index: number) {

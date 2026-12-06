@@ -2,7 +2,7 @@
 
 import TaskDescription from "@/components/tasks/TaskDescription";
 import TaskFileButtons from "@/components/tasks/TaskFileButtons";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { panelMotion } from "@/lib/motion";
@@ -17,6 +17,7 @@ import Pagination from "@/components/ui/Pagination";
 import { toJalali, toPersianDigits, JALALI_MONTHS, pad2 } from "@/lib/jalali";
 import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
 import { resolveMediaUrl } from "@/lib/media";
+import type { TaskComment } from "@/types/task";
 
 interface TaskLogAttachment {
     id: number;
@@ -232,10 +233,37 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
 
     
     
+    const [commentsState, setCommentsState] = useState<"loading" | "ready" | "error">("loading");
+    const [revision, setRevision] = useState(0);
+    const refreshHistory = () => { fetchLogs(); setRevision(value => value + 1); };
+    const [comments, setComments] = useState<TaskComment[]>([]);
+
     useEffect(() => {
         if (!isOpen) return;
         setListPage(1);
     }, [isOpen, taskId, setListPage]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        setComments([]);
+        setCommentsState("loading");
+        let cancelled = false;
+        tasksApi.comments(taskId)
+            .then(res => { if (!cancelled) { setComments(res); setCommentsState("ready"); } })
+            .catch(() => { if (!cancelled) setCommentsState("error"); });
+        return () => { cancelled = true; };
+    }, [isOpen, taskId, revision]);
+
+    const timelineItems = useMemo(() => {
+        const items: Array<
+            | { kind: "log"; created_at: string; log: TaskLog }
+            | { kind: "comment"; created_at: string; comment: TaskComment }
+        > = [
+            ...logs.map((log) => ({ kind: "log" as const, created_at: log.created_at, log })),
+            ...comments.map((comment) => ({ kind: "comment" as const, created_at: comment.created_at, comment })),
+        ];
+        return items.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    }, [logs, comments]);
 
 
     if (typeof document === "undefined") {
@@ -272,7 +300,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                             </div>
                             <div className="min-w-0">
                                 <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
-                                    تاریخچه تسک
+                                    تاریخچه و کامنت‌های تسک
                                 </h3>
                                 <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-gray-500">
                                     {taskTitle}
@@ -283,7 +311,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                         <div className="flex shrink-0 items-center gap-1.5">
                             <button
                                 type="button"
-                                onClick={fetchLogs}
+                                onClick={refreshHistory}
                                 disabled={loading}
                                 className={`flex h-8 w-8 items-center justify-center rounded-xl text-gray-400 transition-colors hover:text-gray-600 disabled:opacity-40 dark:hover:text-gray-300 `}
                                 style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}
@@ -304,6 +332,8 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
 
                     <div className="flex-1 overflow-y-auto px-5 py-5">
 <TaskFileButtons attachments={attachments} logs={logs} />
+                        {commentsState === "error" && <p role="alert" className="mb-3 text-sm text-red-500">کامنت‌ها دریافت نشدند. <button type="button" className="underline" onClick={refreshHistory}>تلاش دوباره</button></p>}
+                        {commentsState === "loading" && <p role="status" className="mb-3 text-sm">در حال دریافت کامنت‌ها…</p>}
                         {loading ? (
                             <ListSkeleton rows={4} />
                         ) : error ? (
@@ -320,18 +350,79 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                                     تلاش دوباره
                                 </button>
                             </div>
-                        ) : logs.length === 0 ? (
+                        ) : null}
+                        {timelineItems.length === 0 ? (!loading && !error && commentsState === "ready" && (
                             <div className="flex flex-col items-center justify-center gap-3 py-16">
                                 <ClipboardList size={26} className="text-gray-300 dark:text-gray-700" />
                                 <p className="text-[12px] text-gray-400 dark:text-gray-600">
                                     هنوز اقدامی برای این تسک ثبت نشده
                                 </p>
                             </div>
-                        ) : (
+                        )) : (
                             <div className="flex flex-col">
-                                {logs.map((log, i) => (
-                                    <LogItem key={log.id} log={log} isLast={i === logs.length - 1} isDark={isDark} />
-                                ))}
+                                {timelineItems.map((item, i) =>
+                                    item.kind === "log" ? (
+                                        <LogItem
+                                            key={`log-${item.log.id}`}
+                                            log={item.log}
+                                            isLast={i === timelineItems.length - 1}
+                                            isDark={isDark}
+                                        />
+                                    ) : (
+                                        <div key={`comment-${item.comment.id}`} className="relative flex gap-3 pb-5">
+                                            {i !== timelineItems.length - 1 && (
+                                                <span
+                                                    className="absolute right-[15px] top-8 bottom-0 w-px"
+                                                    style={{ background: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)" }}
+                                                />
+                                            )}
+                                            <div
+                                                className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                                                style={{ background: "rgba(99,102,241,0.12)", color: "#6366f1", border: "1px solid rgba(99,102,241,0.25)" }}
+                                            >
+                                                <MessageSquareText size={14} />
+                                            </div>
+                                            <div
+                                                className="min-w-0 flex-1 rounded-2xl p-3.5"
+                                                style={{
+                                                    background: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)",
+                                                    border: isDark ? "1px solid rgba(255,255,255,0.05)" : "1px solid rgba(0,0,0,0.05)",
+                                                }}
+                                            >
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span
+                                                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold"
+                                                        style={{ background: "rgba(99,102,241,0.12)", color: "#6366f1" }}
+                                                    >
+                                                        یادداشت
+                                                    </span>
+                                                    <span className="text-[10.5px] font-semibold" style={{ color: isDark ? "#6b7280" : "#9ca3af" }}>
+                                                        {formatJalaliDate(item.comment.created_at)}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-2 flex flex-wrap items-center gap-2 text-[10.5px] font-bold" style={{ color: isDark ? "#9ca3af" : "#6b7280" }}>
+                                                    <span>{item.comment.user_name}</span>
+                                                    {item.comment.department_name && (
+                                                        <span className="rounded-lg px-2 py-0.5" style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}>
+                                                            {item.comment.department_name}
+                                                        </span>
+                                                    )}
+                                                    {item.comment.step_name && (
+                                                        <span className="rounded-lg px-2 py-0.5" style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}>
+                                                            {item.comment.step_name}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p
+                                                    className="mt-2 text-[11.5px] font-semibold leading-6 whitespace-pre-wrap break-words"
+                                                    style={{ color: isDark ? "#e5e7eb" : "#374151" }}
+                                                >
+                                                    {item.comment.text}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )
+                                )}
                                 {list.totalPages > 1 && (
                                     <Pagination compact page={list.page} totalPages={list.totalPages} onChange={list.setPage} />
                                 )}

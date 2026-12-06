@@ -8,6 +8,7 @@ import { useTheme } from "next-themes";
 import type { Task, TaskStatus, TaskEmployeeRef } from "@/types/task";
 import type { Employee } from "@/types/employee";
 import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
+import TaskHistoryButton from "@/components/tasks/TaskHistoryButton";
 import AdminTaskNotesModal from "./TaskNotesModal";
 import TaskDeadlineModal, { type StepDeadline } from "@/components/tasks/TaskDeadlineModal";
 const AVATAR_GRADIENTS = [
@@ -304,6 +305,7 @@ export default function TaskCard({
                     </div>
 
                     <div className="flex items-center gap-1.5">
+                        <TaskHistoryButton taskId={task.id} taskTitle={task.title} />
                         <button
                             type="button"
                             onClick={() => setNotesModalOpen(true)}

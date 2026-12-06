@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { m } from "framer-motion";
 
-import { AlarmClock, ArrowLeftCircle, ArrowLeftRight, ArrowRightCircle, Building2, CalendarDays, CheckCircle2, Clock3, History, Layers3, MessageSquareText, RotateCcw, ShoppingBag, XCircle, FileText, Users } from "lucide-react";
+import { AlarmClock, ArrowLeftCircle, ArrowLeftRight, ArrowRightCircle, Building2, CalendarDays, CheckCircle2, Clock3, History, Layers3, MessageSquareText, RotateCcw, ShoppingBag, StickyNote, XCircle, FileText, Users } from "lucide-react";
 
 import axiosInstance from "@/lib/axiosInstance";
 import { tasksApi, casesApi, customersApi } from "@/lib/api";
@@ -15,6 +15,7 @@ import TaskActionModal from "./TaskActionModal";
 import SoldOrderTaskModal from "./SoldOrderTaskModal";
 import TaskLogsModal from "./TaskLogsModal";
 import TaskTransferModal from "./TaskTransferModal";
+import TaskCommentsModal from "./TaskCommentsModal";
 import ActionBtn from "./ActionBtn";
 
 import { toJalali, toPersianDigits, JALALI_MONTHS, pad2 } from "@/lib/jalali";
@@ -233,6 +234,7 @@ export default function UserTaskCard({
     const [logsOpen, setLogsOpen] = useState(false);
     const [transferOpen, setTransferOpen] = useState(false);
     const [notesOpen, setNotesOpen] = useState(false);
+    const [commentsOpen, setCommentsOpen] = useState(false);
     const [caseDescOpen, setCaseDescOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [blockMsg, setBlockMsg] = useState<string | null>(null);
@@ -748,27 +750,26 @@ export default function UserTaskCard({
                             این تسک انجام شده است
                         </div>
                     ) : isActive ? (
-                        <>
-                            <ActionBtn
-                                rippleKey={`next-${task.id}`}
-                                active={false}
-                                onClick={() => setOpenModal("next")}
-                                color="accent"
-                                accentColor={accent}
-                                icon={<ArrowLeftCircle size={13} />}
-                                label={
-                                    isLastStage
-                                        ? hasCase
-                                            ? "ثبت نظر و تکمیل"
-                                            : "تکمیل تسک"
-                                        : "انتقال به مرحله بعد"
-                                }
-                                full
-                            />
+                        <div className="flex flex-col gap-1.5">
+                            {/* ردیف ۱: مرحله بعد و مرحله قبل */}
+                            <div className="grid grid-cols-2 gap-1.5">
+                                <ActionBtn
+                                    rippleKey={`next-${task.id}`}
+                                    active={false}
+                                    onClick={() => setOpenModal("next")}
+                                    color="accent"
+                                    accentColor={accent}
+                                    icon={<ArrowLeftCircle size={13} />}
+                                    label={
+                                        isLastStage
+                                            ? hasCase
+                                                ? "ثبت نظر و تکمیل"
+                                                : "تکمیل تسک"
+                                            : "مرحله بعد"
+                                    }
+                                    full
+                                />
 
-                            <div
-                                className={`mt-1.5 grid gap-1.5 ${hasCase ? "grid-cols-2" : "grid-cols-1"}`}
-                            >
                                 <ActionBtn
                                     rippleKey={`prev-${task.id}`}
                                     active={false}
@@ -778,39 +779,14 @@ export default function UserTaskCard({
                                     label="مرحله قبل"
                                     full
                                 />
-
-                                {hasCase && (
-                                    <ActionBtn
-                                        rippleKey={`sold-${task.id}`}
-                                        active={false}
-                                        onClick={() => setOpenModal("sold")}
-                                        color="amber"
-                                        icon={<ShoppingBag size={13} />}
-                                        label="فروش"
-                                        full
-                                    />
-                                )}
                             </div>
 
-                            <div className="mt-1.5 flex flex-col gap-1.5">
-                                {canTransfer && (
-                                    <ActionBtn
-                                        rippleKey={`transfer-${task.id}`}
-                                        active={false}
-                                        onClick={() => setTransferOpen(true)}
-                                        color="indigo"
-                                        icon={<ArrowLeftRight size={13} />}
-                                        label="انتقال به دپارتمان دیگر"
-                                        full
-                                    />
-                                )}
-
+                            {/* ردیف ۲: انجام شد و لغو تسک */}
+                            <div className="grid grid-cols-2 gap-1.5">
                                 <ActionBtn
                                     rippleKey={`complete-${task.id}`}
                                     active={false}
-                                    onClick={() =>
-                                        setOpenModal("complete")
-                                    }
+                                    onClick={() => setOpenModal("complete")}
                                     color="accent"
                                     accentColor="#10b981"
                                     icon={<CheckCircle2 size={13} />}
@@ -828,7 +804,47 @@ export default function UserTaskCard({
                                     full
                                 />
                             </div>
-                        </>
+
+                            <div
+                                className={`grid gap-1.5 ${hasCase ? "grid-cols-2" : "grid-cols-1"}`}
+                            >
+                                <ActionBtn
+                                    rippleKey={`comment-${task.id}`}
+                                    active={false}
+                                    onClick={() => setCommentsOpen(true)}
+                                    color="accent"
+                                    accentColor="#f59e0b"
+                                    icon={<StickyNote size={13} />}
+                                    label="ثبت یادداشت"
+                                    full
+                                />
+
+                                {hasCase && (
+                                    <ActionBtn
+                                        rippleKey={`sold-${task.id}`}
+                                        active={false}
+                                        onClick={() => setOpenModal("sold")}
+                                        color="amber"
+                                        icon={<ShoppingBag size={13} />}
+                                        label="فروش"
+                                        full
+                                    />
+                                )}
+                            </div>
+
+                            {/* انتقال به دپارتمان دیگر (تمام‌عرض) */}
+                            {canTransfer && (
+                                <ActionBtn
+                                    rippleKey={`transfer-${task.id}`}
+                                    active={false}
+                                    onClick={() => setTransferOpen(true)}
+                                    color="indigo"
+                                    icon={<ArrowLeftRight size={13} />}
+                                    label="انتقال به دپارتمان دیگر"
+                                    full
+                                />
+                            )}
+                        </div>
                     ) : null}
                 </div>
             </m.div>
@@ -916,6 +932,15 @@ export default function UserTaskCard({
                 taskTitle={task.title}
                 taskDescription={task.description}
                 attachments={(task as unknown as { attachments?: unknown[] }).attachments}
+            />
+
+            <TaskCommentsModal
+                isOpen={commentsOpen}
+                onClose={() => setCommentsOpen(false)}
+                taskId={task.id}
+                taskTitle={task.title}
+                departmentName={task.department_name}
+                stepName={task.current_step_name}
             />
 
             {hasCase && (
