@@ -14,6 +14,8 @@ import {
   Trophy,
   ShoppingBag,
   Sprout,
+  Phone,
+  PhoneCall,
   type LucideIcon,
 } from "lucide-react";
 import type { PermissionAction } from "@/types/access";
@@ -110,6 +112,20 @@ export const adminMenuItems: MenuItem[] = [
     label: "مشتریان فصلی",
     description: "پیگیری مشتریان در فصل‌های مختلف",
     href: "/admin/seasonal",
+  },
+  {
+    icon: Phone,
+    image: 12,
+    label: "تماس‌های من",
+    description: "گزارش و آمار تماس‌های شخصی",
+    href: "/admin/calls",
+  },
+  {
+    icon: PhoneCall,
+    image: 13,
+    label: "تماس‌های تیم",
+    description: "گزارش و آمار تماس‌های همه کارمندان",
+    href: "/admin/calls-team",
   },
   {
     icon: Users,
@@ -280,6 +296,22 @@ export const userMenuItems: MenuItem[] = [
     description: "پیگیری فصلی مشتریان",
     href: "/user/seasonal",
     permission: { section: "seasonal", action: "view" },
+  },
+  {
+    icon: Phone,
+    image: 12,
+    label: "تماس‌های من",
+    description: "گزارش و آمار تماس‌های شما",
+    href: "/user/calls",
+    permission: { section: "calls", action: "view" },
+  },
+  {
+    icon: PhoneCall,
+    image: 13,
+    label: "تماس‌های تیم",
+    description: "گزارش و آمار تماس‌های تیم",
+    href: "/user/calls-team",
+    permission: { section: "calls_team", action: "view" },
   },
   {
     icon: CalendarCheck2,

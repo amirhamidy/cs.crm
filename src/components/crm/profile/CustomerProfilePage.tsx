@@ -27,8 +27,9 @@ import CommentsTab from "./CommentsTab";
 import MarketplaceTab from "./MarketplaceTab";
 import OverviewTab from "./OverviewTab";
 import SalesTab from "./SalesTab";
+import CallsTab from "./CallsTab";
 
-type TabKey = "overview" | "comments" | "sales" | "path" | "marketplace";
+type TabKey = "overview" | "comments" | "sales" | "path" | "marketplace" | "calls";
 
 export default function CustomerProfilePage({ basePath }: { basePath: "/admin" | "/user" }) {
     const params = useParams<{ id: string }>();
@@ -163,6 +164,15 @@ export default function CustomerProfilePage({ basePath }: { basePath: "/admin" |
                               },
                           ]
                         : []),
+                    ...(can("calls_team", "view")
+                        ? [
+                              {
+                                  key: "calls" as const,
+                                  label: "تماس‌ها",
+                                  icon: <Phone size={14} />,
+                              },
+                          ]
+                        : []),
                 ]}
             />
 
@@ -184,6 +194,9 @@ export default function CustomerProfilePage({ basePath }: { basePath: "/admin" |
             {tab === "path" && <CasePathTab customerId={customerId} refreshKey={refreshKey} />}
             {tab === "marketplace" && can("customer_credentials", "view") && (
                 <MarketplaceTab customerId={customerId} />
+            )}
+            {tab === "calls" && can("calls_team", "view") && (
+                <CallsTab customerId={customerId} />
             )}
         </div>
     );

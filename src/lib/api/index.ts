@@ -44,3 +44,4 @@ export { globalSearchApi } from "./globalSearch";
 export { caseResourcesApi } from "./caseResources";
 export type { CaseResourceRecord } from "./caseResources";
 export { apiDocumentationApi } from "./documentation";
+export { callsApi } from "./calls";
