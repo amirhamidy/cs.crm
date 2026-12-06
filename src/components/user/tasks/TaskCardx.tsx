@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useVisibleInterval } from "@/hooks/useVisibility";
@@ -415,6 +416,7 @@ export default function TaskCard({
                         </Chip>
                     ) : null}
                 </div>
+                <TaskCreationFooter task={task} />
             </m.div>
 
             <TaskDeadlineModal

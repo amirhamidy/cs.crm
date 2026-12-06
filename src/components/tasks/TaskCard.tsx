@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "./TaskCreationFooter";
 import TaskDescription from "./TaskDescription";
 
 import { useState } from "react";
@@ -370,6 +371,7 @@ export default function TaskCard({
                     {caseTitle && <Chip isDark={isDark}><FolderKanban size={11} />{caseTitle}</Chip>}
                     {task.files?.length ? <Chip isDark={isDark}><Paperclip size={11} />{task.files.length}</Chip> : null}
                 </div>
+                <TaskCreationFooter task={task} />
             </m.div>
 
             {!readOnly && typeof document !== "undefined" && createPortal(

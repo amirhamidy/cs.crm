@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useMemo, useState } from "react";
 import { m, AnimatePresence } from "framer-motion";
 import { useTheme } from "next-themes";
@@ -438,6 +439,7 @@ export default function WarehouseEmployeeOrderTaskCard({
                         )}
                     </div>
                 </div>
+                <TaskCreationFooter task={orderTask} />
             </m.article>
 
             <OrderTaskAttachmentsModal

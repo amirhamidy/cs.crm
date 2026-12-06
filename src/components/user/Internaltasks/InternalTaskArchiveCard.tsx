@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { motion } from "framer-motion";
 import {
     Archive,
@@ -403,6 +404,7 @@ export default function InternalTaskArchiveCard({
                     {archivedDate}
                 </span>
             </div>
+            <TaskCreationFooter task={task} />
         </motion.div>
     );
 }

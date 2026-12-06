@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "next-themes";
@@ -593,6 +594,7 @@ export default function CaseTaskViewCard({
                     </span>
                 </div>
             </div>
+            <TaskCreationFooter task={task} />
         </motion.div>
     );
 }

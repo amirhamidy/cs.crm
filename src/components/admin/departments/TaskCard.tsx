@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -509,6 +510,7 @@ export default function TaskCard({
                         )}
                     </div>
                 </div>
+                <TaskCreationFooter task={task} />
             </motion.article>
 
             {mounted &&

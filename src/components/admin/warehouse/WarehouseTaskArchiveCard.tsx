@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { motion } from "framer-motion";
 import { Archive, Clock3, Package, User } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -107,6 +108,7 @@ export default function WarehouseTaskArchiveCard({
                     )}
                 </span>
             </div>
+            <TaskCreationFooter task={item} />
         </motion.div>
     );
 }

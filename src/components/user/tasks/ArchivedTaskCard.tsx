@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Archive, Ban, Building2, CalendarDays, CheckCircle2, Clock3, FileText, MessageSquareText, RotateCcw, ShoppingBag, User } from "lucide-react";
@@ -373,6 +374,7 @@ export default function ArchivedTaskCard({ task, onReopened }: Props) {
                         </button>
                     )}
                 </div>
+                <TaskCreationFooter task={task} />
             </m.article>
 
             <AdminTaskNotesModal

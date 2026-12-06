@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { m } from "framer-motion";
@@ -847,6 +848,7 @@ export default function UserTaskCard({
                         </div>
                     ) : null}
                 </div>
+                <TaskCreationFooter task={task} />
             </m.div>
 
             {(Object.keys(modalMeta) as ModalType[])

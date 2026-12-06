@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { InternalTask } from "./InternalTasksKanban";
 import { todayJalali } from "@/lib/jalali";
 import { Paperclip } from "lucide-react";
@@ -65,6 +66,7 @@ export default function InternalTaskCard({
           )}
         </div>
       </div>
+      <TaskCreationFooter task={task} />
     </div>
   );
 }

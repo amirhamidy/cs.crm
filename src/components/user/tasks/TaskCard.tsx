@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -241,8 +242,9 @@ export default function TaskCard({ task, index, onUpdated }: TaskCardProps) {
                 </div>
 
                 <div className="absolute top-3 left-3 w-2 h-2 rounded-full bg-indigo-500/60" />
+                <TaskCreationFooter task={task} />
             </motion.div>
-            
+
             <TaskActionModal
                 isOpen={openModal === "next"}
                 onClose={() => setOpenModal(null)}

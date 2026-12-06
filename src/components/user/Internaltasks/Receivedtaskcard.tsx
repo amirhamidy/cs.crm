@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { memo, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarClock, History, MessageSquareText, UserRound } from "lucide-react";
@@ -130,6 +131,7 @@ function ReceivedTaskCard({ task, employees, isRoutine = false, onUpdated }: Rec
                         گفتگو و فایل‌ها
                     </button>
                 </div>
+                <TaskCreationFooter task={currentTask} />
             </motion.div>
 
             <InternalTaskDeadlineModal

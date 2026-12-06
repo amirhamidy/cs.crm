@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useTheme } from "next-themes";
@@ -592,6 +593,7 @@ export default function WarehouseEmployeeTaskCard({
                         </div>
                     )}
                 </div>
+                <TaskCreationFooter task={task} />
             </m.article>
 
             <AnimatePresence>

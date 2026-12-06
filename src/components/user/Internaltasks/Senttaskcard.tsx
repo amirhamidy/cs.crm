@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { memo, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -263,6 +264,7 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
                         {reopening ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}بازگشایی تیکت
                     </button>
                 )}
+                <TaskCreationFooter task={task} />
             </motion.div>
 
             <AnimatePresence>

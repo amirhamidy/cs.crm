@@ -1,5 +1,6 @@
 "use client";
 
+import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -438,6 +439,7 @@ export default function PurchasingTaskCard({
                             </div>
                         )}
                     </div>
+                    <TaskCreationFooter task={task} />
                 </div>
             </motion.article>
 
