@@ -55,7 +55,7 @@ interface Props {
     accent?: string;
     isLastStage: boolean;
     onUpdated: (task: UserTask) => void;
-    
+
     onTransferred?: (task: UserTask) => void;
     employeesMap?: Record<number, string>;
     staffId: number;
@@ -255,7 +255,7 @@ export default function UserTaskCard({
     const isCancelled = status === "cancelled";
     const isCompleted = (status as string) === "completed";
 
-    
+
     const canTransfer =
         isActive && !task.order_workflow_id && staffId > 0 && assigneeIds.includes(Number(staffId));
 
@@ -461,7 +461,7 @@ export default function UserTaskCard({
             attachments: response.attachments ?? task.attachments,
         } as unknown as UserTask;
 
-        
+
         (onTransferred ?? onUpdated)(merged);
     }
 
@@ -726,7 +726,9 @@ export default function UserTaskCard({
                 )}
 
                 <div className="mt-2.5 border-t border-gray-100 pt-2.5 dark:border-white/[.06]">
-                    {isCancelled ? (
+                    {task.order_workflow_id ? (
+                        <div className="space-y-2"><WorkflowLink id={task.order_workflow_id} stage={task.order_workflow_stage_display} /><button className="block text-xs underline" onClick={() => setCommentsOpen(true)}>ثبت یادداشت</button></div>
+                    ) : isCancelled ? (
                         <ActionBtn
                             rippleKey={`uncancel-${task.id}`}
                             active={false}
@@ -751,8 +753,6 @@ export default function UserTaskCard({
                             <CheckCircle2 size={13} />
                             این تسک انجام شده است
                         </div>
-                    ) : task.order_workflow_id ? (
-                        <div className="space-y-2"><WorkflowLink id={task.order_workflow_id} stage={task.order_workflow_stage_display} /><button className="block text-xs underline" onClick={() => setCommentsOpen(true)}>ثبت یادداشت</button></div>
                     ) : isActive ? (
                         <div className="flex flex-col gap-1.5">
                             {/* ردیف ۱: مرحله بعد و مرحله قبل */}
@@ -838,15 +838,7 @@ export default function UserTaskCard({
 
                             {/* انتقال به دپارتمان دیگر (تمام‌عرض) */}
                             {canTransfer && (
-                                <ActionBtn
-                                    rippleKey={`transfer-${task.id}`}
-                                    active={false}
-                                    onClick={() => setTransferOpen(true)}
-                                    color="indigo"
-                                    icon={<ArrowLeftRight size={13} />}
-                                    label="انتقال به دپارتمان دیگر"
-                                    full
-                                />
+                                <ActionBtn rippleKey={`transfer-${task.id}`} active={false} onClick={() => setTransferOpen(true)} color="accent" accentColor="#6366f1" icon={<ArrowLeftRight size={13} />} label="انتقال به دپارتمان دیگر" full />
                             )}
                         </div>
                     ) : null}

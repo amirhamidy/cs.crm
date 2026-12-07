@@ -177,6 +177,8 @@ export interface ApiWarehouseTaskCompleteResponse {
 }
 
 export interface ApiTask {
+  order_workflow_stage?: import("./orderWorkflow").WorkflowStage | null;
+  order_workflow_stage_display?: string | null;
   id: number;
   title: string;
   case: number;

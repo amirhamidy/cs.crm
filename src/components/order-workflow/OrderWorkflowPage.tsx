@@ -162,6 +162,10 @@ function WorkflowDetailModal({
 
   const submitApprove = async () => {
     if (!detail) return;
+    if (detail.stage === "accounting_credit" && !proformaNumber.trim()) {
+      toast.error("شماره پیش‌فاکتور را وارد کنید");
+      return;
+    }
     setSubmitting(true);
     try {
       const updated = await orderWorkflowApi.approve(detail.id, {
@@ -277,7 +281,7 @@ function WorkflowDetailModal({
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" dir="rtl">
-      <Backdrop onClick={onClose} />
+      <Backdrop onClick={() => { if (!submitting) onClose(); }} />
       <m.div
         {...panelMotion(false, reduced)}
         className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl dark:bg-gray-900"
@@ -294,6 +298,7 @@ function WorkflowDetailModal({
             )}
           </div>
           <button
+            disabled={submitting}
             onClick={onClose}
             aria-label="بستن"
             className="rounded-xl p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10"
@@ -403,9 +408,12 @@ function WorkflowDetailModal({
               </div>
             )}
 
+            {detail.available_actions.length === 0 && detail.status === "active" && detail.stage !== "warehouse" && (
+              <p role="status" className="rounded-xl bg-gray-50 p-3 text-sm dark:bg-white/5">در این مرحله اقدامی برای شما تعریف نشده است. سفارش در مرحلهٔ «{detail.stage_display}» است{detail.department ? ` و توسط ${detail.department} پیگیری می‌شود` : ""}.</p>
+            )}
             {/* Action Buttons */}
             {(detail.available_actions.length > 0 || (isAdmin && detail.status === "active" && detail.stage === "warehouse")) && (
-              <div className="flex flex-wrap gap-2">
+              <fieldset disabled={submitting} className="flex flex-wrap gap-2">
                 {hasAction("approve") && (
                   <button
                     onClick={() => setActiveModal({ type: "approve" })}
@@ -461,19 +469,19 @@ function WorkflowDetailModal({
                     همگام‌سازی انبار
                   </button>
                 )}
-              </div>
+              </fieldset>
             )}
 
             {/* Inline Action Form */}
             {activeModal && (
-              <div className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-500/30 dark:bg-indigo-500/10">
+              <fieldset disabled={submitting} aria-busy={submitting} className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-500/30 dark:bg-indigo-500/10">
                 {activeModal.type === "approve" && (
                   <>
                     <h4 className="text-xs font-black">تأیید مرحله</h4>
                     {detail.stage === "accounting_credit" && (
                       <FloatingInput
                         id="wf-proforma"
-                        label="شماره پیش‌فاکتور (اختیاری)"
+                        label="شماره پیش‌فاکتور (الزامی)"
                         value={proformaNumber}
                         onChange={(e) => setProformaNumber(e.target.value)}
                       />
@@ -488,7 +496,7 @@ function WorkflowDetailModal({
                     <div className="flex gap-2">
                       <button
                         onClick={submitApprove}
-                        disabled={submitting}
+                        disabled={submitting || (detail.stage === "accounting_credit" && !proformaNumber.trim())}
                         className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white"
                       >
                         {submitting ? "در حال ثبت..." : "ثبت تأیید"}
@@ -503,6 +511,7 @@ function WorkflowDetailModal({
                 {activeModal.type === "reject" && (
                   <>
                     <h4 className="text-xs font-black text-rose-600">رد سفارش</h4>
+                    {!detail.customer_order && <p className="text-xs">با رد سفارش فروش دستی، تسک‌های انبار وابسته به آن نیز لغو می‌شوند.</p>}
                     <FloatingTextarea
                       id="wf-reject-reason"
                       label="دلیل رد (الزامی)"
@@ -513,7 +522,7 @@ function WorkflowDetailModal({
                     <div className="flex gap-2">
                       <button
                         onClick={submitReject}
-                        disabled={submitting}
+                        disabled={submitting || !reason.trim()}
                         className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white"
                       >
                         {submitting ? "در حال ثبت..." : "تأیید رد سفارش"}
@@ -621,7 +630,7 @@ function WorkflowDetailModal({
                     <div className="flex gap-2">
                       <button
                         onClick={submitClose}
-                        disabled={submitting}
+                        disabled={submitting || !closeNote.trim()}
                         className="rounded-xl bg-gray-800 px-4 py-2 text-xs font-bold text-white"
                       >
                         {submitting ? "در حال ثبت..." : "بستن فرایند"}
@@ -632,10 +641,11 @@ function WorkflowDetailModal({
                     </div>
                   </>
                 )}
-              </div>
+              </fieldset>
             )}
 
-            {detail.stage === "warehouse" && detail.status === "active" && <aside className="rounded-xl bg-indigo-50 p-3 text-sm dark:bg-white/5">این مرحله پس از تعیین تکلیف همه تسک‌های انبار به‌صورت خودکار به‌روز می‌شود. <Link className="font-bold underline" href={`/${isAdmin ? "admin" : "user"}/warehouse/`}>انتخاب انبار و بررسی درخواست‌های سفارش</Link></aside>}
+            {detail.status === "active" && !detail.customer_order && detail.stage === "marketing_review" && <p className="rounded-xl bg-amber-50 p-3 text-sm dark:bg-white/5">برای تأیید سفارش فروش دستی، ابتدا حداقل یک تسک انبار برای اقلام سفارش ثبت کنید. انباردار پس از رسیدن سفارش به مرحلهٔ انبار می‌تواند اقدام کند.</p>}
+            {detail.stage === "warehouse" && detail.status === "active" && <aside className="rounded-xl bg-indigo-50 p-3 text-sm dark:bg-white/5">این مرحله پس از تعیین تکلیف همهٔ اقلام خودکار پیش می‌رود: اگر هیچ قلمی تأمین نشود سفارش لغو می‌شود؛ در غیر این صورت به تأیید نهایی هماهنگی می‌رود. <Link className="font-bold underline" href={`/${isAdmin ? "admin" : "user"}/warehouse/`}>انتخاب انبار و بررسی درخواست‌های سفارش</Link></aside>}
             {/* Payments List */}
             {detail.payments.length > 0 && (
               <div>

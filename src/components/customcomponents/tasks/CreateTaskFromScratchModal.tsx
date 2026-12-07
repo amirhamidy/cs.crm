@@ -399,7 +399,7 @@ export default function CreateTaskFromScratchModal({ onClose, onSuccess }: Props
                                                     سفارش فروش (ورود خودکار به گردش کار سفارش)
                                                 </span>
                                                 <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                                                    فقط برای تسک‌هایی فعال شود که از فرم ثبت سفارش فروش ایجاد می‌شوند.
+                                                    پس از ثبت سفارش فروش، اقلام را به‌صورت تسک انبار ثبت کنید. بدون حداقل یک قلم، مدیر بازاریابی نمی‌تواند سفارش را تأیید کند.
                                                 </span>
                                             </span>
                                         </label>

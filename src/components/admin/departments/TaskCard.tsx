@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
 import { JALALI_MONTHS, pad2, toJalali, toPersianDigits } from "@/lib/jalali";
+import WorkflowLink from "@/components/order-workflow/WorkflowLink";
 import type { Task, TaskRelationId } from "./types";
 import TaskAssignees from "./TaskAssignees";
 import TimeRangeModal from "@/components/customcomponents/tasks/TimeRangeModal";
@@ -32,7 +33,7 @@ type TaskAssigneeValue =
     | Array<number | string | { id: number | string }>
     | null;
 
-type TaskWithStep = Omit<Task, "current_step" | "assigned_employee" | "case"> & {
+type TaskWithStep = Pick<Task, "order_workflow_id" | "order_workflow_stage_display"> & Omit<Task, "current_step" | "assigned_employee" | "case"> & {
     id: TaskRelationId;
     current_step?: any;
     current_step_name?: string | null;
@@ -400,7 +401,7 @@ export default function TaskCard({
                                 <Pencil size={14} />
                             </button>
                         )}
-                        {onDelete && (
+                        {onDelete && !task.order_workflow_id && (
                             <button
                                 type="button"
                                 onClick={() => setConfirmDelete(true)}
@@ -417,6 +418,7 @@ export default function TaskCard({
                     {taskTitle}
                 </h3>
 
+                {task.order_workflow_id != null && <WorkflowLink id={task.order_workflow_id} stage={task.order_workflow_stage_display} />}
                 {taskDescription && (
                     <p className="mt-2 whitespace-pre-wrap break-words text-[11.5px] font-medium leading-5 text-gray-500 dark:text-white/50">
                         {taskDescription}

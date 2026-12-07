@@ -29,6 +29,7 @@ export interface Employee {
 }
 
 export interface Department {
+  is_management?: boolean;
   id: string;
   apiId: number;
   name: string;
@@ -41,6 +42,7 @@ export interface Department {
 }
 
 export interface DepartmentAPIItem {
+  is_management?: boolean;
   created_at?: string;
   id: number;
   name: string;
@@ -85,6 +87,8 @@ export type TaskAssignee =
   | Array<TaskRelation | TaskEmployeeRef>;
 
 export interface Task {
+  order_workflow_id?: number | null;
+  order_workflow_stage_display?: string | null;
   id: string | number;
   title?: string | null;
   name?: string | null;

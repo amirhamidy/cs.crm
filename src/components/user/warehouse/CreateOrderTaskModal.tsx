@@ -57,6 +57,7 @@ function parseNumber(raw: string): number {
 function getErrorMessage(err: unknown, fallback: string) {
     const error = err as AxiosError<Record<string, unknown>>;
     const data = error.response?.data;
+    if (Array.isArray(data)) return data.filter((msg) => typeof msg === "string").join("، ") || fallback;
     if (!data) return fallback;
     for (const key of [
         "detail",
@@ -350,6 +351,8 @@ export default function CreateOrderTaskModal({
     } = useOrderTaskLookups(isOpen, warehouseId);
 
     const [taskId, setTaskId] = useState<number | null>(null);
+    const taskStage = tasks.find((task) => task.id === taskId)?.order_workflow_stage;
+    const pastWarehouse = taskStage === "coordination_confirm" || taskStage === "shipping" || taskStage === "accounting_collection";
     const [productId, setProductId] = useState<number | null>(null);
     const [quantity, setQuantity] = useState("");
     const [note, setNote] = useState("");
@@ -385,6 +388,10 @@ export default function CreateOrderTaskModal({
         }
         if (!taskId || !productId || !quantity) {
             setError("تسک، محصول و تعداد الزامی هستند");
+            return;
+        }
+        if (pastWarehouse) {
+            setError("این سفارش از مرحلهٔ انبار عبور کرده است؛ ثبت قلم جدید ممکن نیست.");
             return;
         }
         const qty = parseNumber(quantity);
@@ -525,7 +532,7 @@ export default function CreateOrderTaskModal({
                                         getId={(item) => item.id}
                                         getLabel={(item) => item.title}
                                         getSubLabel={(item) =>
-                                            item.department_name
+                                            item.order_workflow_stage_display || item.department_name
                                         }
                                         placeholder={
                                             lookupsLoading
@@ -538,6 +545,7 @@ export default function CreateOrderTaskModal({
                                         }
                                     />
 
+                                    {taskStage && <p role="status" className="text-xs text-gray-600 dark:text-gray-300">{pastWarehouse ? "این سفارش از مرحلهٔ انبار عبور کرده است؛ تسک دیگری انتخاب کنید." : taskStage === "warehouse" ? "سفارش در مرحلهٔ انبار است. پس از ثبت، قلم برای بررسی انباردار در دسترس است." : "این قلم تا رسیدن سفارش به انبار در انتظار می‌ماند؛ فعلاً پیامک ارسال نمی‌شود و انباردار نمی‌تواند آن را تأیید کند."}</p>}
                                     <SearchableCombobox<ApiOrderTaskStockProduct>
                                         label="محصول *"
                                         items={products}
@@ -689,7 +697,7 @@ export default function CreateOrderTaskModal({
                             type="button"
                             whileTap={{ scale: 0.98 }}
                             onClick={handleSubmit}
-                            disabled={loading}
+                            disabled={loading || pastWarehouse}
                             className="relative flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-blue-600 to-blue-500 text-[13px] font-extrabold text-white shadow-lg shadow-blue-500/20 transition-all hover:from-blue-500 hover:to-cyan-500 hover:shadow-blue-500/30 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <BusyContent busy={loading}>

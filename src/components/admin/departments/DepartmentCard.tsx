@@ -77,7 +77,7 @@ export default function DepartmentCard({
 
                     <div className="min-w-0">
                         <p className="truncate text-[13px] font-bold text-gray-900 dark:text-white">
-                            {department.name}
+                            {department.name}{department.is_management && <small className="mr-2">مدیریت · حذف‌نشدنی</small>}
                         </p>
 
                         <p className="text-[11px] text-gray-400">
@@ -101,6 +101,8 @@ export default function DepartmentCard({
                     <div className="relative">
                         <button
                             type="button"
+                            disabled={department.is_management}
+                            aria-label="حذف دپارتمان"
                             onClick={(e) => {
                                 e.stopPropagation();
 

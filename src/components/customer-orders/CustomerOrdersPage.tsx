@@ -205,7 +205,7 @@ function DecisionModal({
 
         <p className="mb-4 mt-2 text-xs text-gray-500">
           {isReject
-            ? "در صورت امکان دلیل رد درخواست را برای مشتری بنویسید."
+            ? "دلیل رد سفارش را برای مشتری بنویسید. ثبت دلیل الزامی است."
             : "در صورت نیاز یادداشتی برای مشتری ثبت کنید."}
         </p>
 
@@ -225,7 +225,7 @@ function DecisionModal({
 
         <div className="mt-4 flex gap-2">
           <button
-            disabled={busy}
+            disabled={busy || (isReject && !note.trim())}
             onClick={onSubmit}
             className={`flex-1 rounded-xl py-3 text-xs font-bold text-white disabled:opacity-50 ${isReject ? "bg-rose-600" : "bg-emerald-600"
               }`}
@@ -280,6 +280,10 @@ export default function CustomerOrdersPage() {
 
   const submitDecision = async () => {
     if (!selected || !decision || busy) return;
+    if (decision === "rejected" && !note.trim()) {
+      setDecisionError("دلیل رد سفارش الزامی است");
+      return;
+    }
 
     setBusy(true);
     setDecisionError(null);
@@ -420,6 +424,7 @@ export default function CustomerOrdersPage() {
               </button>
 
               <div className="text-left">
+                {order.workflow_id != null && <WorkflowLink id={order.workflow_id} stage={order.workflow_stage_display} />}
                 <p className="font-black">
                   {money(order.total_price)}
                 </p>

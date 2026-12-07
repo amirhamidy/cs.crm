@@ -238,15 +238,15 @@ export default function UserTasksKanban() {
     }, [activeGroup, activeMobileStageId]);
 
     function handleUpdated(updated: UserTask) {
-        if (updated.status !== "in_progress") {
+        if (updated.status !== "in_progress" || !employee || !extractAssignedEmployeeIds(updated).includes(employee.id)) {
             setTasks((prev) => prev.filter((t) => t.id !== updated.id));
             return;
         }
         setTasks((prev) => prev.map((t) => t.id === updated.id ? updated : t));
     }
 
-    
-    
+
+
     function handleTransferred(updated: UserTask) {
         const stillMine =
             !!employee &&

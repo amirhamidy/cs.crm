@@ -64,6 +64,7 @@ function mapDepartment(
   return {
     id: String(d.id),
     apiId: d.id,
+    is_management: d.is_management,
     name: d.name,
     description: "",
     accent: ACCENTS[index % ACCENTS.length],

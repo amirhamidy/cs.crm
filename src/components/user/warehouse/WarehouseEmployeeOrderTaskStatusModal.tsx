@@ -5,6 +5,7 @@ import { m, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { panelMotion } from "@/lib/motion";
 import { AlertCircle, Check, Package, Upload, X } from "lucide-react";
+import { apiMessage } from "@/lib/apiMessage";
 import axiosInstance from "@/lib/axiosInstance";
 import type { ApiOrderTask, ApiProduct } from "@/types/warehouse";
 
@@ -150,9 +151,8 @@ export default function WarehouseEmployeeOrderTaskStatusModal({
 
             await onSuccess();
             onClose();
-        } catch (err: any) {
-            const msg = err?.response?.data?.detail || err?.response?.data?.note || "خطا در ثبت تغییرات";
-            setError(typeof msg === "string" ? msg : JSON.stringify(msg));
+        } catch (err) {
+            setError(apiMessage(err, "خطا در ثبت تغییرات"));
         } finally {
             setSubmitting(false);
         }
