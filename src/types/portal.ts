@@ -28,6 +28,10 @@ export interface PortalOrderItem {
   unit_price: string; line_total: number;
 }
 export interface PortalOrder {
+  workflow_id?: number | null;
+  workflow_stage?: import("./orderWorkflow").WorkflowStage | null;
+  workflow_stage_display?: string | null;
+  warehouse_tasks?: { id: number; warehouse: number; warehouse_name: string; status: string; status_display: string }[];
   id: number; customer: number; customer_name: string; customer_phone: string;
   company_name: string; status: OrderStatus; status_display: string;
   note: string; staff_note: string; items: PortalOrderItem[];

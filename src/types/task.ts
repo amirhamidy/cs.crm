@@ -19,6 +19,9 @@ export interface TaskDepartmentRef {
 }
 
 export interface TaskItem {
+  order_workflow_id?: number | null;
+  order_workflow_stage?: import("./orderWorkflow").WorkflowStage | null;
+  order_workflow_stage_display?: string | null;
   id: number;
   title: string;
   description?: string;

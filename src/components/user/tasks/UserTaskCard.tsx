@@ -1,4 +1,5 @@
 "use client";
+import WorkflowLink from "@/components/order-workflow/WorkflowLink";
 
 import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -256,7 +257,7 @@ export default function UserTaskCard({
 
     
     const canTransfer =
-        isActive && staffId > 0 && assigneeIds.includes(Number(staffId));
+        isActive && !task.order_workflow_id && staffId > 0 && assigneeIds.includes(Number(staffId));
 
     const deadline = formatJalali(schedule.deadline);
     const started = formatJalali(schedule.started_at);
@@ -750,6 +751,8 @@ export default function UserTaskCard({
                             <CheckCircle2 size={13} />
                             این تسک انجام شده است
                         </div>
+                    ) : task.order_workflow_id ? (
+                        <div className="space-y-2"><WorkflowLink id={task.order_workflow_id} stage={task.order_workflow_stage_display} /><button className="block text-xs underline" onClick={() => setCommentsOpen(true)}>ثبت یادداشت</button></div>
                     ) : isActive ? (
                         <div className="flex flex-col gap-1.5">
                             {/* ردیف ۱: مرحله بعد و مرحله قبل */}

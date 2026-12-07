@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import WorkflowLink from "@/components/order-workflow/WorkflowLink";
 import CustomerOrdersSkeleton from "./CustomerOrdersSkeleton";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { CheckCircle2, ShoppingCart, XCircle, X } from "lucide-react";
@@ -109,6 +110,8 @@ function OrderDetailModal({
         </div>
 
         <StatusPill order={order} size="md" />
+        {order.workflow_id && <WorkflowLink id={order.workflow_id} stage={order.workflow_stage_display} />}
+        {!!order.warehouse_tasks?.length && <section className="mt-3 rounded-xl border p-3 text-xs"><h3 className="font-bold">پیگیری آماده‌سازی در انبارها</h3>{order.warehouse_tasks.map(t => <p key={t.id}>{t.warehouse_name} · درخواست #{t.id} · {t.status_display}</p>)}</section>}
 
         <div className="my-4 space-y-2">
           {order.items.map((item) => (
@@ -140,7 +143,7 @@ function OrderDetailModal({
           {money(order.total_price)}
         </p>
 
-        {order.status === "pending" && (
+        {!order.workflow_id && order.status === "pending" && (
           <div className="flex gap-2">
             <button
               onClick={() => onDecide("confirmed")}
@@ -421,7 +424,7 @@ export default function CustomerOrdersPage() {
                   {money(order.total_price)}
                 </p>
 
-                {order.status === "pending" && (
+                {!order.workflow_id && order.status === "pending" && (
                   <div className="mt-2 flex gap-2">
                     <button
                       onClick={() => openDecision(order, "confirmed")}

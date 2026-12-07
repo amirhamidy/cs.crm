@@ -1,6 +1,9 @@
 import { TaskEmployeeRef } from "@/types/task";
 
 export interface UserTask {
+  order_workflow_id?: number | null;
+  order_workflow_stage?: import("@/types/orderWorkflow").WorkflowStage | null;
+  order_workflow_stage_display?: string | null;
   id: number;
   title: string;
   description?: string;

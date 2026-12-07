@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, m, motion, useReducedMotion } from "framer-motion";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { FreeMode } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/free-mode";
+import WorkflowInbox from "./WorkflowInbox";
+import PageHeader from "@/components/ui/PageHeader";
+import WorkflowStart from "./WorkflowStart";
+import Link from "next/link";
+import { NiceSelect } from "@/components/ui/NiceSelect";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -120,6 +121,8 @@ function WorkflowDetailModal({
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("");
   const [reference, setReference] = useState("");
+  const [shippedAt, setShippedAt] = useState("");
+  const [paidAt, setPaidAt] = useState("");
   const [closeNote, setCloseNote] = useState("");
 
   useEffect(() => {
@@ -145,6 +148,7 @@ function WorkflowDetailModal({
     setMethod("");
     setReference("");
     setCloseNote("");
+    setShippedAt(""); setPaidAt("");
     setActiveModal(null);
   };
 
@@ -194,6 +198,7 @@ function WorkflowDetailModal({
     setSubmitting(true);
     try {
       const updated = await orderWorkflowApi.ship(detail.id, {
+        shipped_at: shippedAt ? new Date(shippedAt).toISOString() : null,
         tracking_code: trackingCode.trim(),
         shipping_note: shippingNote.trim(),
       });
@@ -217,6 +222,7 @@ function WorkflowDetailModal({
     setSubmitting(true);
     try {
       const updated = await orderWorkflowApi.addPayment(detail.id, {
+        paid_at: paidAt ? new Date(paidAt).toISOString() : null,
         amount: Number(amount),
         method: method.trim(),
         reference: reference.trim(),
@@ -277,7 +283,7 @@ function WorkflowDetailModal({
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-black">
+            <h2 className="text-[14px] font-bold">
               {detail ? `فرایند سفارش #${detail.id} — ${detail.task_title}` : "در حال بارگذاری..."}
             </h2>
             {detail && (
@@ -332,7 +338,14 @@ function WorkflowDetailModal({
             </div>
 
             {/* Extra Info */}
-            <div className="grid gap-3 rounded-2xl bg-gray-50 p-4 text-xs dark:bg-white/5 sm:grid-cols-2">
+            <div className="grid gap-x-6 gap-y-4 rounded-3xl border border-gray-100 bg-gray-50 p-4 text-[12px] dark:border-white/10 dark:bg-white/5 sm:grid-cols-2">
+              <h3 className="font-black sm:col-span-2">مشخصات و سوابق سفارش</h3>
+              <span>شناسه تسک: {detail.task}</span>
+              {detail.customer_order != null && <span>شناسه سفارش پرتال: {detail.customer_order}</span>}
+              <span>شروع: {formatDate(detail.created_at)}</span>
+              <span>آخرین تغییر: {formatDate(detail.updated_at)}</span>
+              {detail.credit_checked_at && <span>بررسی اعتبار: {formatDate(detail.credit_checked_at)}</span>}
+              {detail.completed_at && <span>پایان: {formatDate(detail.completed_at)}</span>}
               {detail.proforma_number && (
                 <div>
                   <span className="text-gray-500">شماره پیش‌فاکتور: </span>
@@ -514,6 +527,9 @@ function WorkflowDetailModal({
                 {activeModal.type === "ship" && (
                   <>
                     <h4 className="text-xs font-black">ثبت ارسال</h4>
+                    <label className="block text-xs">زمان محلی ارسال (اختیاری؛ پیش‌فرض اکنون)
+                      <input type="datetime-local" dir="ltr" value={shippedAt} onChange={e => setShippedAt(e.target.value)} className="mt-2 block w-full rounded-full border border-gray-200 bg-transparent px-5 py-3 text-sm focus:border-indigo-500 dark:border-white/10" />
+                    </label>
                     <FloatingInput
                       id="wf-tracking-code"
                       label="کد رهگیری (اختیاری)"
@@ -560,6 +576,9 @@ function WorkflowDetailModal({
                         onChange={(e) => setMethod(e.target.value)}
                       />
                     </div>
+                    <label className="block text-xs">زمان محلی وصول (اختیاری؛ پیش‌فرض اکنون)
+                      <input type="datetime-local" dir="ltr" value={paidAt} onChange={e => setPaidAt(e.target.value)} className="mt-2 block w-full rounded-full border border-gray-200 bg-transparent px-5 py-3 text-sm focus:border-indigo-500 dark:border-white/10" />
+                    </label>
                     <FloatingInput
                       id="wf-payment-ref"
                       label="شماره مرجع / پیگیری"
@@ -615,6 +634,7 @@ function WorkflowDetailModal({
               </div>
             )}
 
+            {detail.stage === "warehouse" && detail.status === "active" && <aside className="rounded-xl bg-indigo-50 p-3 text-sm dark:bg-white/5">این مرحله پس از تعیین تکلیف همه تسک‌های انبار به‌صورت خودکار به‌روز می‌شود. <Link className="font-bold underline" href={`/${isAdmin ? "admin" : "user"}/warehouse/`}>انتخاب انبار و بررسی درخواست‌های سفارش</Link></aside>}
             {/* Payments List */}
             {detail.payments.length > 0 && (
               <div>
@@ -633,7 +653,7 @@ function WorkflowDetailModal({
                         {p.reference && <span className="mr-2 text-gray-500">مرجع: {p.reference}</span>}
                         {p.note && <div className="mt-1 text-gray-500">{p.note}</div>}
                       </div>
-                      <span className="text-[11px] text-gray-400">{formatDate(p.paid_at || p.created_at)}</span>
+                      <div className="grid gap-1 text-xs text-gray-500"><span>زمان وصول: {formatDate(p.paid_at)}</span><span>زمان ثبت: {formatDate(p.created_at)}</span></div>
                     </div>
                   ))}
                 </div>
@@ -880,17 +900,34 @@ function WorkflowStageColumn({
 
 export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const [statusFilter, setStatusFilter] = useState<WorkflowStatus | "all">("active");
+  const [stageFilter, setStageFilter] = useState<WorkflowStage | undefined>();
   const [actionableOnly, setActionableOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [activeStageKey, setActiveStageKey] = useState<WorkflowStage>(STAGES[0].key);
   const [items, setItems] = useState<OrderWorkflowListItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const accent = "#6366f1";
+  const [view, setView] = useState<"inbox" | "board">("inbox");
+  const [query, setQuery] = useState("");
+  const visible = useMemo(() => {
+    const normalize = (v: string) => v.replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,c => String(c.charCodeAt(0)-1776)).trim().toLowerCase();
+    const q = normalize(query);
+    return q ? items.filter(row => normalize([row.customer_name,row.task_title,row.department,row.id,row.customer_order,row.task].join(" ")).includes(q)) : items;
+  }, [items, query]);
 
   const [revision, setRevision] = useState(0);
   const fetchWorkflows = useCallback(() => setRevision(n => n + 1), []);
-  const closeDetail = useCallback(() => setSelectedId(null), []);
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get("workflow"));
+    if (Number.isSafeInteger(id) && id > 0) setSelectedId(id);
+  }, []);
+  const closeDetail = useCallback(() => {
+    setSelectedId(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("workflow")) {
+      url.searchParams.delete("workflow"); window.history.replaceState(window.history.state, "", url);
+    }
+  }, []);
   const [listError, setListError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -903,6 +940,7 @@ export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boole
       for (let page = 1; !signal.aborted; page++) {
         const res = await orderWorkflowApi.page({ page, page_size: 200,
           status: statusFilter === "all" ? undefined : statusFilter,
+          stage: stageFilter,
           actionable: actionableOnly ? 1 : undefined,
         }, signal);
         rows.push(...res.results);
@@ -916,71 +954,35 @@ export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boole
       toast.error(apiMessage(err, "خطا در دریافت لیست فرایند سفارش‌ها"));
     }).finally(() => { if (!signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [statusFilter, actionableOnly, revision]);
+  }, [statusFilter, stageFilter, actionableOnly, revision]);
 
   const itemsByStage = useMemo(() => {
     const map = new Map<WorkflowStage, OrderWorkflowListItem[]>();
     for (const s of STAGES) map.set(s.key, []);
-    for (const item of items) {
+    for (const item of visible) {
       const arr = map.get(item.stage);
       if (arr) arr.push(item);
     }
     return map;
-  }, [items]);
+  }, [visible]);
 
   const activeStageIndex = STAGES.findIndex((s) => s.key === activeStageKey);
   const activeStage = STAGES[activeStageIndex] ?? STAGES[0];
 
   return (
-    <div className="flex flex-col gap-4" dir="rtl">
+    <div className="flex min-w-0 flex-col gap-4 text-[12px]" dir="rtl">
       {/* Top Header Bar (matching DepartmentDetailPage) */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-            style={{ backgroundColor: `${accent}16`, border: `1px solid ${accent}28` }}
-          >
-            <ClipboardList size={15} style={{ color: accent }} />
-          </div>
-          <div className="min-w-0">
-            <h3 className="truncate text-[13.5px] font-extrabold text-gray-900 dark:text-white">
-              فرایند خودکار سفارش‌ها
-            </h3>
-            <div className="mt-0.5 flex items-center gap-3 text-[11px] text-gray-400 dark:text-gray-600">
-              <span className="flex items-center gap-1">
-                <Layers size={9} />
-                {STAGES.length} مرحله
-              </span>
-              <span className="flex items-center gap-1">
-                <ListChecks size={9} />
-                {items.length} سفارش
-              </span>
-            </div>
-          </div>
-        </div>
+      <div className="grid gap-5 rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900 md:p-6">
+        <PageHeader title="گردش سفارش‌ها" subtitle="سفارش را پیدا کنید، مرحلهٔ فعلی را ببینید و اقدام بعدی را انجام دهید." icon={ClipboardList} search={{value:query,onChange:setQuery,placeholder:"جست‌وجوی مشتری، عنوان یا شماره…"}} onRefresh={fetchWorkflows} refreshing={loading} />
 
         {/* Status Pills & Actionable Toggle */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {STATUS_OPTIONS.map((opt) => {
-            const isSelected = statusFilter === opt.value;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setStatusFilter(opt.value)}
-                className={`whitespace-nowrap rounded-xl border px-3 py-1.5 text-[11.5px] font-bold transition-all ${
-                  isSelected
-                    ? "border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300"
-                    : "border-gray-200 bg-gray-50 text-gray-500 hover:border-gray-300 hover:bg-gray-100 hover:text-gray-800 dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-gray-400 dark:hover:bg-white/[0.06] dark:hover:text-gray-200"
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+        <div className="grid items-end gap-3 border-t border-gray-100 pt-4 dark:border-white/10 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]">
+          <NiceSelect label="وضعیت سفارش" options={STATUS_OPTIONS} value={STATUS_OPTIONS.find(o => o.value === statusFilter)?.id ?? 4} onChange={id => setStatusFilter(STATUS_OPTIONS.find(o => o.id === id)?.value ?? "all")} />
+          <NiceSelect label="مرحلهٔ فرایند" options={[{id:0,label:"همهٔ مراحل"}, ...STAGES.map((s,i) => ({id:i+1,label:s.label}))]} value={STAGES.findIndex(s => s.key === stageFilter)+1} onChange={id => { const s = STAGES[id-1]; setStageFilter(s?.key); if (s) setActiveStageKey(s.key); }} />
 
           <button
             type="button"
+            aria-pressed={actionableOnly}
             onClick={() => setActionableOnly((v) => !v)}
             className={`whitespace-nowrap rounded-xl border px-3 py-1.5 text-[11.5px] font-bold transition-all ${
               actionableOnly
@@ -991,23 +993,19 @@ export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boole
             فقط قابل اقدام من
           </button>
 
-          <button
-            type="button"
-            onClick={() => void fetchWorkflows()}
-            disabled={loading}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 dark:border-white/[0.07] dark:bg-white/[0.03] dark:text-gray-400 dark:hover:bg-white/[0.06]"
-            title="بروزرسانی"
-          >
-            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-          </button>
+          <div role="group" aria-label="نمای سفارش‌ها" className="flex items-center rounded-2xl bg-gray-100 p-1 dark:bg-white/5">{([["inbox","فهرست",ListChecks],["board","مراحل",Layers]] as const).map(([key,label,Icon])=><button key={key} type="button" aria-pressed={view===key} onClick={()=>setView(key)} className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold ${view===key?'bg-white text-indigo-700 shadow-sm dark:bg-gray-800 dark:text-indigo-300':'text-gray-500'}`}><Icon size={15}/>{label}</button>)}</div>
         </div>
       </div>
 
-      {listError ? <div role="alert" className="rounded-xl p-4 text-center text-sm">فهرست سفارش‌ها دریافت نشد. <button onClick={fetchWorkflows} className="underline">تلاش دوباره</button></div> : <motion.div
+      {isAdmin && <WorkflowStart onStarted={row => {
+        setQuery(""); setStatusFilter("all"); setStageFilter(undefined); setActionableOnly(false); setActiveStageKey(row.stage);
+        setSelectedId(row.id); fetchWorkflows(); toast.success("فرایند سفارش در دسترس است");
+      }} />}
+      {listError ? <div role="alert" className="rounded-xl p-4 text-center text-sm">فهرست سفارش‌ها دریافت نشد. <button onClick={fetchWorkflows} className="underline">تلاش دوباره</button></div> : view === "inbox" ? <WorkflowInbox rows={visible} loading={loading} open={setSelectedId} tone={STATUS_TONES} /> : <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22 }}
-        className="flex flex-col gap-3.5 p-4"
+        className="flex min-w-0 flex-col gap-4 rounded-3xl border border-gray-200 bg-gray-50/60 p-4 dark:border-white/10 dark:bg-white/[0.02] md:p-6"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -1016,11 +1014,11 @@ export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boole
                 مراحل فرایند سفارش
               </h3>
               <p className="mt-0.5 text-[9.5px] font-medium text-gray-400 dark:text-gray-500">
-                مراحل و سفارش‌های فعال
+                {stageFilter ? activeStage.label : "برای مشاهدهٔ جزئیات و اقدام‌های مجاز، روی کارت سفارش بزنید."}
               </p>
             </div>
             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-100 px-1.5 text-[9px] font-extrabold text-gray-500 dark:bg-white/[0.06] dark:text-gray-400">
-              {STAGES.length}
+              {stageFilter ? 1 : STAGES.length}
             </span>
           </div>
         </div>
@@ -1029,6 +1027,7 @@ export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boole
         <div className="md:hidden">
           <div className="scrollbar-none flex w-full gap-1.5 overflow-x-auto pb-1">
             {STAGES.map((stage, index) => {
+              if (stageFilter && stage.key !== stageFilter) return null;
               const isActive = stage.key === activeStageKey;
               return (
                 <button
@@ -1092,28 +1091,21 @@ export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boole
           </div>
         </div>
 
-        {/* Desktop Swiper Board */}
-        <div className="hidden md:block">
-          <Swiper
-            modules={[FreeMode]}
-            freeMode
-            slidesPerView="auto"
-            spaceBetween={14}
-            className="!w-full !overflow-hidden !px-0.5"
-          >
-            {STAGES.map((stage, index) => (
-              <SwiperSlide key={stage.key} className="!w-[290px] shrink-0 !overflow-visible">
+        {/* Desktop stage board */}
+        <div className={`hidden items-start gap-4 md:grid ${stageFilter ? "grid-cols-1" : "md:grid-cols-2 xl:grid-cols-3"}`}>
+            {STAGES.map((stage, index) => (!stageFilter || stageFilter === stage.key) && (
+              <div key={stage.key} className="min-w-0">
                 <WorkflowStageColumn
                   stage={stage}
                   index={index}
+                  showConnector={false}
                   isLast={index === STAGES.length - 1}
                   items={itemsByStage.get(stage.key) ?? []}
                   loading={loading}
                   onSelect={(id) => setSelectedId(id)}
                 />
-              </SwiperSlide>
+              </div>
             ))}
-          </Swiper>
         </div>
       </motion.div>}
 
