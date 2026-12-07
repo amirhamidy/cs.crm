@@ -9,7 +9,7 @@ import PageHeader, { HEADER_BTN_PRIMARY, HEADER_BTN_SUCCESS } from "@/components
 import { useTheme } from "next-themes";
 import dynamic from "next/dynamic";
 import CustomerCard from "@/components/user/customer/CustomerCard";
-import ImportExcelModal from "@/components/user/customer/ImportExcelModal";
+const ImportExcelModal = dynamic(() => import("@/components/user/customer/ImportExcelModal"));
 import Pagination from "@/components/ui/Pagination";
 
 
@@ -135,7 +135,7 @@ export default function CustomersPage() {
     const [counts, setCounts] = useState<CustomerCounts>(EMPTY_COUNTS);
     const [casesTick, setCasesTick] = useState(0);
     const [showAdd, setShowAdd] = useState(false);
-    const [showImport, setShowImport] = useState(false);
+    const [showImport, setShowImport] = useState<boolean | null>(null);
 
     const userId = useAuthStore((state) => state.userId);
     const username = useAuthStore((state) => state.username);
@@ -523,11 +523,11 @@ export default function CustomersPage() {
                 />
             )}
 
-            <ImportExcelModal
+            {showImport !== null && <ImportExcelModal
                 isOpen={showImport}
                 onClose={() => setShowImport(false)}
                 onSuccess={handleAdded}
-            />
+            />}
         </div>
     );
 }

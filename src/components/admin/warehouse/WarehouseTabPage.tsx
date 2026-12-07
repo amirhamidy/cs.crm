@@ -24,10 +24,10 @@ const WarehouseEmployeeProductWizardModal = dynamic(() => import("@/components/u
     ssr: false,
     loading: () => null,
 });
-import WarehouseEmployeeBulkImportModal from "@/components/admin/warehouse/WarehouseEmployeeBulkImportModal";
+const WarehouseEmployeeBulkImportModal = dynamic(() => import("@/components/admin/warehouse/WarehouseEmployeeBulkImportModal"));
 import WarehouseEmployeeTaskCard from "@/components/user/warehouse/WarehouseEmployeeTaskCard";
-import WarehouseEmployeeOrderTaskCard from "@/components/user/warehouse/WarehouseEmployeeOrderTaskCard";
-import WarehouseEmployeeStockLedger from "@/components/user/warehouse/Warehouseemployeestockledger";
+const WarehouseEmployeeOrderTaskCard = dynamic(() => import("@/components/user/warehouse/WarehouseEmployeeOrderTaskCard"));
+const WarehouseEmployeeStockLedger = dynamic(() => import("@/components/user/warehouse/Warehouseemployeestockledger"));
 import OrderInvoiceCard from "@/components/user/warehouse/OrderInvoiceCard";
 import OrderInvoiceModal from "@/components/user/warehouse/OrderInvoiceModal";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -101,7 +101,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
     const warehouseForbidden =
         !isAdmin && ready && warehouseId !== null && !assignedWarehouseIds.includes(warehouseId);
 
-    const [bulkImportOpen, setBulkImportOpen] = useState(false);
+    const [bulkImportOpen, setBulkImportOpen] = useState<boolean | null>(null);
     const [productWizardOpen, setProductWizardOpen] = useState(false);
     const [showCategoryModal, setShowCategoryModal] = useState(false);
     const [selectedInvoice, setSelectedInvoice] = useState<SalesInvoice | null>(null);
@@ -194,7 +194,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
         }
     }, [ready, warehouseId, tabAllowed, isAdmin, router, buildUrl]);
 
-    const salesInvoices = useMemo(() => buildSalesInvoices(data.archived), [data.archived]);
+    const salesInvoices = useMemo(() => tab === "invoices" ? buildSalesInvoices(data.archived) : [], [tab, data.archived]);
 
     const totalPages = data.totalPages;
 
@@ -208,6 +208,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
     const stockInfos = data.stockInfos;
     const transactions = data.transactions;
     const orderTasks = data.orderTasks;
+    const deadlineOrders = useMemo(() => new Map((tab === "deadlines" ? orderTasks : []).map(order => [order.id, order] as const)), [tab, orderTasks]);
     const categories = data.categories;
     const taskItems = data.tasks;
     const adminCategories = data.categories as AdminCategory[];
@@ -706,7 +707,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                     {paginatedDeadlines.items.length
                                         ? paginatedDeadlines.items.map((deadline, index) => {
-                                            const order = orderTasks.find((item) => item.id === deadline.order_task);
+                                            const order = deadlineOrders.get(deadline.order_task);
                                             return (
                                                 <DeadlineCard
                                                     key={deadline.id}
@@ -929,7 +930,7 @@ export default function WarehouseTabPage({ tab }: { tab: Tab }) {
                         />
                     )}
 
-                    {!isAdmin && myStaff && (
+                    {!isAdmin && myStaff && bulkImportOpen !== null && (
                         <WarehouseEmployeeBulkImportModal
                             isOpen={bulkImportOpen}
                             onClose={() => setBulkImportOpen(false)}

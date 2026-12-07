@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import type { TaskStatus } from "@/types/task";
 import type { Stage, Task } from "./types";
 import TaskCard from "./TaskCard";
@@ -476,6 +477,7 @@ export default function StageCard({
                         )}
                     </div>
                 )}
+                <CreatedAtFooter value={stage.created_at} />
             </motion.div>
 
             {tooltip}

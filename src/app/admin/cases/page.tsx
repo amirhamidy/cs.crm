@@ -19,12 +19,14 @@ import type { TaskItem } from "@/types/task";
 import CreateCaseModal from "@/components/user/cases/CreateCaseModal";
 import type { CaseItem } from "@/types/case";
 import type { Customer } from "@/types/customer";
-import EditCaseModal from "@/components/user/cases/EditCaseModal";
+import dynamic from "next/dynamic";
 import CaseCard from "@/components/user/cases/CaseCard";
-import EditTaskModal from "@/components/customcomponents/tasks/EditTaskModal";
 import CaseTasksModal from "@/components/customcomponents/cases/CaseTasksModal";
 
 const PAGE_SIZE = 12;
+
+const EditCaseModal = dynamic(() => import("@/components/user/cases/EditCaseModal"));
+const EditTaskModal = dynamic(() => import("@/components/customcomponents/tasks/EditTaskModal"));
 
 export default function UserCasesPage() {
     const { resolvedTheme } = useTheme();

@@ -47,6 +47,7 @@ function mapStage(s: StageAPIItem, index: number): Stage {
   return {
     id: String(s.id),
     apiId: s.id,
+    created_at: s.created_at,
     name: s.name,
     description: s.description,
     order: s.order,
@@ -68,7 +69,7 @@ function mapDepartment(
     accent: ACCENTS[index % ACCENTS.length],
     stages,
     employees: assignedEmployees,
-    createdAt: new Date().toLocaleDateString("fa-IR"),
+    createdAt: d.created_at ?? "",
     order: d.order,
   };
 }

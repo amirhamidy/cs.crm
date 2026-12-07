@@ -1,4 +1,5 @@
 "use client";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import { ChevronLeft, Inbox } from "lucide-react";
 import type { OrderWorkflowListItem } from "@/types/orderWorkflow";
 
@@ -10,6 +11,7 @@ export default function WorkflowInbox({ rows, loading, open, tone }: {rows: Orde
       <span className="min-w-0"><strong className="block truncate text-[13px] font-bold text-gray-900 dark:text-white">{row.customer_name || row.task_title || 'سفارش'}</strong><span className="mt-1 block truncate text-[11px] text-gray-500 dark:text-gray-400">فرایند {number(row.id)}{row.customer_order ? ` · سفارش پرتال ${number(row.customer_order)}` : ` · تسک ${number(row.task)}`}</span></span>
       <span className="min-w-0"><span className="block text-[12px] font-semibold">{row.stage_display}</span>{row.department && <span className="mt-1 block truncate text-xs text-gray-500 dark:text-gray-400">{row.department}</span>}</span>
       <span className="flex items-center justify-between gap-2"><span className={`rounded-full px-2 py-1 text-[10.5px] font-bold ${tone[row.status]}`}>{row.status_display}</span><span className="text-xs text-indigo-600 sm:hidden">مشاهدهٔ جزئیات ←</span></span><ChevronLeft size={16} className="hidden text-gray-400 group-hover:text-indigo-600 sm:block"/>
+      <CreatedAtFooter value={row.created_at} />
     </button></li>)}</ul>}
   </section>;
 }

@@ -9,7 +9,6 @@ import {
     Trash2,
     SquarePen,
     User,
-    CalendarDays,
     Star,
     MessageCircle,
     Loader2,
@@ -17,6 +16,7 @@ import {
     AlertCircle,
     KeyRound,
 } from "lucide-react";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import type { Customer } from "@/types/customer";
 import { useEmployeeDirectory } from "@/hooks/useEmployeeDirectory";
 import CustomerDeleteModal from "./DeleteModal";
@@ -24,12 +24,12 @@ import dynamic from "next/dynamic";
 import CustomerScoresModal from "./CustomerScoresModal";
 import axiosInstance from "@/lib/axiosInstance";
 import { useAuthStore } from "@/store/authStore";
-import CreatePortalAccountModal from "@/components/admin/customer-portal/CreatePortalAccountModal";
-import OneTimePasswordModal from "@/components/admin/customer-portal/OneTimePasswordModal";
 import type { CreatePortalAccountResponse } from "@/types/portal";
 import { toast } from "@/components/notifications/toast";
 import { apiMessage } from "@/lib/apiMessage";
 
+const CreatePortalAccountModal = dynamic(() => import("@/components/admin/customer-portal/CreatePortalAccountModal"));
+const OneTimePasswordModal = dynamic(() => import("@/components/admin/customer-portal/OneTimePasswordModal"));
 const CustomerEditModal = dynamic(() => import("./CustomerEditModal"), {
     ssr: false,
     loading: () => null,
@@ -51,13 +51,6 @@ interface Props {
     onEdited: (updated: Customer) => void;
 }
 
-function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString("fa-IR", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    });
-}
 
 function Avatar({ name, id }: { name: string; id: number }) {
     const hue = (id * 47) % 360;
@@ -621,10 +614,7 @@ export default function CustomerCard({
                             <span className="truncate">{creatorName}</span>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-1.5">
-                            <CalendarDays className="h-3.5 w-3.5" />
-                            <span>{formatDate(customer.created_at)}</span>
-                        </div>
+
                     </div>
 
                     {customer.status_display && (
@@ -768,6 +758,7 @@ export default function CustomerCard({
                         </motion.div>
                     )}
                 </AnimatePresence>
+                <CreatedAtFooter value={customer.created_at} />
             </motion.div>
 
             <AnimatePresence>

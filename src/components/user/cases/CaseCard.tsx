@@ -7,7 +7,6 @@ import { useTheme } from "next-themes";
 import {
     Trash2,
     SquarePen,
-    CalendarDays,
     Loader2,
     MoreVertical,
     AlertCircle,
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 import CaseReportModal from "./CaseReportModal";
 import type { CaseItem } from "@/types/case";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import type { Customer } from "@/types/customer";
 import type { Department } from "@/types/department";
 import type { Employee } from "@/types/employee";
@@ -45,14 +45,6 @@ interface CaseCardProps {
 
 const SPRING = { type: "spring" as const, stiffness: 420, damping: 26 };
 
-function formatDate(iso?: string | null) {
-    if (!iso) return "نامشخص";
-    return new Date(iso).toLocaleDateString("fa-IR", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    });
-}
 
 function Avatar({ name, id }: { name: string; id: number }) {
     const hue = (Math.abs(id) * 53) % 360;
@@ -504,10 +496,7 @@ function CaseCard({
                             <Building2 className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">{departmentName}</span>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                            <CalendarDays className="h-3.5 w-3.5" />
-                            <span>{formatDate(item.created_at)}</span>
-                        </div>
+
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -595,6 +584,7 @@ function CaseCard({
                         )}
                     </AnimatePresence>
                 </div>
+                <CreatedAtFooter value={item.created_at} />
             </motion.div>
 
             <AnimatePresence>

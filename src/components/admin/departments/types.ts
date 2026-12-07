@@ -1,6 +1,7 @@
 import { TaskEmployeeRef } from "@/types/task";
 
 export interface Stage {
+  created_at?: string;
   id: string;
   apiId: number;
   name: string;
@@ -10,6 +11,7 @@ export interface Stage {
 }
 
 export interface StageAPIItem {
+  created_at?: string;
   id: number;
   department: number;
   name: string;
@@ -39,6 +41,7 @@ export interface Department {
 }
 
 export interface DepartmentAPIItem {
+  created_at?: string;
   id: number;
   name: string;
   order: number;

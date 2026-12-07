@@ -1,4 +1,5 @@
 "use client";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, m, motion, useReducedMotion } from "framer-motion";
@@ -890,6 +891,7 @@ function WorkflowStageColumn({
                   </span>
                 )}
               </div>
+              <CreatedAtFooter value={item.created_at} />
             </motion.button>
           ))}
         </div>
@@ -897,6 +899,8 @@ function WorkflowStageColumn({
     </motion.div>
   );
 }
+
+const normalize = (v: string) => v.replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,c => String(c.charCodeAt(0)-1776)).trim().toLowerCase();
 
 export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boolean }) {
   const [statusFilter, setStatusFilter] = useState<WorkflowStatus | "all">("active");
@@ -909,11 +913,11 @@ export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boole
 
   const [view, setView] = useState<"inbox" | "board">("inbox");
   const [query, setQuery] = useState("");
-  const visible = useMemo(() => {
-    const normalize = (v: string) => v.replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,c => String(c.charCodeAt(0)-1776)).trim().toLowerCase();
-    const q = normalize(query);
-    return q ? items.filter(row => normalize([row.customer_name,row.task_title,row.department,row.id,row.customer_order,row.task].join(" ")).includes(q)) : items;
-  }, [items, query]);
+  const q = normalize(query);
+  // Only build the index when search is used; reuse it for subsequent keystrokes.
+  const searching = Boolean(q);
+  const searchText = useMemo(() => searching ? items.map(row => normalize([row.customer_name,row.task_title,row.department,row.id,row.customer_order,row.task].join(" "))) : null, [items, searching]);
+  const visible = useMemo(() => searchText ? items.filter((_, i) => searchText[i].includes(q)) : items, [items, searchText, q]);
 
   const [revision, setRevision] = useState(0);
   const fetchWorkflows = useCallback(() => setRevision(n => n + 1), []);
@@ -958,13 +962,14 @@ export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boole
 
   const itemsByStage = useMemo(() => {
     const map = new Map<WorkflowStage, OrderWorkflowListItem[]>();
+    if (view !== "board") return map;
     for (const s of STAGES) map.set(s.key, []);
     for (const item of visible) {
       const arr = map.get(item.stage);
       if (arr) arr.push(item);
     }
     return map;
-  }, [visible]);
+  }, [visible, view]);
 
   const activeStageIndex = STAGES.findIndex((s) => s.key === activeStageKey);
   const activeStage = STAGES[activeStageIndex] ?? STAGES[0];

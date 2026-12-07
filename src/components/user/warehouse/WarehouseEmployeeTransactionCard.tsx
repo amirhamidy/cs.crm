@@ -4,6 +4,7 @@ import { useState } from "react";
 import { m } from "framer-motion";
 import { useTheme } from "next-themes";
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, FileText, User } from "lucide-react";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import type { ApiStockTransaction } from "@/types/warehouse";
 
 interface Props {
@@ -173,6 +174,7 @@ export default function WarehouseEmployeeTransactionCard({
                     </div>
                 )}
             </div>
+            <CreatedAtFooter value={transaction.created_at} />
         </m.div>
     );
 }

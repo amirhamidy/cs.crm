@@ -309,14 +309,7 @@ export default function PurchasingTaskCard({
                                 {task.created_by_name || "سیستم"}
                             </p>
                         </div>
-                        <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035]">
-                            <div className="mb-1 flex items-center gap-1.5 text-gray-400">
-                                <span className="text-[8.5px] font-bold">تاریخ ایجاد</span>
-                            </div>
-                            <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
-                                {toPersianDigits(new Date(task.created_at).toLocaleDateString("fa-IR"))}
-                            </p>
-                        </div>
+
                     </div>
 
                     {task.current_stock != null && (

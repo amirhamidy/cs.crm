@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, ChevronDown, Clock3, FileText, UserRound, XCircle, type LucideIcon } from "lucide-react";
 import { toPersianDigits } from "@/lib/jalali";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import type { ApiQualityControlEmployee, ApiQualityControlItem, QualityControlActionResponse } from "@/types/quality_control";
 import { QC_STATUS_META } from "@/types/quality_control";
 import QCActionModal from "./QCActionModal";
@@ -98,7 +99,7 @@ export default function QCItemCard({ item, index, reviewer, reviewerName, names,
                             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                                 <div className="mt-2 grid grid-cols-2 gap-2">
                                     <Tile label="شناسه بررسی">{toPersianDigits(item.id)}</Tile>
-                                    <Tile label="ایجاد شده">{formatDate(item.created_at)}</Tile>
+
                                 </div>
                             </motion.div>
                         )}
@@ -117,6 +118,7 @@ export default function QCItemCard({ item, index, reviewer, reviewerName, names,
                         </div>
                     )}
                 </div>
+                <CreatedAtFooter value={item.created_at} />
             </motion.article>
 
             {action && <QCActionModal isOpen mode={action} item={item} reviewer={reviewer} reviewerName={reviewerName} onClose={() => setAction(null)} onCompleted={onUpdated} />}

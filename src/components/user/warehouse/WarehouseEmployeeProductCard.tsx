@@ -10,6 +10,7 @@ import type { AxiosError } from "axios";
 import axiosInstance from "@/lib/axiosInstance";
 import { ApiCategory, ApiProduct, ApiStockInfo, ApiWarehouseStaff, UNIT_TYPE_LABELS } from "@/types/warehouse";
 import type { WithShelf } from "@/types/warehouseShelf";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import WarehouseEmployeeProductEditModal from "./WarehouseEmployeeProductEditModal";
 import WarehouseEmployeeStockModal from "./WarehouseEmployeeStockModal";
 import WarehouseEmployeeInitialStockModal from "./WarehouseEmployeeInitialStockModal";
@@ -664,6 +665,7 @@ export default function WarehouseEmployeeProductCard({
                         {deleteError}
                     </p>
                 )}
+                <CreatedAtFooter value={product.created_at} />
             </m.div>
 
             <WarehouseEmployeeProductEditModal

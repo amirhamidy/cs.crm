@@ -1,4 +1,5 @@
 "use client";
+import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Building2, Pencil, Trash2, UserRound } from "lucide-react";
@@ -208,6 +209,7 @@ export default function DepartmentCard({
                     })}
                 </div>
             )}
+            <CreatedAtFooter value={department.createdAt} />
         </motion.div>
     );
 }
