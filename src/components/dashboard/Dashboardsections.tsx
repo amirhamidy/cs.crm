@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import StatsCard from "@/components/charts/StatsCard";
 import UsersCard from "@/components/charts/UsersCard";
 import { ChartSkeleton, DashboardStatsSkeleton } from "@/components/ui/skeletons";
+import { useCustomerSources } from "@/hooks/useCustomerSources";
 
 
 const SalesChart = dynamic(() => import("@/components/charts/SalesChart"), {
@@ -19,7 +20,7 @@ const VisitsChart = dynamic(() => import("@/components/charts/VisitsChart"), {
     ssr: false,
     loading: () => <ChartSkeleton />,
 });
-import { DashboardForbiddenError, getCancelledTasksByDepartment, getCustomerSourcesData, getSalesChartData, getSummary, getTopUsers } from "@/lib/dashboard";
+import { DashboardForbiddenError, getCancelledTasksByDepartment, getSalesChartData, getSummary, getTopUsers } from "@/lib/dashboard";
 
 function SectionError({
     title,
@@ -127,13 +128,12 @@ export function SalesSection() {
 }
 
 export function SourcesSection() {
-    const state = useSection(getCustomerSourcesData, "sources section");
+    const { data, loading, error } = useCustomerSources();
 
-    if (state.status === "loading") return <ChartSkeleton />;
-    if (state.status === "forbidden") return null;
-    if (state.status === "error") return <SectionError title="منابع مشتری" />;
+    if (loading) return <ChartSkeleton />;
+    if (error) return <SectionError title="منابع مشتری" />;
 
-    return <CategoryChart data={state.data} />;
+    return <CategoryChart data={data} />;
 }
 
 export function CancelledSection() {
