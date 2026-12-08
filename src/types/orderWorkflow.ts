@@ -35,6 +35,7 @@ export interface OrderPayment {
   id: number;
   amount: string;
   method: string;
+  method_display: string;
   reference: string;
   paid_at: string | null;
   note: string;
@@ -60,6 +61,21 @@ export interface OrderWorkflowListItem {
   updated_at: string;
   completed_at: string | null;
 }
+
+export interface OrderWorkflowSummary {
+  id: number;
+  task: number;
+  task_title: string;
+  customer_order: number | null;
+  customer_name: string | null;
+  stage: WorkflowStage;
+  stage_display: string;
+  receivable_amount: string;
+  available_actions: WorkflowAction[];
+}
+
+export type WorkflowEvent = OrderWorkflowEvent;
+export type WorkflowPayment = OrderPayment;
 
 export interface OrderWorkflowDetail extends OrderWorkflowListItem {
   proforma_number: string;

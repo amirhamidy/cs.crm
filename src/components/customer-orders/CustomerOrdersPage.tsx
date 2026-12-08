@@ -110,6 +110,16 @@ function OrderDetailModal({
         </div>
 
         <StatusPill order={order} size="md" />
+        
+        {order.proforma_number && (
+          <div className="mt-3 rounded-xl bg-indigo-50 p-3 dark:bg-indigo-500/10">
+            <p className="text-xs">
+              <span className="font-bold text-indigo-700 dark:text-indigo-300">شماره پیش‌فاکتور:</span>{" "}
+              <span className="font-mono text-indigo-900 dark:text-indigo-200">{order.proforma_number}</span>
+            </p>
+          </div>
+        )}
+        
         {order.workflow_id && <WorkflowLink id={order.workflow_id} stage={order.workflow_stage_display} />}
         {!!order.warehouse_tasks?.length && <section className="mt-3 rounded-xl border p-3 text-xs"><h3 className="font-bold">پیگیری آماده‌سازی در انبارها</h3>{order.warehouse_tasks.map(t => <p key={t.id}>{t.warehouse_name} · درخواست #{t.id} · {t.status_display}</p>)}</section>}
 
