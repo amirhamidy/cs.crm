@@ -10,6 +10,7 @@ export interface UserTask {
   case: number | null;
   department: number;
   department_name?: string;
+  department_is_management?: boolean;
   current_step: number;
   current_step_name?: string;
   assigned_employee?:
@@ -52,6 +53,7 @@ export interface DepartmentAPIItem {
   id: number;
   name: string;
   order: number;
+  is_management?: boolean;
   created_at?: string;
   updated_at?: string;
 }

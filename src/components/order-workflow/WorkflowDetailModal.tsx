@@ -17,6 +17,8 @@ import {
   FileText,
   AlertCircle,
   Loader2,
+  Warehouse,
+  ImageIcon,
 } from "lucide-react";
 import { orderWorkflowApi } from "@/lib/api/orderWorkflow";
 import { apiMessage } from "@/lib/apiMessage";
@@ -29,6 +31,7 @@ import {
   WorkflowStage,
 } from "@/types/orderWorkflow";
 import { STAGES } from "./OrderWorkflowPage";
+import OrderEntryEditor from "./OrderEntryEditor";
 
 const ACTION_CONFIG: Record<
   Exclude<WorkflowAction, 'sync'>,
@@ -120,21 +123,38 @@ function ActionFormApprove({
   onSubmit,
   onCancel,
   submitting,
+  noteRequired = false,
+  proformaAmountRequired = false,
 }: {
-  onSubmit: (data: { note?: string; proforma_number?: string }) => void;
+  onSubmit: (data: { note?: string; proforma_number?: string; proforma_amount?: number }) => void;
   onCancel: () => void;
   submitting: boolean;
+  noteRequired?: boolean;
+  proformaAmountRequired?: boolean;
 }) {
   const [note, setNote] = useState("");
   const [proformaNumber, setProformaNumber] = useState("");
+  const [proformaAmount, setProformaAmount] = useState("");
+  const [formError, setFormError] = useState("");
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (noteRequired && !note.trim()) {
+          setFormError("ثبت توضیحات برای این مرحله الزامی است");
+          return;
+        }
+        const amount = Number(proformaAmount.replace(/,/g, ""));
+        if (proformaAmountRequired && (!Number.isInteger(amount) || amount <= 0)) {
+          setFormError("مبلغ پیش‌فاکتور باید عدد صحیح بزرگ‌تر از صفر باشد");
+          return;
+        }
+        setFormError("");
         onSubmit({
           note: note.trim() || undefined,
           proforma_number: proformaNumber.trim() || undefined,
+          proforma_amount: proformaAmountRequired ? amount : undefined,
         });
       }}
       className="flex flex-col gap-4"
@@ -149,15 +169,30 @@ function ActionFormApprove({
         />
       </FormField>
 
-      <FormField label="یادداشت">
+      {proformaAmountRequired && (
+        <FormField label="مبلغ پیش‌فاکتور (ریال)" required>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={proformaAmount}
+            onChange={(e) => setProformaAmount(e.target.value.replace(/[^0-9]/g, ""))}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white"
+            placeholder="مبلغ را به ریال وارد کنید"
+          />
+        </FormField>
+      )}
+
+      <FormField label="یادداشت" required={noteRequired}>
         <textarea
           value={note}
-          onChange={(e) => setNote(e.target.value)}
           rows={3}
+          required={noteRequired}
+          onChange={(e) => { setNote(e.target.value); setFormError(""); }}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white resize-none"
-          placeholder="توضیحات اختیاری"
+          placeholder={noteRequired ? "توضیحات این مرحله را وارد کنید" : "توضیحات اختیاری"}
         />
       </FormField>
+      {formError && <p className="text-xs font-semibold text-red-600">{formError}</p>}
 
       <div className="flex gap-2 justify-end">
         <button
@@ -245,14 +280,16 @@ function ActionFormShip({
   onSubmit,
   onCancel,
   submitting,
+  noteRequired = false,
 }: {
   onSubmit: (data: {
-    tracking_number?: string;
+    tracking_code?: string;
     shipping_note?: string;
-    shipping_date?: string;
+    shipped_at?: string;
   }) => void;
   onCancel: () => void;
   submitting: boolean;
+  noteRequired?: boolean;
 }) {
   const [trackingNumber, setTrackingNumber] = useState("");
   const [shippingNote, setShippingNote] = useState("");
@@ -264,10 +301,11 @@ function ActionFormShip({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (noteRequired && !shippingNote.trim()) return;
         onSubmit({
-          tracking_number: trackingNumber.trim() || undefined,
+          tracking_code: trackingNumber.trim() || undefined,
           shipping_note: shippingNote.trim() || undefined,
-          shipping_date: shippingDate || undefined,
+          shipped_at: shippingDate ? new Date(`${shippingDate}T00:00:00`).toISOString() : undefined,
         });
       }}
       className="flex flex-col gap-4"
@@ -291,13 +329,14 @@ function ActionFormShip({
         />
       </FormField>
 
-      <FormField label="توضیحات ارسال">
+      <FormField label="توضیحات ارسال" required={noteRequired}>
         <textarea
           value={shippingNote}
           onChange={(e) => setShippingNote(e.target.value)}
           rows={3}
+          required={noteRequired}
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white resize-none"
-          placeholder="توضیحات اختیاری"
+          placeholder={noteRequired ? "توضیحات ارسال الزامی است" : "توضیحات اختیاری"}
         />
       </FormField>
 
@@ -331,10 +370,10 @@ function ActionFormPayment({
 }: {
   onSubmit: (data: {
     amount: string;
-    payment_method: string;
-    reference_number?: string;
-    payment_date?: string;
-    notes?: string;
+    method: string;
+    reference?: string;
+    paid_at?: string;
+    note?: string;
   }) => void;
   onCancel: () => void;
   submitting: boolean;
@@ -355,9 +394,11 @@ function ActionFormPayment({
         e.preventDefault();
         const newErrors: Record<string, string> = {};
         
-        const amountNum = parseFloat(amount);
-        if (!amount || isNaN(amountNum) || amountNum <= 0) {
-          newErrors.amount = "مبلغ باید بیشتر از صفر باشد";
+        const amountNum = Number(amount.replace(/,/g, ""));
+        if (!amount || !Number.isInteger(amountNum) || amountNum <= 0) {
+          newErrors.amount = "مبلغ باید عدد صحیح بزرگ‌تر از صفر باشد";
+        } else if (amountNum > Number(remainingAmount)) {
+          newErrors.amount = "مبلغ واردشده از مانده قابل دریافت بیشتر است";
         }
 
         if (Object.keys(newErrors).length > 0) {
@@ -366,11 +407,11 @@ function ActionFormPayment({
         }
 
         onSubmit({
-          amount,
-          payment_method: paymentMethod,
-          reference_number: referenceNumber.trim() || undefined,
-          payment_date: paymentDate || undefined,
-          notes: notes.trim() || undefined,
+          amount: amount.replace(/,/g, ""),
+          method: paymentMethod,
+          reference: referenceNumber.trim() || undefined,
+          paid_at: paymentDate ? new Date(`${paymentDate}T00:00:00`).toISOString() : undefined,
+          note: notes.trim() || undefined,
         });
       }}
       className="flex flex-col gap-4"
@@ -478,7 +519,8 @@ function ActionFormClose({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit({ note: note.trim() || undefined });
+        if (!note.trim()) return;
+        onSubmit({ note: note.trim() });
       }}
       className="flex flex-col gap-4"
     >
@@ -488,13 +530,14 @@ function ActionFormClose({
         </p>
       </div>
 
-      <FormField label="یادداشت پایانی">
+      <FormField label="یادداشت پایانی" required>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={3}
+          required
           className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-white/5 dark:text-white resize-none"
-          placeholder="توضیحات اختیاری"
+          placeholder="یادداشت پایانی را وارد کنید"
         />
       </FormField>
 
@@ -536,6 +579,7 @@ export function WorkflowDetailModal({
   const [error, setError] = useState(false);
   const [activeAction, setActiveAction] = useState<WorkflowAction | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [imageExpanded, setImageExpanded] = useState(false);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -594,6 +638,13 @@ export function WorkflowDetailModal({
   );
 
   const currentStage = STAGES.find((s: { key: WorkflowStage; label: string; short: string; color: string }) => s.key === detail?.stage);
+  const isManualTaskOrder = detail?.customer_order == null;
+  const manualEntryReady = detail?.mode === "photo"
+    ? Boolean(detail.order_image)
+    : detail?.mode === "items" && Boolean(detail.items?.length);
+  const availableActions = (detail?.available_actions ?? []).filter((action) =>
+    !(action === "approve" && detail?.stage === "marketing_review" && isManualTaskOrder && !manualEntryReady)
+  );
 
   return (
     <motion.div
@@ -715,6 +766,16 @@ export function WorkflowDetailModal({
                     {detail.customer_order || "—"}
                   </p>
                 </div>
+                {detail.mode && (
+                  <div>
+                    <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400">
+                      نوع سفارش
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-gray-900 dark:text-white">
+                      {detail.mode_display || detail.mode}
+                    </p>
+                  </div>
+                )}
                 <div>
                   <p className="text-[10px] font-bold text-gray-500 dark:text-gray-400">
                     مبلغ کل
@@ -732,6 +793,117 @@ export function WorkflowDetailModal({
                   </p>
                 </div>
               </div>
+
+              <OrderEntryEditor
+                detail={detail}
+                onUpdated={(updated) => {
+                  setDetail(updated);
+                  onUpdated();
+                }}
+              />
+
+              {detail.stage === "marketing_review" && isManualTaskOrder && !manualEntryReady && !detail.can_edit_order && (
+                <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/[0.06]">
+                  <AlertCircle size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
+                  <div>
+                    <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200">اطلاعات سفارش هنوز ثبت نشده است</p>
+                    <p className="mt-1 text-[11px] leading-6 text-amber-800 dark:text-amber-200/80">
+                      ثبت اقلام یا تصویر سفارش باید توسط ثبت‌کننده سفارش، مسئول بازاریابی یا ادمین انجام شود. تا آن زمان امکان تأیید بازاریابی نمایش داده نمی‌شود.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {detail.mode === "items" && Boolean(detail.items?.length) && (
+                <section className="rounded-2xl border border-gray-200 p-4 dark:border-white/10">
+                  <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900 dark:text-white">
+                    <Package size={16} /> اقلام ثبت‌شده سفارش
+                  </h3>
+                  <div className="divide-y divide-gray-100 dark:divide-white/10">
+                    {detail.items?.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-3 py-2.5">
+                        <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">{item.product_name}</span>
+                        <span className="shrink-0 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-700 dark:bg-white/10 dark:text-gray-200">
+                          مقدار: {item.quantity.toLocaleString("fa-IR")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Order Image for Photo Mode */}
+              {detail.mode === "photo" && detail.order_image && (
+                <div className="rounded-2xl border border-gray-200 p-4 dark:border-white/10">
+                  <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900 dark:text-white">
+                    <FileText size={16} />
+                    تصویر سفارش
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setImageExpanded(true)}
+                    className="block w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 text-center dark:border-white/10 dark:bg-black/20"
+                    aria-label="بزرگ‌نمایی تصویر سفارش"
+                  >
+                    <img
+                      src={detail.order_image}
+                      alt="تصویر سفارش"
+                      className="max-h-[420px] w-full cursor-zoom-in object-contain"
+                    />
+                  </button>
+                  {(detail.order_image_uploaded_by_name || detail.order_image_uploaded_at) && (
+                    <p className="mt-2 text-[10px] text-gray-500 dark:text-gray-400">
+                      {detail.order_image_uploaded_by_name ? `بارگذاری توسط ${detail.order_image_uploaded_by_name}` : ""}
+                      {detail.order_image_uploaded_at ? ` · ${new Date(detail.order_image_uploaded_at).toLocaleString("fa-IR")}` : ""}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Warehouse Photo Approval Guidance */}
+              {detail.mode === "photo" && detail.stage === "warehouse" && detail.order_image && (
+                <div className="rounded-2xl border border-purple-200 bg-purple-50/50 p-4 dark:border-purple-500/30 dark:bg-purple-500/10">
+                  <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900 dark:text-white">
+                    <Warehouse size={16} className="text-purple-600 dark:text-purple-400" />
+                    راهنمای تأیید انبار (سفارش عکسی)
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3 rounded-lg bg-white p-3 dark:bg-white/5">
+                      <ImageIcon size={16} className="mt-0.5 flex-shrink-0 text-purple-600 dark:text-purple-400" />
+                      <div className="flex-1">
+                        <p className="text-xs font-bold text-gray-900 dark:text-white">
+                          بررسی تصویر سفارش
+                        </p>
+                        <p className="mt-1 text-[11px] text-gray-600 dark:text-gray-400">
+                          تصویر سفارش مشتری را با موجودی انبار مقایسه کنید و مطمئن شوید که تمام اقلام درخواستی موجود و قابل تأمین است.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-lg bg-white p-3 dark:bg-white/5">
+                      <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0 text-green-600 dark:text-green-400" />
+                      <div className="flex-1">
+                        <p className="text-xs font-bold text-gray-900 dark:text-white">
+                          تأیید کامل
+                        </p>
+                        <p className="mt-1 text-[11px] text-gray-600 dark:text-gray-400">
+                          در صورتی که تمام اقلام موجود است، با کلیک بر روی «تأیید و ارسال به مرحلهٔ بعد» سفارش را تأیید کنید.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-lg bg-white p-3 dark:bg-white/5">
+                      <XCircle size={16} className="mt-0.5 flex-shrink-0 text-red-600 dark:text-red-400" />
+                      <div className="flex-1">
+                        <p className="text-xs font-bold text-gray-900 dark:text-white">
+                          رد یا بازگشت
+                        </p>
+                        <p className="mt-1 text-[11px] text-gray-600 dark:text-gray-400">
+                          در صورت عدم موجودی یا مشکل در تأمین اقلام، سفارش را رد کنید و با یادداشت مربوطه دلیل را توضیح دهید.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Payments */}
               {detail.payments && detail.payments.length > 0 && (
@@ -823,6 +995,8 @@ export function WorkflowDetailModal({
                       onSubmit={(data) => handleAction("approve", data)}
                       onCancel={() => setActiveAction(null)}
                       submitting={submitting}
+                      noteRequired={detail.note_required === true}
+                      proformaAmountRequired={detail.mode === "photo" && detail.stage === "accounting_credit"}
                     />
                   )}
                   {activeAction === "reject" && (
@@ -837,6 +1011,7 @@ export function WorkflowDetailModal({
                       onSubmit={(data) => handleAction("ship", data)}
                       onCancel={() => setActiveAction(null)}
                       submitting={submitting}
+                      noteRequired={detail.note_required === true}
                     />
                   )}
                   {activeAction === "add_payment" && (
@@ -857,14 +1032,20 @@ export function WorkflowDetailModal({
                 </div>
               )}
 
+              {detail.stage === "marketing_review" && isManualTaskOrder && !manualEntryReady && (
+                <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs font-semibold leading-6 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                  برای فعال‌شدن تأیید بازاریابی، ابتدا اقلام سفارش یا عکس سفارش دستی را ثبت کنید.
+                </p>
+              )}
+
               {/* Action Buttons */}
-              {!activeAction && detail.available_actions.length > 0 && (
+              {!activeAction && availableActions.length > 0 && (
                 <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5">
                   <h3 className="mb-3 text-sm font-extrabold text-gray-900 dark:text-white">
                     اقدام‌های قابل انجام
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {detail.available_actions
+                    {availableActions
                       .filter((action: WorkflowAction) => action !== 'sync')
                       .map((action: WorkflowAction) => {
                       const config = ACTION_CONFIG[action as Exclude<WorkflowAction, 'sync'>];
@@ -887,6 +1068,27 @@ export function WorkflowDetailModal({
             </div>
           )}
         </div>
+        {imageExpanded && detail?.order_image && (
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4"
+            onClick={() => setImageExpanded(false)}
+            role="presentation"
+          >
+            <button
+              type="button"
+              onClick={() => setImageExpanded(false)}
+              className="absolute left-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+              aria-label="بستن تصویر"
+            >
+              <X size={22} />
+            </button>
+            <img
+              src={detail.order_image}
+              alt="نمای بزرگ تصویر سفارش"
+              className="max-h-full max-w-full object-contain"
+            />
+          </div>
+        )}
       </motion.div>
     </motion.div>
   );

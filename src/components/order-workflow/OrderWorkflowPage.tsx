@@ -59,10 +59,10 @@ export const STAGES: { key: WorkflowStage; label: string; short: string; color: 
 ];
 
 const STATUS_OPTIONS: (SelectOption & { value: WorkflowStatus | "all" })[] = [
-  { id: 1, value: "active", label: "در جریان" },
-  { id: 2, value: "completed", label: "تکمیل‌شده" },
-  { id: 3, value: "cancelled", label: "لغو / رد شده" },
-  { id: 4, value: "all", label: "همه وضعیت‌ها" },
+  { id: 1, value: "all", label: "همه وضعیت‌ها" },
+  { id: 2, value: "active", label: "در جریان" },
+  { id: 3, value: "completed", label: "تکمیل‌شده" },
+  { id: 4, value: "cancelled", label: "لغو / رد شده" },
 ];
 
 
@@ -106,7 +106,7 @@ const STATUS_SUMMARY_CONFIG: Record<
     text: "text-emerald-600 dark:text-emerald-400",
   },
   cancelled: {
-    label: "لغو / رد",
+    label: "لغو / رد شده",
     dot: "bg-rose-500",
     text: "text-rose-600 dark:text-rose-400",
   },
@@ -270,6 +270,11 @@ function WorkflowStageColumn({
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-gray-500 dark:text-gray-400">
                 <span>مشتری: {item.customer_name || "—"}</span>
                 {item.department && <span>· {item.department}</span>}
+                {item.mode && (
+                  <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                    {item.mode_display || item.mode}
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
@@ -299,7 +304,7 @@ function WorkflowStageColumn({
 const normalize = (v: string) => v.replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[۰-۹]/g,c => String(c.charCodeAt(0)-1776)).trim().toLowerCase();
 
 export default function OrderWorkflowPage({ isAdmin = false }: { isAdmin?: boolean }) {
-  const [statusFilter, setStatusFilter] = useState<WorkflowStatus | "all">("active");
+  const [statusFilter, setStatusFilter] = useState<WorkflowStatus | "all">("all");
   const [stageFilter, setStageFilter] = useState<WorkflowStage | undefined>();
   const [actionableOnly, setActionableOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);

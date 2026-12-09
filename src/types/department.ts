@@ -16,6 +16,7 @@ export interface Department {
   description?: string;
   accent?: string;
   order?: number;
+  is_management?: boolean;
   steps?: DepartmentStep[];
   employees?: Employee[];
   created_at?: string;

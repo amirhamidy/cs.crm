@@ -13,6 +13,7 @@ import type {
   ShipWorkflowPayload,
   WorkflowStage,
   WorkflowStatus,
+  OrderWorkflowProduct,
 } from "@/types/orderWorkflow";
 
 const KEY = "orderWorkflow:";
@@ -27,6 +28,9 @@ const urls = {
   payments: (id: number) => `${BASE}/${id}/payments/`,
   close: (id: number) => `${BASE}/${id}/close/`,
   sync: (id: number) => `${BASE}/${id}/sync/`,
+  items: (id: number) => `${BASE}/${id}/items/`,
+  photo: (id: number) => `${BASE}/${id}/photo/`,
+  products: "/warehouse/api/v1/products/",
   startOrder: (orderId: number) => `${BASE}/orders/${orderId}/start/`,
   startTask: (taskId: number) => `${BASE}/tasks/${taskId}/start/`,
 };
@@ -96,6 +100,40 @@ export const orderWorkflowApi = {
     const { data } = await axiosInstance.post<OrderWorkflowDetail>(
       urls.close(id),
       payload,
+    );
+    invalidate(KEY);
+    return data;
+  },
+
+  searchProducts: async (query: string, signal?: AbortSignal) => {
+    const { data } = await axiosInstance.get<
+      | OrderWorkflowProduct[]
+      | { results?: OrderWorkflowProduct[] }
+    >(urls.products, {
+      params: { page: 1, page_size: 30, search: query.trim() || undefined },
+      signal,
+    });
+    return Array.isArray(data) ? data : data.results ?? [];
+  },
+
+  saveItems: async (
+    id: number,
+    items: Array<{ product: number; quantity: number }>,
+  ) => {
+    const { data } = await axiosInstance.post<OrderWorkflowDetail>(
+      urls.items(id),
+      { items },
+    );
+    invalidate(KEY);
+    return data;
+  },
+
+  uploadPhoto: async (id: number, image: File) => {
+    const form = new FormData();
+    form.append("image", image);
+    const { data } = await axiosInstance.post<OrderWorkflowDetail>(
+      urls.photo(id),
+      form,
     );
     invalidate(KEY);
     return data;

@@ -22,7 +22,7 @@ import ActionBtn from "./ActionBtn";
 
 import { toJalali, toPersianDigits, JALALI_MONTHS, pad2 } from "@/lib/jalali";
 
-import type { UserTask } from "./types";
+import type { UserTask, DepartmentAPIItem } from "./types";
 import type { TransferTaskResponse } from "@/types/task";
 
 const GRADIENTS = [
@@ -59,6 +59,7 @@ interface Props {
     onTransferred?: (task: UserTask) => void;
     employeesMap?: Record<number, string>;
     staffId: number;
+    departments?: DepartmentAPIItem[];
 }
 
 interface DeadlineResponse {
@@ -218,6 +219,7 @@ export default function UserTaskCard({
     onTransferred,
     employeesMap = {},
     staffId,
+    departments = [],
 }: Props) {
     const ext = task as unknown as TaskWithSchedule;
     const hasCase = Boolean(ext.case);
@@ -231,6 +233,12 @@ export default function UserTaskCard({
         () => normalizeIds(task.assigned_employee),
         [task.assigned_employee]
     );
+
+    // Check if this task belongs to a management department
+    const isManagementDepartment = useMemo(() => {
+        const dept = departments.find(d => d.id === task.department);
+        return dept?.is_management === true;
+    }, [departments, task.department]);
 
     const [openModal, setOpenModal] = useState<ModalType | null>(null);
     const [logsOpen, setLogsOpen] = useState(false);
@@ -793,7 +801,7 @@ export default function UserTaskCard({
                             </div>
 
                             {/* ردیف ۲: انجام شد و لغو تسک */}
-                            <div className="grid grid-cols-2 gap-1.5">
+                            <div className={`grid gap-1.5 ${!isManagementDepartment ? "grid-cols-2" : "grid-cols-1"}`}>
                                 <ActionBtn
                                     rippleKey={`complete-${task.id}`}
                                     active={false}
@@ -805,15 +813,17 @@ export default function UserTaskCard({
                                     full
                                 />
 
-                                <ActionBtn
-                                    rippleKey={`cancel-${task.id}`}
-                                    active={false}
-                                    onClick={() => setOpenModal("cancel")}
-                                    color="red"
-                                    icon={<XCircle size={13} />}
-                                    label="لغو تسک"
-                                    full
-                                />
+                                {!isManagementDepartment && (
+                                    <ActionBtn
+                                        rippleKey={`cancel-${task.id}`}
+                                        active={false}
+                                        onClick={() => setOpenModal("cancel")}
+                                        color="red"
+                                        icon={<XCircle size={13} />}
+                                        label="لغو تسک"
+                                        full
+                                    />
+                                )}
                             </div>
 
                             <div

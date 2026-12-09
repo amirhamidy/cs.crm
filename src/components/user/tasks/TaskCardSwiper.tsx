@@ -8,7 +8,7 @@ import type { Swiper as SwiperType } from "swiper";
 import "swiper/css";
 import "swiper/css/pagination";
 import UserTaskCard from "./UserTaskCard";
-import type { UserTask } from "./types";
+import type { UserTask, DepartmentAPIItem } from "./types";
 
 interface Props {
     tasks: UserTask[];
@@ -17,7 +17,8 @@ interface Props {
     onUpdated: (task: UserTask) => void;
     onTransferred?: (task: UserTask) => void;
     employeesMap: Record<number, string>;
-    staffId: number; 
+    staffId: number;
+    departments: DepartmentAPIItem[];
 }
 
 export default function TaskCardSwiper({
@@ -27,7 +28,8 @@ export default function TaskCardSwiper({
     onUpdated,
     onTransferred,
     employeesMap,
-    staffId, 
+    staffId,
+    departments,
 }: Props) {
     const [swiper, setSwiper] = useState<SwiperType | null>(null);
 
@@ -51,7 +53,8 @@ export default function TaskCardSwiper({
                             onUpdated={onUpdated}
                             onTransferred={onTransferred}
                             employeesMap={employeesMap}
-                            staffId={staffId} 
+                            staffId={staffId}
+                            departments={departments}
                         />
                     </SwiperSlide>
                 ))}
