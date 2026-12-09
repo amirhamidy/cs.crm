@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   CreativeCommonsIcon,
   Factory,
+  ArrowLeftRight,
 } from "lucide-react";
 import { FileSignature } from "lucide-react";
 import { LucideIcon } from "lucide-react";
@@ -43,6 +44,11 @@ export const adminMenuItems: MenuItem[] = [
     icon: ListTodo,
     label: "وظایف",
     href: "/admin/tasks",
+  },
+  {
+    icon: ArrowLeftRight,
+    label: "درخواست‌های انتقال",
+    href: "/admin/transfer-requests",
   },
   {
     icon: Archive,

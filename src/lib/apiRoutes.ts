@@ -47,6 +47,11 @@ export const apiRoutes = {
   transferTask: (id: number) => `/tasks/api/v1/tasks/${id}/transfer/`,
   taskAttachments: (id: number) => `/tasks/api/v1/tasks/${id}/attachments/`,
   taskLogs: (id: number) => `/tasks/api/v1/tasks/${id}/logs/`,
+
+  transferRequests: "/tasks/api/v1/transfer-requests/",
+  transferRequest: (id: number) => `/tasks/api/v1/transfer-requests/${id}/`,
+  approveTransferRequest: (id: number) => `/tasks/api/v1/transfer-requests/${id}/approve/`,
+  rejectTransferRequest: (id: number) => `/tasks/api/v1/transfer-requests/${id}/reject/`,
 };
 
 

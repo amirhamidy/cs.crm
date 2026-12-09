@@ -57,6 +57,9 @@ export interface OrderWorkflowListItem {
   collected_amount: string;
   remaining_amount: string;
   available_actions: WorkflowAction[];
+  mode?: "items" | "photo" | null;
+  mode_display?: string | null;
+  order_image?: string | null;
   created_at: string;
   updated_at: string;
   completed_at: string | null;
@@ -87,6 +90,9 @@ export interface OrderWorkflowDetail extends OrderWorkflowListItem {
   cancel_reason: string;
   events: OrderWorkflowEvent[];
   payments: OrderPayment[];
+  mode?: "items" | "photo" | null;
+  mode_display?: string | null;
+  order_image?: string | null;
 }
 
 export interface ApproveWorkflowPayload {

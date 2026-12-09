@@ -251,10 +251,10 @@ export default function TaskTransferModal({
                 files,
             });
 
-            toast.success("تسک با موفقیت منتقل شد", {
-                description: `تسک «${taskTitle}» به دپارتمان ${
+            toast.success("درخواست انتقال ثبت شد", {
+                description: `درخواست انتقال تسک «${taskTitle}» به دپارتمان ${
                     result.department_name ?? result.name_department ?? selected.name
-                } منتقل شد`,
+                } ثبت شد و در انتظار تأیید مدیریت است`,
             });
 
             onClose();

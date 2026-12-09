@@ -22,6 +22,7 @@ export interface TaskItem {
   order_workflow_id?: number | null;
   order_workflow_stage?: import("./orderWorkflow").WorkflowStage | null;
   order_workflow_stage_display?: string | null;
+  pending_transfer?: boolean;
   id: number;
   title: string;
   description?: string;

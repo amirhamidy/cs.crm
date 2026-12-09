@@ -257,7 +257,7 @@ export default function UserTaskCard({
 
 
     const canTransfer =
-        isActive && !task.order_workflow_id && staffId > 0 && assigneeIds.includes(Number(staffId));
+        isActive && !task.order_workflow_id && !task.pending_transfer && staffId > 0 && assigneeIds.includes(Number(staffId));
 
     const deadline = formatJalali(schedule.deadline);
     const started = formatJalali(schedule.started_at);
@@ -577,6 +577,13 @@ export default function UserTaskCard({
                                         ? "انجام شده"
                                         : "در حال انجام"}
                         </span>
+
+                        {task.pending_transfer && (
+                            <span className="flex items-center gap-1 rounded-full px-2 py-1 text-[9.5px] font-extrabold bg-purple-500/10 text-purple-500">
+                                <Clock3 size={9} />
+                                در انتظار تأیید انتقال
+                            </span>
+                        )}
                     </div>
 
                     <button
