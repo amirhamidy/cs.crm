@@ -709,7 +709,7 @@ export default function CreateTaskModal({
                                     />
                                     <span className="flex flex-col gap-0.5">
                                         <span className="text-[12px] font-bold text-gray-800 dark:text-gray-200">
-                                            سفارش فروش (ورود خودکار به فرایند سفارش)
+                                            سفارش فروش (ورود خودکار به گردش کار سفارش)
                                         </span>
                                         <span className="text-[11px] text-gray-500 dark:text-gray-400">
                                             پس از ثبت، سفارش خودکار وارد فرایند سفارش می‌شود. سپس اقلام یا عکس سفارش را در صفحهٔ فرایند ثبت کنید؛ بدون آن، مدیر بازاریابی نمی‌تواند سفارش را تأیید کند.
