@@ -11,9 +11,9 @@ import type {
   PaymentWorkflowPayload,
   RejectWorkflowPayload,
   ShipWorkflowPayload,
+  WorkflowItemInput,
   WorkflowStage,
   WorkflowStatus,
-  OrderWorkflowProduct,
 } from "@/types/orderWorkflow";
 
 const KEY = "orderWorkflow:";
@@ -30,7 +30,6 @@ const urls = {
   sync: (id: number) => `${BASE}/${id}/sync/`,
   items: (id: number) => `${BASE}/${id}/items/`,
   photo: (id: number) => `${BASE}/${id}/photo/`,
-  products: "/warehouse/api/v1/products/",
   startOrder: (orderId: number) => `${BASE}/orders/${orderId}/start/`,
   startTask: (taskId: number) => `${BASE}/tasks/${taskId}/start/`,
 };
@@ -105,25 +104,16 @@ export const orderWorkflowApi = {
     return data;
   },
 
-  searchProducts: async (query: string, signal?: AbortSignal) => {
-    const { data } = await axiosInstance.get<
-      | OrderWorkflowProduct[]
-      | { results?: OrderWorkflowProduct[] }
-    >(urls.products, {
-      params: { page: 1, page_size: 30, search: query.trim() || undefined },
-      signal,
-    });
-    return Array.isArray(data) ? data : data.results ?? [];
+  sync: async (id: number) => {
+    const { data } = await axiosInstance.post<OrderWorkflowDetail>(
+      urls.sync(id),
+    );
+    invalidate(KEY);
+    return data;
   },
 
-  saveItems: async (
-    id: number,
-    items: Array<{ product: number; quantity: number }>,
-  ) => {
-    const { data } = await axiosInstance.post<OrderWorkflowDetail>(
-      urls.items(id),
-      { items },
-    );
+  setItems: async (id: number, items: WorkflowItemInput[]) => {
+    const { data } = await axiosInstance.post<OrderWorkflowDetail>(urls.items(id), { items });
     invalidate(KEY);
     return data;
   },
@@ -131,18 +121,7 @@ export const orderWorkflowApi = {
   uploadPhoto: async (id: number, image: File) => {
     const form = new FormData();
     form.append("image", image);
-    const { data } = await axiosInstance.post<OrderWorkflowDetail>(
-      urls.photo(id),
-      form,
-    );
-    invalidate(KEY);
-    return data;
-  },
-
-  sync: async (id: number) => {
-    const { data } = await axiosInstance.post<OrderWorkflowDetail>(
-      urls.sync(id),
-    );
+    const { data } = await axiosInstance.post<OrderWorkflowDetail>(urls.photo(id), form);
     invalidate(KEY);
     return data;
   },

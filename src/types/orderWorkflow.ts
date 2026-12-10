@@ -80,18 +80,18 @@ export interface OrderWorkflowSummary {
 export type WorkflowEvent = OrderWorkflowEvent;
 export type WorkflowPayment = OrderPayment;
 
-export interface OrderWorkflowProduct {
+export type WorkflowMode = "items" | "photo";
+
+export interface WorkflowItem {
   id: number;
-  name: string;
-  sale_price: string | number;
-  unit_type?: string;
+  product: number;
+  product_name: string;
+  quantity: number | string;
 }
 
-export interface OrderWorkflowItem {
-  id: number;
-  product: number | { id: number };
-  product_name: string;
-  quantity: number;
+export interface WorkflowItemInput {
+  product: number;
+  quantity: number | string;
 }
 
 export interface OrderWorkflowDetail extends OrderWorkflowListItem {
@@ -104,15 +104,11 @@ export interface OrderWorkflowDetail extends OrderWorkflowListItem {
   cancel_reason: string;
   events: OrderWorkflowEvent[];
   payments: OrderPayment[];
-  mode?: "items" | "photo" | null;
-  mode_display?: string | null;
-  order_image?: string | null;
+  items?: WorkflowItem[];
   order_image_uploaded_by_name?: string | null;
   order_image_uploaded_at?: string | null;
-  items?: OrderWorkflowItem[];
-  can_edit_order?: boolean;
   note_required?: boolean;
-  proforma_amount?: string | number | null;
+  can_edit_order?: boolean;
 }
 
 export interface ApproveWorkflowPayload {

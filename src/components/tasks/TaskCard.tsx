@@ -19,6 +19,8 @@ import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
 import type { Employee } from "@/types/employee";
 
 import { BusyContent } from "@/components/ui/Button";
+import WorkflowLink from "@/components/order-workflow/WorkflowLink";
+import { apiMessage } from "@/lib/apiMessage";
 const AVATAR_GRADIENTS = [
     ["#6366f1", "#8b5cf6"], ["#3b82f6", "#6366f1"],
     ["#8b5cf6", "#ec4899"], ["#06b6d4", "#6366f1"],
@@ -217,8 +219,8 @@ export default function TaskCard({
         try {
             await onDelete(task.id);
             setShowConfirm(false);
-        } catch {
-            setDeleteError("خطا در حذف تسک. دوباره تلاش کن.");
+        } catch (err) {
+            setDeleteError(apiMessage(err, "خطا در حذف تسک. دوباره تلاش کن."));
         } finally {
             setDeleting(false);
         }
@@ -307,6 +309,13 @@ export default function TaskCard({
                             {statusConfig.label}
                         </span>
 
+                        {task.pending_transfer && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/10 px-2.5 py-1 text-[10px] font-bold text-purple-500">
+                                <Clock size={10} />
+                                در انتظار تأیید مدیریت
+                            </span>
+                        )}
+
                         {accent && activeUrgency && (
                             <span
                                 className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold"
@@ -342,11 +351,13 @@ export default function TaskCard({
                                 <button onClick={() => onEdit?.(toTask(task))} className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400" title="ویرایش تسک">
                                     <Pencil size={11} />
                                 </button>
-                                <button onClick={() => setShowConfirm(true)} disabled={deleting} className="relative flex h-7 w-7 items-center justify-center rounded-xl bg-red-500/10 text-red-500 disabled:opacity-40" title="حذف تسک">
-                                    <BusyContent busy={deleting}>
-                                        <Trash2 size={11} />
-                                    </BusyContent>
-                                </button>
+                                {!task.order_workflow_id && (
+                                    <button onClick={() => setShowConfirm(true)} disabled={deleting} className="relative flex h-7 w-7 items-center justify-center rounded-xl bg-red-500/10 text-red-500 disabled:opacity-40" title="حذف تسک">
+                                        <BusyContent busy={deleting}>
+                                            <Trash2 size={11} />
+                                        </BusyContent>
+                                    </button>
+                                )}
                             </>
                         )}
                     </div>
@@ -360,6 +371,11 @@ export default function TaskCard({
                         <p className="whitespace-pre-wrap break-words text-[12px] leading-6" style={{ color: isDark ? "#9ca3af" : "#6b7280" }}>
                             {task.description}
                         </p>
+                    )}
+                    {task.order_workflow_id != null && (
+                        <div className="mt-2">
+                            <WorkflowLink id={task.order_workflow_id} stage={task.order_workflow_stage_display} />
+                        </div>
                     )}
                 </div>
 

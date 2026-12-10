@@ -1,4 +1,5 @@
 "use client";
+import { notifySalesOrderCreated } from "@/components/order-workflow/salesOrderNotice";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -307,7 +308,8 @@ export default function CreateTaskModal({ isOpen, onClose, onSuccess }: Props) {
             if (selectedStep !== null) formData.append("current_step", String(selectedStep));
             selectedEmployees.forEach((id) => formData.append("assigned_employee", String(id)));
             files.forEach((f) => formData.append("files", f));
-            await axiosInstance.post("/tasks/api/v1/tasks/create/", formData);
+            const created = await axiosInstance.post("/tasks/api/v1/tasks/create/", formData);
+            if (isSalesOrder) notifySalesOrderCreated(created.data);
             onSuccess(); resetAll(); onClose();
         } catch (err) {
             const e = err as { response?: { data?: unknown } };
@@ -404,7 +406,7 @@ export default function CreateTaskModal({ isOpen, onClose, onSuccess }: Props) {
                                         سفارش فروش (ورود خودکار به گردش کار سفارش)
                                     </span>
                                     <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                                        پس از ثبت سفارش فروش، اقلام را به‌صورت تسک انبار ثبت کنید. بدون حداقل یک قلم، مدیر بازاریابی نمی‌تواند سفارش را تأیید کند.
+                                        پس از ثبت، سفارش خودکار وارد فرایند سفارش می‌شود. سپس اقلام یا عکس سفارش را در صفحهٔ فرایند ثبت کنید؛ بدون آن، مدیر بازاریابی نمی‌تواند سفارش را تأیید کند.
                                     </span>
                                 </span>
                             </label>

@@ -29,7 +29,7 @@ axiosInstance.interceptors.request.use(async (config) => {
 
   if (config.data instanceof FormData) {
     delete config.headers["Content-Type"];
-    config.timeout = 0;
+    config.timeout = 120_000;
   } else {
     config.headers["Content-Type"] = "application/json";
   }

@@ -22,6 +22,7 @@ import type { TransferRequest, TransferRequestStatus } from "@/types/transferReq
 import { formatDistanceToNow } from "date-fns";
 import { faIR } from "date-fns/locale";
 import { toast } from "@/components/notifications/toast";
+import { apiMessage } from "@/lib/apiMessage";
 import PageHeader from "@/components/ui/PageHeader";
 import { NiceSelect } from "@/components/ui/NiceSelect";
 import type { SelectOption } from "@/components/ui/NiceSelect";
@@ -114,7 +115,7 @@ export default function TransferRequestManagementPage() {
       const data = await fetchTransferRequests(params);
       setRequests(Array.isArray(data) ? data : []);
     } catch (error) {
-      toast.error("خطا در بارگذاری درخواست‌ها");
+      toast.error(apiMessage(error, "خطا در بارگذاری درخواست‌ها"));
       console.error(error);
       setRequests([]);
     } finally {
@@ -168,7 +169,7 @@ export default function TransferRequestManagementPage() {
       closeModal();
       loadRequests();
     } catch (error) {
-      toast.error(`خطا در ${modalAction === "approve" ? "تأیید" : "رد"} درخواست`);
+      toast.error(apiMessage(error, `خطا در ${modalAction === "approve" ? "تأیید" : "رد"} درخواست`));
       console.error(error);
     } finally {
       setActionLoading(null);

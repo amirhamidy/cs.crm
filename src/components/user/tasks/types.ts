@@ -24,7 +24,7 @@ export interface UserTask {
   completed_at?: string;
   updated_at?: string;
   attachments: unknown[];
-  pending_transfer?: boolean;
+  pending_transfer?: import("@/types/task").PendingTransfer | null;
 }
 
 export interface UserStage {

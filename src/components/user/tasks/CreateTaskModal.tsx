@@ -1,4 +1,5 @@
 "use client";
+import { notifySalesOrderCreated } from "@/components/order-workflow/salesOrderNotice";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { m, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -413,6 +414,7 @@ export default function CreateTaskModal({
     const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
     const [title, setTitle] = useState("");
     const [files, setFiles] = useState<File[]>([]);
+    const [isSalesOrder, setIsSalesOrder] = useState(false);
 
     const requestIdRef = useRef(0);
 
@@ -518,6 +520,7 @@ export default function CreateTaskModal({
         setSelectedEmployees([]);
         setTitle("");
         setFiles([]);
+        setIsSalesOrder(false);
         setSubmitError("");
     }
 
@@ -552,6 +555,7 @@ export default function CreateTaskModal({
             const formData = new FormData();
 
             formData.append("title", title);
+            formData.append("is_sales_order", isSalesOrder ? "true" : "false");
             formData.append("case", String(selectedCase));
             formData.append("department", String(selectedDepartment));
 
@@ -567,7 +571,8 @@ export default function CreateTaskModal({
                 formData.append("files", file);
             });
 
-            await axiosInstance.post("/tasks/api/v1/tasks/create/", formData);
+            const created = await axiosInstance.post("/tasks/api/v1/tasks/create/", formData);
+            if (isSalesOrder) notifySalesOrderCreated(created.data);
 
             onSuccess();
             resetAll();
@@ -694,6 +699,23 @@ export default function CreateTaskModal({
                                         setSubmitError("");
                                     }}
                                 />
+
+                                <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-gray-100 bg-gray-50/70 px-3.5 py-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                                    <input
+                                        type="checkbox"
+                                        checked={isSalesOrder}
+                                        onChange={(e) => setIsSalesOrder(e.target.checked)}
+                                        className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                    />
+                                    <span className="flex flex-col gap-0.5">
+                                        <span className="text-[12px] font-bold text-gray-800 dark:text-gray-200">
+                                            سفارش فروش (ورود خودکار به فرایند سفارش)
+                                        </span>
+                                        <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                                            پس از ثبت، سفارش خودکار وارد فرایند سفارش می‌شود. سپس اقلام یا عکس سفارش را در صفحهٔ فرایند ثبت کنید؛ بدون آن، مدیر بازاریابی نمی‌تواند سفارش را تأیید کند.
+                                        </span>
+                                    </span>
+                                </label>
 
                                 <NiceSelect
                                     label="دپارتمان"

@@ -4,6 +4,7 @@ import { useEffect, useState, forwardRef, InputHTMLAttributes } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, User, CheckCircle2, Search, Loader } from "lucide-react";
 import type { Department, Employee } from "./types";
+import { apiMessage } from "@/lib/apiMessage";
 
 interface Props {
     open: boolean;
@@ -56,6 +57,7 @@ export default function AddEmployeeModal({
     const [search, setSearch] = useState("");
     const [success, setSuccess] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [localError, setLocalError] = useState<string | null>(null);
 
     const busy = loading || submitting;
 
@@ -64,6 +66,7 @@ export default function AddEmployeeModal({
             setSelectedId("");
             setSearch("");
             setSuccess(false);
+            setLocalError(null);
         }
     }, [open]);
 
@@ -97,6 +100,7 @@ export default function AddEmployeeModal({
         if (!selectedId || submitting) return;
 
         setSubmitting(true);
+        setLocalError(null);
 
         try {
             await onSubmit(selectedId);
@@ -108,6 +112,8 @@ export default function AddEmployeeModal({
                 setSearch("");
                 onClose();
             }, 1400);
+        } catch (err) {
+            setLocalError(apiMessage(err, "افزودن کارمند انجام نشد"));
         } finally {
             setSubmitting(false);
         }
@@ -263,9 +269,15 @@ export default function AddEmployeeModal({
                                 )}
                             </div>
 
-                            {error && (
-                                <p className="text-center text-[11.5px] font-semibold text-red-500 dark:text-red-400">
-                                    {error}
+                            {department?.is_management && (
+                                <p className="rounded-2xl bg-amber-500/10 px-3 py-2 text-center text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                                    فقط ادمین/سوپریوزر می‌تواند عضو دپارتمان مدیریت باشد و همهٔ اعضا خودکار مدیر می‌شوند.
+                                </p>
+                            )}
+
+                            {(error || localError) && (
+                                <p role="alert" className="text-center text-[11.5px] font-semibold text-red-500 dark:text-red-400">
+                                    {error || localError}
                                 </p>
                             )}
 

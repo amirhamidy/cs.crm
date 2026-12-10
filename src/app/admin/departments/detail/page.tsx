@@ -1,4 +1,6 @@
 "use client";
+import { toast } from "@/components/notifications/toast";
+import { apiMessage } from "@/lib/apiMessage";
 
 import { Suspense, useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -90,6 +92,8 @@ function DepartmentDetailPage() {
                 const targetEmpId = deleteTarget.employee.id;
                 if (targetEmpId !== undefined && targetEmpId !== null) await removeEmployee(id, String(targetEmpId));
             }
+        } catch (err) {
+            toast.error(apiMessage(err, "حذف انجام نشد"));
         } finally {
             setDeleteLoading(false);
             setDeleteTarget(null);

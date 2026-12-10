@@ -1,4 +1,6 @@
 "use client";
+import { toast } from "@/components/notifications/toast";
+import { apiMessage } from "@/lib/apiMessage";
 
 import {
     useEffect,
@@ -227,6 +229,8 @@ export default function DepartmentsPage() {
             await deleteDepartment(deleteTarget.id);
             await fetchAll();
             await fetchTasks();
+        } catch (err) {
+            toast.error(apiMessage(err, "حذف دپارتمان انجام نشد"));
         } finally {
             setDeleteLoading(false);
             setDeleteTarget(null);
