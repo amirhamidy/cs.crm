@@ -6,12 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { panelMotion } from "@/lib/motion";
-import { X, History, AlertCircle, ClipboardList, ArrowLeftCircle, ArrowRightCircle, ArrowLeftRight, ShoppingBag, XCircle, Ban, RotateCcw, CheckCircle2, Paperclip, UserRound, MessageSquareText, RefreshCw } from "lucide-react";
+import { Archive, X, History, AlertCircle, ClipboardList, ArrowLeftCircle, ArrowRightCircle, ArrowLeftRight, ShoppingBag, XCircle, Ban, RotateCcw, CheckCircle2, Paperclip, UserRound, MessageSquareText, RefreshCw } from "lucide-react";
 import { Spinner as Loader2 } from "@/components/ui/Spinner";
 import { ListSkeleton } from "@/components/ui/skeletons";
 import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
-import { tasksApi } from "@/lib/api";
+import { internalTasksApi, tasksApi } from "@/lib/api";
+import { archiveHistory } from "@/components/user/Internaltasks/archiveHistory";
 import { historyStepLabel, loadTaskHistory } from "@/components/tasks/taskHistory";
 
 import Pagination from "@/components/ui/Pagination";
@@ -24,16 +25,15 @@ interface TaskLogAttachment {
     id: number;
     file: string;
     original_file_name: string;
-    uploaded_by: number;
-    uploaded_by_username: string;
-    created_at: string;
 }
 
 interface TaskLog {
-    id: number;
-    step: number;
-    step_name: string;
-    employee: number[];
+    id: number | string;
+    step_name?: string;
+    employee?: number[];
+    actor?: string;
+    assignees?: string;
+    deadline?: string | null;
     action: string;
     note: string;
     created_at: string;
@@ -44,6 +44,7 @@ interface Props {
     isOpen: boolean;
     onClose: () => void;
     taskId: number;
+    archiveId?: number;
     taskTitle: string;
     taskDescription?: string;
     attachments?: unknown[];
@@ -65,6 +66,10 @@ function formatJalaliDate(iso?: string | null) {
 }
 
 const ACTION_META: Record<string, { label: string; color: string; bg: string; icon: React.ElementType }> = {
+    request_created: { label: "ایجاد درخواست", color: "#8b5cf6", bg: "rgba(139,92,246,0.12)", icon: ClipboardList },
+    archive_note: { label: "یادداشت", color: "#6366f1", bg: "rgba(99,102,241,0.12)", icon: MessageSquareText },
+    archive_file: { label: "پیوست", color: "#6366f1", bg: "rgba(99,102,241,0.12)", icon: Paperclip },
+    archived: { label: "بایگانی شد", color: "#64748b", bg: "rgba(100,116,139,0.12)", icon: Archive },
     advanced: { label: "پیشروی", color: "#6366f1", bg: "rgba(99,102,241,0.12)", icon: ArrowLeftCircle },
     reverted: { label: "بازگشت", color: "#ec4899", bg: "rgba(236,72,153,0.12)", icon: ArrowRightCircle },
     transferred: { label: "انتقال به دپارتمان دیگر", color: "#0ea5e9", bg: "rgba(14,165,233,0.12)", icon: ArrowLeftRight },
@@ -150,7 +155,7 @@ function LogItem({ log, isLast, isDark }: { log: TaskLog; isLast: boolean; isDar
                     </time>
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {log.step_name && <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     <span className="text-[10.5px] font-bold" style={{ color: isDark ? "#6b7280" : "#9ca3af" }}>
                         {historyStepLabel(log.action)}
                     </span>
@@ -163,9 +168,16 @@ function LogItem({ log, isLast, isDark }: { log: TaskLog; isLast: boolean; isDar
                     >
                         {log.step_name}
                     </span>
-                </div>
+                </div>}
 
-                {log.employee?.length > 0 && (
+                {(log.actor || log.assignees || log.deadline) && (
+                    <div className="mt-2.5 space-y-1 text-[10.5px] font-bold text-gray-600 dark:text-gray-300">
+                        {log.actor && <p>توسط: {log.actor}</p>}
+                        {log.assignees && <p>ارجاع به: {log.assignees}</p>}
+                        {log.deadline && <p>مهلت: {formatJalaliDate(log.deadline)}</p>}
+                    </div>
+                )}
+                {!!log.employee?.length && (
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         <span className="text-[10.5px] font-bold" style={{ color: isDark ? "#6b7280" : "#9ca3af" }}>
                             توسط:
@@ -215,7 +227,7 @@ function LogItem({ log, isLast, isDark }: { log: TaskLog; isLast: boolean; isDar
 
 const LOGS_PAGE_SIZE = 10;
 
-export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, taskDescription, attachments }: Props) {
+export default function TaskLogsModal({ isOpen, onClose, taskId, archiveId, taskTitle, taskDescription, attachments }: Props) {
     const reduced = useReducedMotion() ?? false;
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
@@ -237,22 +249,30 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
         if (!isOpen) return;
         let active = true;
         setPage(1); setLoading(true); setError(null); setLogs([]);
-        loadTaskHistory(taskId).then(rows => { if (active) setLogs(rows); })
+        const controller = new AbortController();
+        const history = archiveId === undefined
+            ? loadTaskHistory(taskId)
+            : internalTasksApi.archiveDetail(archiveId, controller.signal).then(archiveHistory);
+        history.then(rows => { if (active) setLogs(rows); })
             .catch(() => { if (active) setError("خطا در دریافت تاریخچه"); })
             .finally(() => { if (active) setLoading(false); });
-        return () => { active = false; };
-    }, [isOpen, taskId, revision]);
+        return () => { active = false; controller.abort(); };
+    }, [isOpen, taskId, archiveId, revision]);
 
     useEffect(() => {
         if (!isOpen) return;
         setComments([]);
+        if (archiveId !== undefined) {
+            setCommentsState("ready");
+            return;
+        }
         setCommentsState("loading");
         let cancelled = false;
         tasksApi.comments(taskId)
             .then(res => { if (!cancelled) { setComments(res); setCommentsState("ready"); } })
             .catch(() => { if (!cancelled) setCommentsState("error"); });
         return () => { cancelled = true; };
-    }, [isOpen, taskId, revision]);
+    }, [isOpen, taskId, archiveId, revision]);
 
     const allItems = useMemo(() => {
         const items: Array<
@@ -289,6 +309,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                         borderColor: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
                         boxShadow: "0 24px 64px rgba(0,0,0,0.28)",
                     }}
+                    role="dialog" aria-modal="true" aria-label={`تاریخچه ${taskTitle}`}
                     dir="rtl"
                 >
                     <div
@@ -304,12 +325,12 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                             </div>
                             <div className="min-w-0">
                                 <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
-                                    تاریخچه و کامنت‌های تسک
+                                    {archiveId === undefined ? "تاریخچه و کامنت‌های تسک" : "تاریخچه درخواست داخلی"}
                                 </h3>
                                 <p className="mt-0.5 truncate text-[11px] text-gray-400 dark:text-gray-500">
                                     {taskTitle}
                                 </p>
-                                <TaskDescription taskId={taskId} text={taskDescription} />
+                                {archiveId === undefined && <TaskDescription taskId={taskId} text={taskDescription} />}
                             </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -325,6 +346,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                             </button>
                             <button
                                 type="button"
+                                aria-label="بستن تاریخچه"
                                 onClick={onClose}
                                 className="flex h-8 w-8 items-center justify-center rounded-xl text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-300"
                                 style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}

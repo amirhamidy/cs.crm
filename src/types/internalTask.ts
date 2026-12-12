@@ -58,6 +58,21 @@ export interface InternalTaskArchiveItem {
   archived_at: string;
 }
 
+export interface InternalTaskArchiveDetail extends InternalTaskArchiveItem {
+  description: string;
+  assigned_employees_snapshot: (InternalTaskEmployeeRef & { user_id: number })[];
+  deadline_snapshot: Partial<InternalTaskDeadline> | null;
+  attachments_snapshot: {
+    id: number;
+    file: string | null;
+    note: string | null;
+    created_at: string;
+    uploaded_by_id: number;
+    uploaded_by_username: string;
+    original_file_name: string;
+  }[];
+}
+
 export interface InternalTaskRoutineItem {
   id: number;
   task: number;

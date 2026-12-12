@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import TaskLogsModal from "@/components/user/tasks/TaskLogsModal";
 import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { motion } from "framer-motion";
 import {
@@ -26,6 +28,7 @@ type InternalTaskArchiveCardProps = {
     task: InternalTaskArchiveType;
     index: number;
     isRoutine: boolean;
+    showHistory?: boolean;
 };
 
 function formatJalali(value?: string | null) {
@@ -52,7 +55,9 @@ export default function InternalTaskArchiveCard({
     task,
     index = 0,
     isRoutine,
+    showHistory = false,
 }: InternalTaskArchiveCardProps) {
+    const [historyOpen, setHistoryOpen] = useState(false);
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
 
@@ -261,9 +266,22 @@ export default function InternalTaskArchiveCard({
                     </div>
 
                     <div className="mt-1.5 flex items-center gap-1.5">
-                        <span className="shrink-0 text-[10px] font-bold text-gray-400 dark:text-gray-600">
-                            #{toPersianDigits(task.task_id)}
-                        </span>
+                        {showHistory ? (
+                            <button type="button" aria-haspopup="dialog" title="تاریخچه درخواست"
+                                onClick={() => setHistoryOpen(true)}
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-500/10 px-2 py-1.5 text-[11px] font-bold text-indigo-600 hover:bg-indigo-500/20 dark:text-indigo-300">
+                                <History size={14} />
+                                تاریخچه <bdi>#{toPersianDigits(task.task_id)}</bdi>
+                            </button>
+                        ) : (
+                            <span className="shrink-0 text-[10px] font-bold text-gray-400 dark:text-gray-600">
+                                #{toPersianDigits(task.task_id)}
+                            </span>
+                        )}
+                        {historyOpen && (
+                            <TaskLogsModal isOpen onClose={() => setHistoryOpen(false)}
+                                archiveId={task.id} taskId={task.task_id} taskTitle={task.title} />
+                        )}
 
                         <span className="h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-700" />
 

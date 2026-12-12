@@ -1,6 +1,6 @@
 import axiosInstance from "@/lib/axiosInstance";
 import type { Paginated, SearchParams } from "@/types/pagination";
-import type { CreateInternalTaskPayload, CreateInternalTaskRoutinePayload, InternalEmployeeItem, InternalTaskArchiveItem, InternalTaskAttachment, InternalTaskDeadline, InternalTaskDeadlinePayload, InternalTaskItem, InternalTaskRoutineItem, InternalTaskStatus, UpdateInternalTaskRoutinePayload } from "@/types/internalTask";
+import type { CreateInternalTaskPayload, CreateInternalTaskRoutinePayload, InternalEmployeeItem, InternalTaskArchiveDetail, InternalTaskArchiveItem, InternalTaskAttachment, InternalTaskDeadline, InternalTaskDeadlinePayload, InternalTaskItem, InternalTaskRoutineItem, InternalTaskStatus, UpdateInternalTaskRoutinePayload } from "@/types/internalTask";
 import { cached, dedupe, fetchPage, invalidate, listAll } from "./_core";
 
 const KEY = "internalTasks:";
@@ -136,6 +136,11 @@ export const internalTasksApi = {
   
   archive: (params: SearchParams = {}, signal?: AbortSignal) =>
     page<InternalTaskArchiveItem>("archive", ARCHIVE, params, signal),
+
+  archiveDetail: async (archiveId: number, signal?: AbortSignal) => {
+    const { data } = await axiosInstance.get<InternalTaskArchiveDetail>(`${ARCHIVE}${archiveId}/`, { signal });
+    return data;
+  },
 
   archiveAll: () => every<InternalTaskArchiveItem>("archive", ARCHIVE),
 
