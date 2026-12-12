@@ -126,8 +126,8 @@ export default function ChangeCredentialsModal({
             return;
         }
 
-        if (trimmedPassword && trimmedPassword.length < 8) {
-            setError("رمز عبور باید حداقل ۸ کاراکتر باشد");
+        if (trimmedPassword && trimmedPassword.length < 3) {
+            setError("رمز عبور باید حداقل ۳ کاراکتر باشد");
             return;
         }
 
@@ -258,7 +258,7 @@ export default function ChangeCredentialsModal({
                             </div>
 
                             <p className="text-[11px] text-gray-500 dark:text-gray-400 -mt-3">
-                                هر دو فیلد اختیاری هستند. رمز عبور باید حداقل ۸ کاراکتر باشد.
+                                هر دو فیلد اختیاری هستند. رمز عبور باید حداقل ۳ کاراکتر باشد.
                             </p>
 
                             {error && (

@@ -8,7 +8,7 @@ import { FreeMode } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/free-mode";
 import { tasksApi, departmentsApi, accountsApi } from "@/lib/api";
-import TaskCardSwiper from "./TaskCardSwiper";
+import StageTaskList from "./StageTaskList";
 import type { UserTask, UserStage, EmployeeAPIItem, DepartmentAPIItem, DepartmentEmployeeAPIItem } from "./types";
 import { useCurrentEmployee } from "@/hooks/usecurrentemployee";
 import UserTasksKanbanSkeleton from "./UserTasksKanbanSkeleton";
@@ -367,7 +367,7 @@ function StageColumn({ stage, tasks, accent, index, isLast, onUpdated, onTransfe
             </div>
             <div className="h-px" style={{ background: `${accent}18` }} />
             {tasks.length ? (
-                <TaskCardSwiper tasks={tasks} accent={accent} isLastStage={isLast} onUpdated={onUpdated} onTransferred={onTransferred} employeesMap={employeesMap} staffId={staffId} departments={departments} />
+                <StageTaskList tasks={tasks} accent={accent} isLastStage={isLast} onUpdated={onUpdated} onTransferred={onTransferred} employeesMap={employeesMap} staffId={staffId} departments={departments} />
             ) : (
                 <div className="flex h-28 flex-col items-center justify-center gap-1.5 text-center"><Plus size={16} className="text-gray-300" /><p className="text-[11px] text-gray-400">وظیفه‌ای در این مرحله نیست</p></div>
             )}

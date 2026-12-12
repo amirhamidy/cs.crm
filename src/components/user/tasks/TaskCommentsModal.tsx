@@ -80,7 +80,7 @@ export default function TaskCommentsModal({
         setError(null);
         try {
             const created = await tasksApi.addComment(taskId, trimmed);
-            setComments((prev) => [created, ...prev]);
+            setComments((prev) => [...prev, created].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)));
             setText("");
         } catch {
             setError("خطا در ثبت یادداشت. لطفاً دوباره تلاش کنید.");

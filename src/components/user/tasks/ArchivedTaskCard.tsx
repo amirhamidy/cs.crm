@@ -18,6 +18,8 @@ interface ArchiveTask {
     id: number;
     task_id: number;
     title: string;
+    description?: string;
+    comments_count?: number;
     status: "completed" | "cancelled" | "sold";
     case_id: number | null;
     case_title: string;
@@ -279,6 +281,10 @@ export default function ArchivedTaskCard({ task, onReopened }: Props) {
                     {task.title || "تسک بدون عنوان"}
                 </h3>
 
+                {task.description?.trim() && (
+                    <p className="mt-2 whitespace-pre-wrap break-words text-[11px] leading-6 text-gray-500 dark:text-white/45">{task.description}</p>
+                )}
+
                 {task.case_title && (
                     <div className="mt-2 flex items-center gap-1.5 rounded-xl bg-violet-50 px-2.5 py-1.5 text-[10px] font-bold text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
                         <FileText size={11} />
@@ -358,6 +364,9 @@ export default function ArchivedTaskCard({ task, onReopened }: Props) {
                     >
                         <MessageSquareText size={13} />
                         یادداشت‌ها
+                        {typeof task.comments_count === "number" && task.comments_count > 0 && (
+                            <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] dark:bg-indigo-500/20">{task.comments_count}</span>
+                        )}
                     </button>
 
                     {canReopen && (
@@ -381,9 +390,9 @@ export default function ArchivedTaskCard({ task, onReopened }: Props) {
                 isOpen={notesOpen}
                 onClose={() => setNotesOpen(false)}
                 taskId={task.task_id}
+                archiveId={task.id}
                 taskTitle={task.title}
-                taskDescription={(task as any).description}
-                attachments={(task as unknown as { attachments?: unknown[] }).attachments}
+                taskDescription={task.description}
             />
 
             <AnimatePresence>

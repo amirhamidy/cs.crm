@@ -39,7 +39,8 @@ function normalizeTask(item: unknown): InternalTask | null {
         assigned_to: Array.isArray(task.assigned_to)
             ? task.assigned_to.map(user => ({
                 id: typeof user === "number" ? user : Number(user?.id) || 0,
-                full_name: typeof user === "object" && user ? String((user as any).full_name || "") : "",
+                username: typeof user?.username === "string" ? user.username.trim() : undefined,
+                full_name: typeof user?.full_name === "string" ? user.full_name.trim() : "",
             }))
             : [],
         attachments: Array.isArray(task.attachments) ? task.attachments : [],
@@ -76,7 +77,7 @@ export default function ReceivedTicketsBoard() {
         } catch {
             setTasks([]);
             setEmployees([]);
-            setError("دریافت تیکت‌ها با خطا مواجه شد.");
+            setError("دریافت درخواست‌های داخلی با خطا مواجه شد.");
         } finally {
             setLoading(false);
         }
@@ -86,34 +87,14 @@ export default function ReceivedTicketsBoard() {
         void loadTasks(page);
     }, [page]);
 
-    const employeeNames = useMemo(() => {
-        const map = new Map<string, string>();
-        employees.forEach(employee => {
-            if (employee.username) map.set(employee.username.trim(), employee.full_name || employee.username);
-        });
-        return map;
-    }, [employees]);
-
     const receivedTasks = useMemo(() => {
         if (!userId) return [];
-        return tasks
-            .filter(task =>
-                task.status === "in_progress" &&
-                task.assigned_to.some(assigned => Number(assigned.id) === Number(userId))
-            )
-            .map(task => ({
-                ...task,
-                assigned_to: task.assigned_to.map(assigned => {
-                    const employee = employees.find(item => Number(item.id) === Number(assigned.id));
-                    return {
-                        id: assigned.id,
-                        full_name: employee?.username
-                            ? employeeNames.get(employee.username.trim()) || `کاربر ${assigned.id}`
-                            : `کاربر ${assigned.id}`,
-                    };
-                }),
-            }));
-    }, [tasks, userId, employees, employeeNames]);
+        // Keep account data intact: employee profile IDs are not account IDs.
+        return tasks.filter(task =>
+            task.status === "in_progress" &&
+            task.assigned_to.some(assigned => Number(assigned.id) === Number(userId))
+        );
+    }, [tasks, userId]);
 
     const handleUpdated = (updatedTask: InternalTask) => {
         setTasks(previous => previous.map(task => task.id === updatedTask.id ? { ...task, ...updatedTask } : task));
@@ -134,8 +115,8 @@ export default function ReceivedTicketsBoard() {
                     <Inbox size={17} className="text-indigo-500" />
                 </div>
                 <div>
-                    <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">تیکت‌های دریافت شده</h3>
-                    <p className="text-[11px] text-gray-400 dark:text-gray-600">{receivedTasks.length} تیکت</p>
+                    <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">درخواست داخلی (دریافتی)</h3>
+                    <p className="text-[11px] text-gray-400 dark:text-gray-600">{receivedTasks.length} درخواست داخلی</p>
                 </div>
             </div>
 
@@ -155,7 +136,7 @@ export default function ReceivedTicketsBoard() {
             {receivedTasks.length === 0 ? (
                 <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-gray-200 dark:border-white/[0.07]">
                     <LayoutGrid size={28} className="text-gray-300 dark:text-gray-700" />
-                    <p className="text-[12px] text-gray-400">تیکتی به شما ارجاع نشده است.</p>
+                    <p className="text-[12px] text-gray-400">درخواست داخلی به شما ارجاع نشده است.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">

@@ -165,7 +165,7 @@ export default function InternalTaskArchiveCard({
                         )}
 
                         <span className="text-[10px] font-extrabold">
-                            {isRoutine ? "روتین" : "تیکت"}
+                            {isRoutine ? "روتین" : "درخواست داخلی"}
                         </span>
                     </div>
 

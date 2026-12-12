@@ -13,24 +13,9 @@ import {
     X,
 } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
-import type { ApiPurchasingStep, ApiPurchasingTask } from "@/types/purchasing";
-
-interface Product {
-    id: number;
-    name: string;
-    sale_price?: string | number;
-    category?: number;
-    category_detail?: {
-        id: number;
-        name: string;
-    };
-    unit_type?: string;
-    count_unit?: number;
-    count_unit_detail?: {
-        id: number;
-        quantity_per_unit: number;
-    };
-}
+import { listAll } from "@/lib/api/_core";
+import type { ApiPurchasingStep } from "@/types/purchasing";
+import usePurchaseProducts, { type PurchaseProduct } from "./usePurchaseProducts";
 
 interface Warehouse {
     id: number;
@@ -41,7 +26,6 @@ interface Warehouse {
 interface Props {
     open: boolean;
     steps: ApiPurchasingStep[];
-    tasks: ApiPurchasingTask[];
     onClose: () => void;
     onSaved: () => void;
 }
@@ -67,20 +51,6 @@ const gradientOf = (seed: number) =>
 const initialOf = (text: string) =>
     (text || "").trim().charAt(0) || "؟";
 
-const normalizeList = <T,>(value: unknown): T[] => {
-    if (Array.isArray(value)) return value as T[];
-
-    if (
-        value &&
-        typeof value === "object" &&
-        "results" in value &&
-        Array.isArray((value as { results?: unknown }).results)
-    ) {
-        return (value as { results: T[] }).results;
-    }
-
-    return [];
-};
 
 function errorText(error: unknown) {
     const data = (
@@ -117,21 +87,6 @@ function errorText(error: unknown) {
     return "ایجاد درخواست خرید انجام نشد.";
 }
 
-function getWarehouseId(task: ApiPurchasingTask) {
-    const value = (task as ApiPurchasingTask & {
-        warehouse?: number | null;
-    }).warehouse;
-
-    return value == null ? null : Number(value);
-}
-
-function getWarehouseName(task: ApiPurchasingTask) {
-    return (
-        (task as ApiPurchasingTask & {
-            warehouse_name?: string | null;
-        }).warehouse_name || `انبار #${getWarehouseId(task)}`
-    );
-}
 
 function FloatingInput({
     label,
@@ -176,7 +131,11 @@ function NiceSelect({
     placeholder,
     disabled,
     emptyText,
+    remote,
+    selectedOption,
 }: {
+    remote?: ReturnType<typeof usePurchaseProducts>;
+    selectedOption?: Option;
     label: string;
     options: Option[];
     value: number | null;
@@ -217,6 +176,7 @@ function NiceSelect({
     }, [disabled]);
 
     const visible = useMemo(() => {
+        if (remote) return options;
         const q = query.trim().toLowerCase();
 
         return q
@@ -224,9 +184,9 @@ function NiceSelect({
                 option.label.toLowerCase().includes(q)
             )
             : options;
-    }, [options, query]);
+    }, [options, query, remote]);
 
-    const selected = selectedOptions[0];
+    const selected = selectedOption ?? selectedOptions[0];
 
     return (
         <div ref={ref} className="relative">
@@ -316,7 +276,7 @@ function NiceSelect({
                         }}
                         className="absolute z-50 mt-2 w-full origin-top overflow-hidden rounded-[1.5rem] border border-gray-100 bg-white shadow-xl shadow-black/5 dark:border-white/[0.08] dark:bg-[#0f172a] dark:shadow-black/40"
                     >
-                        {options.length > 5 && (
+                        {(remote || options.length > 5) && (
                             <div className="border-b border-gray-100 px-3 py-2.5 dark:border-white/[0.06]">
                                 <div className="flex items-center gap-2 rounded-xl bg-gray-50 px-3 py-2 dark:bg-white/[0.04]">
                                     <Search
@@ -326,19 +286,27 @@ function NiceSelect({
 
                                     <input
                                         autoFocus
-                                        value={query}
+                                        value={remote?.query ?? query}
                                         onChange={(event) =>
-                                            setQuery(event.target.value)
+                                            (remote?.search ?? setQuery)(event.target.value)
                                         }
-                                        placeholder="جستجو..."
+                                        placeholder={remote ? "جستجوی نام محصول یا کد قفسه..." : "جستجو..."}
                                         className="w-full bg-transparent text-[12px] font-semibold text-gray-900 outline-none placeholder:text-gray-400 dark:text-white"
                                     />
                                 </div>
                             </div>
                         )}
 
-                        <div className="max-h-56 overflow-y-auto p-1.5">
-                            {visible.length === 0 ? (
+                        <div
+                            key={remote?.query}
+                            className="max-h-56 overflow-y-auto overscroll-contain p-1.5"
+                            onScroll={({ currentTarget: list }) => {
+                                if (list.scrollHeight - list.scrollTop - list.clientHeight <= 4) {
+                                    remote?.loadMore();
+                                }
+                            }}
+                        >
+                            {visible.length === 0 && !remote?.loading && !remote?.failed ? (
                                 <p className="py-6 text-center text-[12px] text-gray-400">
                                     {emptyText}
                                 </p>
@@ -360,7 +328,7 @@ function NiceSelect({
                                                 x: 0,
                                             }}
                                             transition={{
-                                                delay: index * 0.02,
+                                                delay: remote ? 0 : index * 0.02,
                                             }}
                                             onClick={() => {
                                                 onChange(option.id);
@@ -411,6 +379,12 @@ function NiceSelect({
                                     );
                                 })
                             )}
+                            {remote?.loading && <Loader size={16} className="mx-auto my-3 animate-spin text-blue-500" />}
+                            {remote?.failed && (
+                                <button type="button" onClick={remote.retry} className="w-full py-3 text-xs text-rose-500">
+                                    دریافت محصولات ناموفق بود؛ تلاش مجدد
+                                </button>
+                            )}
                         </div>
                     </motion.div>
                 )}
@@ -422,14 +396,14 @@ function NiceSelect({
 export default function PurchasingCreateTaskModal({
     open,
     steps,
-    tasks,
     onClose,
     onSaved,
 }: Props) {
-    const [products, setProducts] = useState<Product[]>([]);
+    const productList = usePurchaseProducts(open);
+    const [selectedProduct, setSelectedProduct] = useState<PurchaseProduct>();
     const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
 
-    const [productId, setProductId] = useState("");
+    const productId = selectedProduct?.id;
     const [warehouseId, setWarehouseId] = useState("");
     const [stepId, setStepId] = useState("");
     const [quantity, setQuantity] = useState("");
@@ -441,7 +415,7 @@ export default function PurchasingCreateTaskModal({
     useEffect(() => {
         if (!open) return;
 
-        setProductId("");
+        setSelectedProduct(undefined);
         setWarehouseId("");
         setStepId(
             steps.length > 0
@@ -454,64 +428,15 @@ export default function PurchasingCreateTaskModal({
         );
         setQuantity("");
         setError("");
-        setProducts([]);
         setWarehouses([]);
         setLoading(true);
 
         let cancelled = false;
 
-        Promise.all([
-            axiosInstance.get("/warehouse/api/v1/products/"),
-            axiosInstance.get("/warehouse/api/v1/process/stock/"),
-        ])
-            .then(([productsResponse, stockResponse]) => {
+        listAll<Warehouse>("/warehouse/api/v1/warehouse/")
+            .then((warehouseList) => {
                 if (cancelled) return;
-
-                const productList = normalizeList<Product>(
-                    productsResponse.data
-                );
-
-                setProducts(productList);
-
-                const stockList = normalizeList<{
-                    warehouse?: number;
-                    warehouse_name?: string;
-                    warehouse_code?: string;
-                }>(stockResponse.data);
-
-                const map = new Map<number, Warehouse>();
-
-                stockList.forEach((item) => {
-                    if (item.warehouse == null) return;
-
-                    map.set(Number(item.warehouse), {
-                        id: Number(item.warehouse),
-                        name:
-                            item.warehouse_name ||
-                            `انبار #${item.warehouse}`,
-                        code: item.warehouse_code,
-                    });
-                });
-
-                if (map.size > 0) {
-                    setWarehouses([...map.values()]);
-                } else {
-                    const taskWarehouses =
-                        new Map<number, Warehouse>();
-
-                    tasks.forEach((task) => {
-                        const id = getWarehouseId(task);
-
-                        if (id == null) return;
-
-                        taskWarehouses.set(id, {
-                            id,
-                            name: getWarehouseName(task),
-                        });
-                    });
-
-                    setWarehouses([...taskWarehouses.values()]);
-                }
+                setWarehouses(warehouseList);
             })
             .catch((err) => {
                 if (!cancelled) {
@@ -527,19 +452,11 @@ export default function PurchasingCreateTaskModal({
         return () => {
             cancelled = true;
         };
-    }, [open, steps, tasks]);
+    }, [open, steps]);
 
     const orderedSteps = useMemo(
         () => [...steps].sort((a, b) => a.order - b.order),
         [steps]
-    );
-
-    const selectedProduct = useMemo(
-        () =>
-            products.find(
-                (item) => item.id === Number(productId)
-            ),
-        [products, productId]
     );
 
     const selectedStep = useMemo(
@@ -751,13 +668,15 @@ export default function PurchasingCreateTaskModal({
 
                                         <NiceSelect
                                             label="محصول"
-                                            placeholder={
-                                                products.length
-                                                    ? "انتخاب محصول"
-                                                    : "محصولی وجود ندارد"
-                                            }
+                                            placeholder="انتخاب محصول"
+                                            remote={productList}
+                                            selectedOption={selectedProduct && {
+                                                id: selectedProduct.id,
+                                                label: selectedProduct.name,
+                                                sub: selectedProduct.unit_type,
+                                            }}
                                             emptyText="محصولی برای انتخاب پیدا نشد"
-                                            options={products.map(
+                                            options={productList.products.map(
                                                 (product) => ({
                                                     id: product.id,
                                                     label: product.name,
@@ -766,18 +685,9 @@ export default function PurchasingCreateTaskModal({
                                                         undefined,
                                                 })
                                             )}
-                                            value={
-                                                productId
-                                                    ? Number(productId)
-                                                    : null
-                                            }
-                                            disabled={
-                                                products.length === 0
-                                            }
+                                            value={productId ?? null}
                                             onChange={(id) => {
-                                                setProductId(
-                                                    String(id)
-                                                );
+                                                setSelectedProduct(productList.products.find((item) => item.id === id));
                                                 setError("");
                                             }}
                                         />

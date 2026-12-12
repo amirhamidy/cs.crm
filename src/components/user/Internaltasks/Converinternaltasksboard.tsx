@@ -18,7 +18,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof MessageSquareText }[] = 
     },
     {
         id: "mine",
-        label: "تیکت‌های من",
+        label: "درخواست‌های داخلی من",
         icon: Ticket,
     },
 ];

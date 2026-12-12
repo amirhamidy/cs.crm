@@ -24,7 +24,8 @@ export interface UserTask {
   completed_at?: string;
   updated_at?: string;
   attachments: unknown[];
-  pending_transfer?: import("@/types/task").PendingTransfer | null;
+  comments?: import("@/types/task").TaskComment[];
+  comments_count?: number;
 }
 
 export interface UserStage {

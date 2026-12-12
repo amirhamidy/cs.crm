@@ -309,13 +309,6 @@ export default function TaskCard({
                             {statusConfig.label}
                         </span>
 
-                        {task.pending_transfer && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/10 px-2.5 py-1 text-[10px] font-bold text-purple-500">
-                                <Clock size={10} />
-                                در انتظار تأیید مدیریت
-                            </span>
-                        )}
-
                         {accent && activeUrgency && (
                             <span
                                 className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold"
@@ -335,6 +328,9 @@ export default function TaskCard({
                         <TaskHistoryButton taskId={task.id} taskTitle={task.title} />
                         <button onClick={() => setNotesModalOpen(true)} className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400" title="یادداشت‌ها">
                             <MessageSquareText size={14} />
+                            {typeof task.comments_count === "number" && task.comments_count > 0 && (
+                                <span className="text-[9px] font-bold">{task.comments_count}</span>
+                            )}
                         </button>
 
                         {!readOnly && (

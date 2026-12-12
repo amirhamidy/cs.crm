@@ -3,7 +3,7 @@
 import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
 import { memo, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CalendarClock, History, MessageSquareText, UserRound } from "lucide-react";
+import { CalendarClock, History, MessageSquareText } from "lucide-react";
 import { JALALI_MONTHS, pad2, toJalali, toPersianDigits } from "@/lib/jalali";
 import type { EmployeeListItem, InternalTask } from "./types";
 import dynamic from "next/dynamic";
@@ -39,7 +39,7 @@ function getDeadlineState(deadline?: string | null) {
     return { label: "در زمانبندی", color: "text-emerald-600 dark:text-emerald-400", background: "bg-emerald-50 dark:bg-emerald-500/10" };
 }
 
-function ReceivedTaskCard({ task, employees, isRoutine = false, onUpdated }: ReceivedTaskCardProps) {
+function ReceivedTaskCard({ task, isRoutine = false, onUpdated }: ReceivedTaskCardProps) {
     const [currentTask, setCurrentTask] = useState(task);
     const [chatOpen, setChatOpen] = useState(false);
     const [deadlineModalOpen, setDeadlineModalOpen] = useState(false);
@@ -50,8 +50,6 @@ function ReceivedTaskCard({ task, employees, isRoutine = false, onUpdated }: Rec
         setDeadlineData({ started_at: task.started_at ?? null, deadline: task.deadline ?? null });
     }, [task]);
 
-    const creator = employees.find(employee => employee.username.trim().toLowerCase() === currentTask.created_by.trim().toLowerCase());
-    const creatorName = creator?.full_name || currentTask.created_by || "نامشخص";
     const isCompleted = currentTask.status === "completed";
     const isCancelled = currentTask.status === "cancelled";
     const deadlineState = getDeadlineState(deadlineData.deadline);
@@ -112,11 +110,6 @@ function ReceivedTaskCard({ task, employees, isRoutine = false, onUpdated }: Rec
                 )}
 
                 <div className="flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-gray-600">
-                    <UserRound size={12} />
-                    <span>ارسال کننده: {creatorName}</span>
-                </div>
-
-                <div className="flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-gray-600">
                     <History size={12} />
                     <span>ایجاد: {createdDate}</span>
                 </div>
@@ -157,6 +150,5 @@ function ReceivedTaskCard({ task, employees, isRoutine = false, onUpdated }: Rec
 
 export default memo(ReceivedTaskCard, (prev, next) =>
     prev.task === next.task &&
-    prev.employees === next.employees &&
     prev.isRoutine === next.isRoutine
 );

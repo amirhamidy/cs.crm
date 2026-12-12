@@ -143,6 +143,10 @@ const page = (params: TaskListParams = {}, signal?: AbortSignal) =>
 export const tasksApi = {
   page,
   archivePage,
+  archiveDetail: async <T = unknown>(id: number | string) => {
+    const { data } = await axiosInstance.get<T>(`${ARCHIVE_URL}${id}/`);
+    return data;
+  },
   list,
   listAll,
   archiveAll,

@@ -132,7 +132,7 @@ export default function AttachmentUploadModal({
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                                 rows={4}
-                                placeholder="توضیحی درباره انجام این تیکت بنویس..."
+                                placeholder="توضیحی درباره انجام این درخواست داخلی بنویس..."
                                 className="w-full resize-none rounded-2xl border bg-white px-4 py-3 text-sm text-black outline-none transition-all duration-200 focus:border-indigo-500 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-white dark:focus:border-violet-500"
                             />
                         </div>

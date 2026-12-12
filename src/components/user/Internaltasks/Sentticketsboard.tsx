@@ -79,7 +79,7 @@ export default function SentTicketsBoard() {
             setCount(response.count);
         } catch {
             setTasks([]);
-            setError("دریافت تیکت‌ها با خطا مواجه شد.");
+            setError("دریافت درخواست‌های داخلی با خطا مواجه شد.");
         } finally {
             setLoading(false);
         }
@@ -127,7 +127,7 @@ export default function SentTicketsBoard() {
             await deleteInternalTask(id);
             setTasks(previous => previous.filter(task => task.id !== id));
         } catch {
-            setError("حذف تیکت با خطا مواجه شد.");
+            setError("حذف درخواست داخلی با خطا مواجه شد.");
         } finally {
             setDeleteLoadingId(null);
         }
@@ -143,12 +143,12 @@ export default function SentTicketsBoard() {
                 <div className="flex items-center gap-2.5">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10"><Ticket size={17} className="text-indigo-500" /></div>
                     <div>
-                        <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">تیکت‌های ارسال شده</h3>
-                        <p className="text-[11px] text-gray-400 dark:text-gray-600">{sentTasks.length} تیکت</p>
+                        <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">درخواست داخلی (ارسالی)</h3>
+                        <p className="text-[11px] text-gray-400 dark:text-gray-600">{sentTasks.length} درخواست داخلی</p>
                     </div>
                 </div>
                 <button type="button" onClick={() => setCreateOpen(true)} className="flex shrink-0 items-center gap-1.5 rounded-2xl bg-indigo-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-indigo-500">
-                    <Plus size={13} />تیکت جدید
+                    <Plus size={13} />درخواست داخلی جدید
                 </button>
             </div>
 
@@ -162,7 +162,7 @@ export default function SentTicketsBoard() {
             {sentTasks.length === 0 ? (
                 <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-gray-200 dark:border-white/[0.07]">
                     <LayoutGrid size={28} className="text-gray-300 dark:text-gray-700" />
-                    <p className="text-[12px] text-gray-400">هنوز تیکتی ارسال نکرده‌اید.</p>
+                    <p className="text-[12px] text-gray-400">هنوز درخواست داخلی ارسال نکرده‌اید.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">

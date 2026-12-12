@@ -29,8 +29,7 @@ import {
     Send,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import axiosInstance from "@/lib/axiosInstance";
-import { apiRoutes } from "@/lib/apiRoutes";
+import { historyStepLabel, loadTaskHistory } from "@/components/tasks/taskHistory";
 import {
     toJalali,
     toPersianDigits,
@@ -91,6 +90,12 @@ const ACTION_META: Record<
         color: "#ec4899",
         bg: "rgba(236,72,153,0.14)",
         icon: ArrowRightCircle,
+    },
+    transferred: {
+        label: "انتقال به دپارتمان دیگر",
+        color: "#0ea5e9",
+        bg: "rgba(14,165,233,0.12)",
+        icon: Send,
     },
     sold: {
         label: "فروش ثبت شد",
@@ -239,20 +244,8 @@ export default function AdminTaskNotesModal({
         setLoading(true);
         setError(null);
 
-        axiosInstance
-            .get<TaskLog[]>(`/tasks/api/v1/tasks/${taskId}/logs/`)
-            .then((res) => {
-                // Ensure we always set an array
-                const data = res.data;
-                if (Array.isArray(data)) {
-                    setLogs(data);
-                } else if (data && typeof data === 'object' && 'results' in data) {
-                    // Handle paginated response
-                    setLogs(Array.isArray((data as any).results) ? (data as any).results : []);
-                } else {
-                    setLogs([]);
-                }
-            })
+        loadTaskHistory(taskId)
+            .then(setLogs)
             .catch(() => setError("خطا در دریافت یادداشت‌ها"))
             .finally(() => setLoading(false));
     }, [taskId]);
@@ -507,7 +500,7 @@ export default function AdminTaskNotesModal({
                                                                         size={10}
                                                                     />
                                                                     <span>
-                                                                        مرحله:
+                                                                        {historyStepLabel(log.action)}
                                                                     </span>
                                                                     <span className="text-black dark:text-white">
                                                                         {
@@ -522,10 +515,7 @@ export default function AdminTaskNotesModal({
                                                                     size={10}
                                                                 />
                                                                 <span>
-                                                                    رویداد{" "}
-                                                                    {toPersianDigits(
-                                                                        log.id
-                                                                    )}
+                                                                    {log.id ? `رویداد ${toPersianDigits(log.id)}` : "وضعیت وظیفه"}
                                                                 </span>
                                                             </div>
                                                         </div>

@@ -106,12 +106,6 @@ function resolveAssignedTo(rawAssignedTo: unknown, employees: AdminEmployee[]): 
     }).filter((item): item is EmployeeRef => item !== null);
 }
 
-function resolveCreatorName(createdBy: string, employees: AdminEmployee[]) {
-    const username = String(createdBy ?? "").trim();
-    if (!username) return "کاربر";
-    const employee = employees.find(item => item.username?.trim().toLowerCase() === username.toLowerCase());
-    return employee ? getEmployeeName(employee) : username;
-}
 
 function isTaskAssignedToUser(task: InternalTask, username: string, employees: AdminEmployee[]) {
     const currentUsername = username.trim().toLowerCase();
@@ -160,14 +154,10 @@ const AdminInternalTaskCard = memo(function AdminInternalTaskCard({
     const statusConfig = getStatusConfig(task.status);
     const isCompleted = task.status === "completed";
     const isCancelled = task.status === "cancelled";
-    const isCreator = currentUsername.trim().toLowerCase() === String(task.created_by ?? "").trim().toLowerCase();
+    const isCreator = !!currentUsername.trim() && currentUsername.trim() === String(task.created_by ?? "").trim();
     const isAssigned = isTaskAssignedToUser(task, currentUsername, employees);
     const isReceived = !isCreator && isAssigned;
     const isSent = isCreator;
-    const currentUserId = useAuthStore(state => state.userId);
-
-    const latestAttachmentForAction = [...(task.attachments ?? [])].sort((a, b) => Number(b.id) - Number(a.id))[0];
-    const hasResponse = isSent && latestAttachmentForAction != null && currentUserId != null && Number(latestAttachmentForAction.uploaded_by) !== Number(currentUserId);
     const canAct = isSent;
 
     async function handleTimeSubmit(startedAt: string, deadline: string) {
@@ -196,7 +186,7 @@ const AdminInternalTaskCard = memo(function AdminInternalTaskCard({
             const { data } = await reopenInternalTask(task.id);
             onStatusChange({ ...task, ...(data ?? {}), status: "in_progress" });
         } catch {
-            setStatusError("بازگشایی تیکت با خطا مواجه شد.");
+            setStatusError("بازگشایی درخواست داخلی با خطا مواجه شد.");
         } finally {
             setReopening(false);
         }
@@ -209,7 +199,6 @@ const AdminInternalTaskCard = memo(function AdminInternalTaskCard({
 
     const assignedEmployees = resolveAssignedTo(task.assigned_to, employees);
     const latestAttachment = [...(task.attachments ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
-    const creatorName = resolveCreatorName(String(task.created_by ?? ""), employees);
 
     return (
         <div onClick={() => onOpen(task)} className="group relative flex min-h-[220px] cursor-pointer flex-col gap-3 overflow-hidden rounded-[2rem] p-4 transition-colors hover:border-indigo-500/40" style={{ border: isDark ? "1px solid rgba(255,255,255,.06)" : "1px solid rgba(0,0,0,.06)", background: isDark ? "rgba(255,255,255,.02)" : "#fafafa" }}>
@@ -217,15 +206,15 @@ const AdminInternalTaskCard = memo(function AdminInternalTaskCard({
             <div className="relative z-10 flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
                     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[10.5px] font-bold ${statusConfig.className}`}><span className={`h-1.5 w-1.5 rounded-full bg-current ${task.status === "in_progress" ? "animate-pulse" : ""}`} />{statusConfig.label}</span>
-                    {isSent && <span className="rounded-full border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-1 text-[10px] font-bold text-indigo-500">ارسالی</span>}
-                    {isReceived && <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-500">دریافتی</span>}
+                    {isSent && <span className="rounded-full border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-1 text-[10px] font-bold text-indigo-500">درخواست داخلی (ارسالی)</span>}
+                    {isReceived && <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-500">درخواست داخلی (دریافتی)</span>}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
                     <button type="button" onClick={event => { event.stopPropagation(); onOpen(task); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/[0.08] text-indigo-500 transition-all hover:bg-indigo-500/[0.14] hover:text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/15" title="مشاهده گفتگو"><MessageSquareText size={13} /></button>
                     <button type="button" onClick={event => { event.stopPropagation(); setDeadlineModalOpen(true); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/[0.08] text-indigo-500 transition-all hover:bg-indigo-500/[0.14] hover:text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300" title="مشاهده ددلاین"><CalendarClock size={13} /></button>
                     {isSent && <button type="button" onClick={event => { event.stopPropagation(); setTimeError(null); setTimeModalOpen(true); }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/[0.08] text-indigo-500 transition-all hover:bg-indigo-500/[0.14] hover:text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300" title="تعیین بازه زمانی"><Clock3 size={13} /></button>}
-                    {onDelete && <button type="button" onClick={event => { event.stopPropagation(); setDeleteError(null); setShowConfirm(true); }} disabled={isDeleting} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-500/[0.08] text-red-500 transition-all hover:bg-red-500/[0.14] hover:text-red-600 disabled:opacity-40 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/15" title="حذف تیکت">{isDeleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}</button>}
+                    {onDelete && <button type="button" onClick={event => { event.stopPropagation(); setDeleteError(null); setShowConfirm(true); }} disabled={isDeleting} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-500/[0.08] text-red-500 transition-all hover:bg-red-500/[0.14] hover:text-red-600 disabled:opacity-40 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/15" title="حذف درخواست داخلی">{isDeleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}</button>}
                 </div>
             </div>
 
@@ -249,7 +238,6 @@ const AdminInternalTaskCard = memo(function AdminInternalTaskCard({
                 </div>
 
                 <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-1.5"><span className="text-[9px] text-black/30 dark:text-white/25">ایجادکننده:</span><span className="truncate text-[10px] font-bold text-black/55 dark:text-white/50">{creatorName}</span></div>
                     <div className="flex shrink-0 items-center gap-1.5"><Inbox size={11} className="text-indigo-400" /><span className="text-[9px] font-bold text-black/35 dark:text-white/30">{task.attachments?.length ?? 0} پیام</span></div>
                 </div>
             </div>
@@ -264,11 +252,11 @@ const AdminInternalTaskCard = memo(function AdminInternalTaskCard({
             {statusError && <p onClick={event => event.stopPropagation()} className="relative z-10 rounded-xl bg-red-500/10 px-3 py-2 text-center text-[10px] font-bold text-red-500">{statusError}</p>}
 
             {canAct && <div className="relative z-10 flex items-center gap-2" onClick={event => event.stopPropagation()}>
-                {!isCompleted && !isCancelled && hasResponse && <>
+                {!isCompleted && !isCancelled && <>
                     <button type="button" onClick={event => { event.stopPropagation(); setStatusError(null); setActionModal("complete"); }} className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 text-[10px] font-extrabold text-white transition-opacity hover:opacity-90"><CheckCircle2 size={12} />انجام شد</button>
-                    <button type="button" onClick={event => { event.stopPropagation(); setStatusError(null); setActionModal("cancel"); }} className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-500 text-[10px] font-extrabold text-white transition-opacity hover:opacity-90"><Ban size={12} />لغو تیکت</button>
+                    <button type="button" onClick={event => { event.stopPropagation(); setStatusError(null); setActionModal("cancel"); }} className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-500 text-[10px] font-extrabold text-white transition-opacity hover:opacity-90"><Ban size={12} />لغو درخواست داخلی</button>
                 </>}
-                {(isCompleted || isCancelled) && <button type="button" onClick={handleReopen} disabled={reopening} className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 text-[10px] font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50">{reopening ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}بازگشایی تیکت</button>}
+                {(isCompleted || isCancelled) && <button type="button" onClick={handleReopen} disabled={reopening} className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 text-[10px] font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50">{reopening ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}بازگشایی درخواست داخلی</button>}
             </div>}
 
             <div onClick={event => event.stopPropagation()}>
@@ -283,19 +271,19 @@ const AdminInternalTaskCard = memo(function AdminInternalTaskCard({
 
             {timeModalOpen && isSent && <div onClick={event => event.stopPropagation()}><InternalTimeRangeModal open={timeModalOpen} initialStartedAt={schedule.started_at} initialDeadline={schedule.deadline} onClose={() => { if (!savingTime) setTimeModalOpen(false); }} onSubmit={handleTimeSubmit} /></div>}
 
-            {actionModal && canAct && hasResponse && <div onClick={event => event.stopPropagation()}><InternalTaskActionModal isOpen={true} action={actionModal} task={task} onClose={() => setActionModal(null)} onDone={handleActionDone} /></div>}
+            {actionModal && canAct && !isCompleted && !isCancelled && <div onClick={event => event.stopPropagation()}><InternalTaskActionModal isOpen={true} action={actionModal} task={task} onClose={() => setActionModal(null)} onDone={handleActionDone} /></div>}
 
             <AnimatePresence>
                 {showConfirm && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "rgba(0,0,0,.45)", backdropFilter: "blur(3px)" }} onClick={event => { event.stopPropagation(); if (isDeleting) return; setShowConfirm(false); setDeleteError(null); }}>
                     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: .35, ease: "easeOut" }} onClick={event => event.stopPropagation()} dir="rtl" className="flex w-full max-w-md flex-col overflow-hidden rounded-[2rem] border border-gray-100 bg-white shadow-sm dark:border-white/[0.06] dark:bg-[#0f172a]">
                         <div className="flex shrink-0 items-center justify-between px-8 pb-6 pt-8">
-                            <div className="flex items-center gap-2.5"><div className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 dark:bg-red-500/10"><Trash2 size={15} className="text-red-500" /></div><div><h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">حذف تیکت</h3><p className="mt-0.5 text-[11px] text-gray-400">این عملیات قابل بازگشت نیست</p></div></div>
+                            <div className="flex items-center gap-2.5"><div className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 dark:bg-red-500/10"><Trash2 size={15} className="text-red-500" /></div><div><h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">حذف درخواست داخلی</h3><p className="mt-0.5 text-[11px] text-gray-400">این عملیات قابل بازگشت نیست</p></div></div>
                             <button type="button" onClick={() => { if (isDeleting) return; setShowConfirm(false); setDeleteError(null); }} disabled={isDeleting} className="flex h-8 w-8 items-center justify-center rounded-xl bg-gray-100 text-gray-400 transition-colors hover:text-gray-600 disabled:opacity-40 dark:bg-white/[0.05] dark:hover:text-gray-300"><X size={15} /></button>
                         </div>
-                        <div className="flex-1 px-8 pb-2"><p className="text-[12.5px] font-semibold leading-6 text-gray-500 dark:text-gray-400">تیکت <span className="font-extrabold text-gray-900 dark:text-white">{task.title || "بدون عنوان"}</span> برای همیشه حذف خواهد شد.</p>{deleteError && <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-red-50 px-3.5 py-3 dark:bg-red-500/10"><ClipboardX size={14} className="mt-0.5 shrink-0 text-red-500" /><p className="flex-1 text-[11.5px] font-semibold leading-5 text-red-500 dark:text-red-400">{deleteError}</p></div>}</div>
+                        <div className="flex-1 px-8 pb-2"><p className="text-[12.5px] font-semibold leading-6 text-gray-500 dark:text-gray-400">درخواست داخلی <span className="font-extrabold text-gray-900 dark:text-white">{task.title || "بدون عنوان"}</span> برای همیشه حذف خواهد شد.</p>{deleteError && <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-red-50 px-3.5 py-3 dark:bg-red-500/10"><ClipboardX size={14} className="mt-0.5 shrink-0 text-red-500" /><p className="flex-1 text-[11.5px] font-semibold leading-5 text-red-500 dark:text-red-400">{deleteError}</p></div>}</div>
                         <div className="flex shrink-0 items-center gap-2 px-8 pb-8 pt-5">
                             <button type="button" onClick={() => { if (isDeleting) return; setShowConfirm(false); setDeleteError(null); }} disabled={isDeleting} className="flex h-11 flex-1 items-center justify-center rounded-full bg-gray-100 text-[13px] font-bold text-gray-600 transition-colors hover:bg-gray-200 disabled:opacity-40 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]">انصراف</button>
-                            <button type="button" onClick={async () => { if (!onDelete) return; setDeleteError(null); try { await onDelete(task.id); setShowConfirm(false); } catch { setDeleteError("حذف تیکت با خطا مواجه شد."); } }} disabled={isDeleting} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-red-600 text-[13px] font-bold text-white transition-colors hover:bg-red-500 disabled:opacity-40">{isDeleting ? <Loader size={14} className="animate-spin" /> : <><Trash2 size={13} strokeWidth={2.5} />حذف کن</>}</button>
+                            <button type="button" onClick={async () => { if (!onDelete) return; setDeleteError(null); try { await onDelete(task.id); setShowConfirm(false); } catch { setDeleteError("حذف درخواست داخلی با خطا مواجه شد."); } }} disabled={isDeleting} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-red-600 text-[13px] font-bold text-white transition-colors hover:bg-red-500 disabled:opacity-40">{isDeleting ? <Loader size={14} className="animate-spin" /> : <><Trash2 size={13} strokeWidth={2.5} />حذف کن</>}</button>
                         </div>
                     </motion.div>
                 </motion.div>}
@@ -374,7 +362,7 @@ export default function AdminInternalTasksBoard(): JSX.Element {
             <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2.5"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10"><Ticket size={17} className="text-indigo-500" /></div><div><h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">گفتگوهای کارکنان</h3><p className="text-[11px] text-gray-400 dark:text-gray-600">مشاهده گفتگوهای داخلی و فایل‌های رد و بدل شده</p></div></div>
                 <div className="flex shrink-0 items-center gap-2">
-                    <button type="button" onClick={() => setCreateOpen(true)} className="flex items-center gap-1.5 rounded-2xl bg-indigo-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-indigo-500"><Plus size={13} />تیکت جدید</button>
+                    <button type="button" onClick={() => setCreateOpen(true)} className="flex items-center gap-1.5 rounded-2xl bg-indigo-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-indigo-500"><Plus size={13} />درخواست داخلی جدید</button>
                     <button type="button" onClick={() => void loadData()} disabled={refreshing} className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 transition-colors hover:bg-gray-200 disabled:opacity-40 dark:bg-white/[0.05] dark:text-gray-400 dark:hover:bg-white/[0.08]" title="به‌روزرسانی"><RefreshCw size={14} className={refreshing ? "animate-spin" : ""} /></button>
                 </div>
             </div>

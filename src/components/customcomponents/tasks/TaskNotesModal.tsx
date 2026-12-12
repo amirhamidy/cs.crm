@@ -28,7 +28,7 @@ import {
     Hash,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import axiosInstance from "@/lib/axiosInstance";
+import { historyStepLabel, loadTaskHistory } from "@/components/tasks/taskHistory";
 import { toJalali, toPersianDigits, JALALI_MONTHS, pad2 } from "@/lib/jalali";
 import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
 import { resolveMediaUrl } from "@/lib/media";
@@ -84,6 +84,12 @@ const ACTION_META: Record<
         color: "#ec4899",
         bg: "rgba(236,72,153,0.14)",
         icon: ArrowRightCircle,
+    },
+    transferred: {
+        label: "انتقال به دپارتمان دیگر",
+        color: "#0ea5e9",
+        bg: "rgba(14,165,233,0.12)",
+        icon: Layers3,
     },
     sold: {
         label: "فروش ثبت شد",
@@ -203,9 +209,8 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, tas
         setLoading(true);
         setError(null);
 
-        axiosInstance
-            .get<TaskLog[]>(`/tasks/api/v1/tasks/${taskId}/logs/`)
-            .then((res) => setLogs(res.data ?? []))
+        loadTaskHistory(taskId)
+            .then(setLogs)
             .catch(() => setError("خطا در دریافت یادداشت‌ها"))
             .finally(() => setLoading(false));
     }, [taskId]);
@@ -382,14 +387,14 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, tas
                                                         {log.step_name && (
                                                             <div className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10px] font-bold bg-white/[0.04] text-gray-500 dark:text-gray-400">
                                                                 <Layers3 size={10} />
-                                                                <span>مرحله:</span>
+                                                                <span>{historyStepLabel(log.action)}</span>
                                                                 <span className="text-gray-200 dark:text-white">{log.step_name}</span>
                                                             </div>
                                                         )}
 
                                                         <div className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10px] font-bold bg-white/[0.04] text-gray-500 dark:text-gray-400">
                                                             <Hash size={10} />
-                                                            <span>رویداد {toPersianDigits(log.id)}</span>
+                                                            <span>{log.id ? `رویداد ${toPersianDigits(log.id)}` : "وضعیت وظیفه"}</span>
                                                         </div>
                                                     </div>
                                                 </div>

@@ -1,5 +1,6 @@
 import axios from "axios";
 import axiosInstance from "@/lib/axiosInstance";
+import { getApiUrl } from "@/lib/config";
 import type {
   MeetingCreatePayload,
   MeetingDetail,
@@ -14,14 +15,15 @@ import type {
 
 const BASE = "/minutes/api/v1";
 
-/**
- * کلاینت عمومی برای لینک امضای شخص بیرونی.
- * عمداً از axiosInstance اصلی استفاده نمی‌کنیم تا توکن/کوکی احراز هویت
- * و interceptorهای ریدایرکت به صفحه‌ی ورود روی این مسیرها اعمال نشوند.
- */
+
 const publicClient = axios.create({
-  baseURL: axiosInstance.defaults.baseURL,
+  timeout: 15_000,
   headers: { "Content-Type": "application/json" },
+});
+
+publicClient.interceptors.request.use((config) => {
+  config.baseURL = getApiUrl();
+  return config;
 });
 
 const unwrap = <T,>(data: T[] | { results?: T[] } | null | undefined): T[] =>

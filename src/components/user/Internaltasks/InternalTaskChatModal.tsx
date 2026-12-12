@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/axiosInstance";
 import { useAuthStore } from "@/store/authStore";
+import { useCurrentEmployee } from "@/hooks/usecurrentemployee";
 import type {
     EmployeeListItem,
     InternalTask,
@@ -37,10 +38,7 @@ interface InternalTaskChatModalProps {
     onUpdated: (task: InternalTask) => void;
 }
 
-type EmployeeRecord = EmployeeListItem & {
-    username?: string;
-    full_name?: string;
-};
+import { useTicketNames } from "./useTicketNames";
 
 interface GroupedAttachment {
     date: string;
@@ -49,9 +47,6 @@ interface GroupedAttachment {
 
 let employeesCache: EmployeeListItem[] | null = null;
 
-function normalizeUsername(value: unknown): string {
-    return typeof value === "string" ? value.trim().toLowerCase() : "";
-}
 
 function parseEmployees(data: unknown): EmployeeListItem[] {
     if (!data || typeof data !== "object") return [];
@@ -123,43 +118,6 @@ function getAttachmentUrl(file: string): string {
     return file;
 }
 
-function getEmployeeName(
-    employeeId: number,
-    employees: EmployeeListItem[]
-): string {
-    const employee = employees.find(
-        (item) =>
-            Number((item as EmployeeRecord).id) === Number(employeeId)
-    ) as EmployeeRecord | undefined;
-
-    return (
-        employee?.full_name?.trim() ||
-        employee?.username?.trim() ||
-        "کاربر"
-    );
-}
-
-function getCreatorName(
-    task: InternalTask,
-    employees: EmployeeListItem[]
-): string {
-    if (!task.created_by) return "کاربر";
-
-    const createdBy = String(task.created_by).trim();
-
-    const employee = employees.find(
-        (item) =>
-            normalizeUsername((item as EmployeeRecord).username) ===
-            normalizeUsername(createdBy) ||
-            String((item as EmployeeRecord).id) === createdBy
-    ) as EmployeeRecord | undefined;
-
-    return (
-        employee?.full_name?.trim() ||
-        employee?.username?.trim() ||
-        createdBy
-    );
-}
 
 export default function InternalTaskChatModal({
     open,
@@ -168,6 +126,7 @@ export default function InternalTaskChatModal({
     onUpdated,
 }: InternalTaskChatModalProps) {
     const { userId } = useAuthStore();
+    const { employee: currentEmployee } = useCurrentEmployee();
 
     const [message, setMessage] = useState("");
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -187,10 +146,7 @@ export default function InternalTaskChatModal({
         [task.attachments]
     );
 
-    const senderName = useMemo(
-        () => getCreatorName(task, employees),
-        [task, employees]
-    );
+    const { creatorName: senderName, senderName: messageName } = useTicketNames(open, task, employees);
 
     const groupedAttachments = useMemo<GroupedAttachment[]>(() => {
         const groups = new Map<string, InternalTaskAttachment[]>();
@@ -513,7 +469,7 @@ export default function InternalTaskChatModal({
                                         </h3>
 
                                         <p className="mt-2 max-w-xs text-[11px] leading-6 text-black/40 dark:text-white/35">
-                                            اولین پیام یا فایل را برای اعضای این تیکت ارسال کنید.
+                                            اولین پیام یا فایل را برای اعضای این درخواست داخلی ارسال کنید.
                                         </p>
                                     </div>
                                 </div>
@@ -549,15 +505,9 @@ export default function InternalTaskChatModal({
                                                             const pdf =
                                                                 isPdf(fileName);
 
-                                                            const messageSenderName =
-                                                                isMine
-                                                                    ? "شما"
-                                                                    : getEmployeeName(
-                                                                        Number(
-                                                                            attachment.uploaded_by
-                                                                        ),
-                                                                        employees
-                                                                    );
+                                                            const messageSenderName = isMine
+                                                                ? currentEmployee?.full_name?.trim() || messageName(attachment.uploaded_by)
+                                                                : messageName(attachment.uploaded_by);
 
                                                             return (
                                                                 <motion.div

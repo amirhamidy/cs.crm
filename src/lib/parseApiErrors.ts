@@ -21,8 +21,8 @@ const PHONE_MESSAGES: Record<string, string> = {
 const PASSWORD_MESSAGES: Record<string, string> = {
   "This field may not be blank.": "رمز عبور نمی‌تواند خالی باشد",
   "This field is required.": "رمز عبور الزامی است",
-  "This password is too short. It must contain at least 8 characters.":
-    "رمز عبور باید حداقل ۸ کاراکتر داشته باشد",
+  "This password is too short. It must contain at least 3 characters.":
+    "رمز عبور باید حداقل ۳ کاراکتر داشته باشد",
   "This password is too common.": "رمز عبور بسیار ساده است",
   "This password is entirely numeric.": "رمز عبور نباید فقط عدد باشد",
 };

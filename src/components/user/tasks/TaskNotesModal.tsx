@@ -11,7 +11,7 @@ import { X, AlertCircle, ClipboardList, Paperclip, MessageSquareText, RefreshCw,
 import { Spinner as Loader2 } from "@/components/ui/Spinner";
 import { ListSkeleton } from "@/components/ui/skeletons";
 import { useTheme } from "next-themes";
-import { tasksApi } from "@/lib/api";
+import { historyStepLabel, loadTaskHistory } from "@/components/tasks/taskHistory";
 import { toJalali, toPersianDigits, JALALI_MONTHS, pad2 } from "@/lib/jalali";
 import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
 import { resolveMediaUrl } from "@/lib/media";
@@ -195,8 +195,7 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, tas
         setLoading(true);
         setError(null);
 
-        tasksApi
-            .logs<TaskLog[]>(taskId)
+        loadTaskHistory(taskId)
             .then((res) => setLogs(Array.isArray(res) ? res : []))
             .catch(() => setError("خطا در دریافت یادداشت‌ها"))
             .finally(() => setLoading(false));
@@ -362,14 +361,14 @@ export default function TaskNotesModal({ isOpen, onClose, taskId, taskTitle, tas
                                                         {log.step_name && (
                                                             <div className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10px] font-bold bg-white/[0.04] text-gray-500 dark:text-gray-400">
                                                                 <Layers3 size={10} />
-                                                                <span>{log.action === "transferred" ? "مرحله‌ی دپارتمان قبلی:" : "مرحله:"}</span>
+                                                                <span>{historyStepLabel(log.action)}</span>
                                                                 <span className="text-gray-200 dark:text-white">{log.step_name}</span>
                                                             </div>
                                                         )}
 
                                                         <div className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10px] font-bold bg-white/[0.04] text-gray-500 dark:text-gray-400">
                                                             <Hash size={10} />
-                                                            <span>رویداد {toPersianDigits(log.id)}</span>
+                                                            <span>{log.id ? `رویداد ${toPersianDigits(log.id)}` : "وضعیت وظیفه"}</span>
                                                         </div>
                                                     </div>
                                                 </div>

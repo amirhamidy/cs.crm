@@ -251,19 +251,11 @@ export default function TaskTransferModal({
                 files,
             });
 
-            if (result.pending_transfer) {
-                toast.success("درخواست به مدیریت ارسال شد", {
-                    description: `درخواست انتقال تسک «${taskTitle}» به دپارتمان ${
-                        result.pending_transfer.to_department_name ?? selected.name
-                    } ثبت شد و تا تأیید مدیریت در دپارتمان مدیریت می‌ماند`,
-                });
-            } else {
-                toast.success("تسک منتقل شد", {
-                    description: `تسک «${taskTitle}» به دپارتمان ${
-                        result.department_name ?? result.name_department ?? selected.name
-                    } منتقل شد`,
-                });
-            }
+            toast.success("تسک منتقل شد", {
+                description: `تسک «${taskTitle}» به دپارتمان ${
+                    result.department_name ?? result.name_department ?? selected.name
+                } منتقل شد`,
+            });
 
             onClose();
             onTransferred(result);
@@ -303,7 +295,7 @@ export default function TaskTransferModal({
                                     <p className="mt-1 truncate text-[10.5px] text-gray-400">
                                         {confirming
                                             ? "اطلاعات را بررسی و انتقال را تأیید کنید"
-                                            : "دپارتمان مقصد را انتخاب کنید؛ برای دپارتمان‌های عادی، انتقال بعد از تأیید مدیریت انجام می‌شود"}
+                                            : "دپارتمان مقصد را انتخاب کنید؛ انتقال پس از تأیید شما مستقیماً انجام می‌شود"}
                                     </p>
                                 </div>
                             </div>

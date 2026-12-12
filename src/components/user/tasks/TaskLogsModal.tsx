@@ -12,7 +12,8 @@ import { ListSkeleton } from "@/components/ui/skeletons";
 import { useTheme } from "next-themes";
 import { createPortal } from "react-dom";
 import { tasksApi } from "@/lib/api";
-import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { historyStepLabel, loadTaskHistory } from "@/components/tasks/taskHistory";
+
 import Pagination from "@/components/ui/Pagination";
 import { toJalali, toPersianDigits, JALALI_MONTHS, pad2 } from "@/lib/jalali";
 import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
@@ -64,14 +65,14 @@ function formatJalaliDate(iso?: string | null) {
 }
 
 const ACTION_META: Record<string, { label: string; color: string; bg: string; icon: React.ElementType }> = {
-    advanced: { label: "انتقال به مرحله بعد", color: "#6366f1", bg: "rgba(99,102,241,0.12)", icon: ArrowLeftCircle },
-    reverted: { label: "بازگشت به مرحله قبل", color: "#ec4899", bg: "rgba(236,72,153,0.12)", icon: ArrowRightCircle },
+    advanced: { label: "پیشروی", color: "#6366f1", bg: "rgba(99,102,241,0.12)", icon: ArrowLeftCircle },
+    reverted: { label: "بازگشت", color: "#ec4899", bg: "rgba(236,72,153,0.12)", icon: ArrowRightCircle },
     transferred: { label: "انتقال به دپارتمان دیگر", color: "#0ea5e9", bg: "rgba(14,165,233,0.12)", icon: ArrowLeftRight },
-    sold: { label: "فروش ثبت شد", color: "#f59e0b", bg: "rgba(245,158,11,0.12)", icon: ShoppingBag },
+    sold: { label: "فروخته شد", color: "#f59e0b", bg: "rgba(245,158,11,0.12)", icon: ShoppingBag },
     unsold: { label: "فروش لغو شد", color: "#6b7280", bg: "rgba(100,116,139,0.12)", icon: XCircle },
-    cancelled: { label: "تسک لغو شد", color: "#ef4444", bg: "rgba(239,68,68,0.12)", icon: Ban },
+    cancelled: { label: "لغو شد", color: "#ef4444", bg: "rgba(239,68,68,0.12)", icon: Ban },
     uncancelled: { label: "بازگشت از لغو", color: "#f87171", bg: "rgba(248,113,113,0.12)", icon: RotateCcw },
-    completed: { label: "تسک تکمیل شد", color: "#10b981", bg: "rgba(16,185,129,0.12)", icon: CheckCircle2 },
+    completed: { label: "انجام شد", color: "#10b981", bg: "rgba(16,185,129,0.12)", icon: CheckCircle2 },
     uncompleted: { label: "بازگشت از تکمیل", color: "#34d399", bg: "rgba(52,211,153,0.12)", icon: RotateCcw },
     created: { label: "ایجاد تسک", color: "#8b5cf6", bg: "rgba(139,92,246,0.12)", icon: ClipboardList },
 };
@@ -144,14 +145,14 @@ function LogItem({ log, isLast, isDark }: { log: TaskLog; isLast: boolean; isDar
                     >
                         {meta.label}
                     </span>
-                    <span className="text-[10.5px] font-semibold" style={{ color: isDark ? "#6b7280" : "#9ca3af" }}>
-                        {formatJalaliDate(log.created_at)}
-                    </span>
+                    <time dateTime={log.created_at} className="text-[10.5px] font-semibold text-gray-600 dark:text-gray-300">
+                        {formatJalaliDate(log.created_at) || "زمان ثبت نشده"}
+                    </time>
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     <span className="text-[10.5px] font-bold" style={{ color: isDark ? "#6b7280" : "#9ca3af" }}>
-                        {log.action === "transferred" ? "مرحله‌ی دپارتمان قبلی:" : "مرحله:"}
+                        {historyStepLabel(log.action)}
                     </span>
                     <span
                         className="rounded-lg px-2 py-0.5 text-[10.5px] font-bold"
@@ -220,28 +221,27 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
     const isDark = resolvedTheme === "dark";
 
     
-    const list = usePaginatedList<TaskLog>(
-        (params, signal) => tasksApi.logsPage<TaskLog>(taskId, params, signal),
-        { pageSize: LOGS_PAGE_SIZE, enabled: isOpen },
-    );
-
-    const logs = list.data;
-    const loading = list.loading && list.data.length === 0;
-    const error = list.error ? "خطا در دریافت تاریخچه" : null;
-    const fetchLogs = list.refetch;
-    const setListPage = list.setPage;
+    const [logs, setLogs] = useState<TaskLog[]>([]);
+    const [page, setPage] = useState(1);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     
     
     const [commentsState, setCommentsState] = useState<"loading" | "ready" | "error">("loading");
     const [revision, setRevision] = useState(0);
-    const refreshHistory = () => { fetchLogs(); setRevision(value => value + 1); };
+    const refreshHistory = () => setRevision(value => value + 1);
     const [comments, setComments] = useState<TaskComment[]>([]);
 
     useEffect(() => {
         if (!isOpen) return;
-        setListPage(1);
-    }, [isOpen, taskId, setListPage]);
+        let active = true;
+        setPage(1); setLoading(true); setError(null); setLogs([]);
+        loadTaskHistory(taskId).then(rows => { if (active) setLogs(rows); })
+            .catch(() => { if (active) setError("خطا در دریافت تاریخچه"); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, [isOpen, taskId, revision]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -254,7 +254,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
         return () => { cancelled = true; };
     }, [isOpen, taskId, revision]);
 
-    const timelineItems = useMemo(() => {
+    const allItems = useMemo(() => {
         const items: Array<
             | { kind: "log"; created_at: string; log: TaskLog }
             | { kind: "comment"; created_at: string; comment: TaskComment }
@@ -264,6 +264,10 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
         ];
         return items.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     }, [logs, comments]);
+    const timelineItems = allItems.slice((page - 1) * LOGS_PAGE_SIZE, page * LOGS_PAGE_SIZE);
+    const totalPages = Math.ceil(allItems.length / LOGS_PAGE_SIZE);
+    const loggedFiles = new Set(logs.flatMap(log => (log.attachments ?? []).map(a => a.file)));
+    const standaloneFiles = attachments?.filter(a => !(a && typeof a === 'object' && 'file' in a && typeof a.file === 'string' && loggedFiles.has(a.file)));
 
 
     if (typeof document === "undefined") {
@@ -331,7 +335,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                     </div>
 
                     <div className="flex-1 overflow-y-auto px-5 py-5">
-<TaskFileButtons attachments={attachments} logs={logs} />
+                        {!loading && !error && <TaskFileButtons attachments={standaloneFiles} />}
                         {commentsState === "error" && <p role="alert" className="mb-3 text-sm text-red-500">کامنت‌ها دریافت نشدند. <button type="button" className="underline" onClick={refreshHistory}>تلاش دوباره</button></p>}
                         {commentsState === "loading" && <p role="status" className="mb-3 text-sm">در حال دریافت کامنت‌ها…</p>}
                         {loading ? (
@@ -344,7 +348,7 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                                 <p className="text-[12px] font-semibold text-red-500 dark:text-red-400">{error}</p>
                                 <button
                                     type="button"
-                                    onClick={fetchLogs}
+                                    onClick={refreshHistory}
                                     className="rounded-full bg-gray-100 px-4 py-2 text-[11.5px] font-bold text-gray-600 transition-colors hover:bg-gray-200 dark:bg-white/[0.06] dark:text-gray-300 dark:hover:bg-white/[0.1]"
                                 >
                                     تلاش دوباره
@@ -423,8 +427,8 @@ export default function TaskLogsModal({ isOpen, onClose, taskId, taskTitle, task
                                         </div>
                                     )
                                 )}
-                                {list.totalPages > 1 && (
-                                    <Pagination compact page={list.page} totalPages={list.totalPages} onChange={list.setPage} />
+                                {totalPages > 1 && (
+                                    <Pagination compact page={page} totalPages={totalPages} onChange={setPage} />
                                 )}
                             </div>
                         )}

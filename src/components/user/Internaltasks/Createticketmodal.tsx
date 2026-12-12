@@ -148,7 +148,7 @@ export default function CreateTicketModal({
             onCreated(data);
             onClose();
         } catch {
-            setError("خطا در ایجاد تیکت");
+            setError("خطا در ایجاد درخواست داخلی");
             setLoading(false);
         }
     }
@@ -193,10 +193,10 @@ export default function CreateTicketModal({
                                 </div>
                                 <div>
                                     <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
-                                        ایجاد تیکت جدید
+                                        ایجاد درخواست داخلی جدید
                                     </h3>
                                     <p className="mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
-                                        تیکت را برای خود یا همکارانت ارسال کن
+                                        درخواست داخلی را برای خود یا همکارانت ارسال کن
                                     </p>
                                 </div>
                             </div>
@@ -220,7 +220,7 @@ export default function CreateTicketModal({
                                 <input
                                     value={title}
                                     onChange={(e) => setTitle(e.target.value)}
-                                    placeholder="عنوان تیکت را بنویس..."
+                                    placeholder="عنوان درخواست داخلی را بنویس..."
                                     className="w-full rounded-2xl border bg-white px-4 py-3 text-sm text-black outline-none transition-all duration-200 focus:border-indigo-500 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-white dark:focus:border-violet-500"
                                 />
                             </div>
@@ -232,7 +232,7 @@ export default function CreateTicketModal({
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
                                     rows={4}
-                                    placeholder="توضیحات تیکت را بنویس..."
+                                    placeholder="توضیحات درخواست داخلی را بنویس..."
                                     className="w-full resize-none rounded-2xl border bg-white px-4 py-3 text-sm text-black outline-none transition-all duration-200 focus:border-indigo-500 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-white dark:focus:border-violet-500"
                                 />
                             </div>
@@ -313,7 +313,7 @@ export default function CreateTicketModal({
                                     ) : (
                                         <>
                                             <Check size={13} />
-                                            ارسال تیکت
+                                            ارسال درخواست داخلی
                                         </>
                                     )}
                                 </button>

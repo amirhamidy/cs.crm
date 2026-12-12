@@ -213,7 +213,7 @@ export default function MyTaskDeadlines() {
                     </div>
                     <div>
                         <h2 className="text-[13px] font-extrabold text-gray-900 dark:text-white">
-                            تسک‌ها و تیکت‌های دارای Deadline گذشته
+                            تسک‌ها و درخواست‌های داخلی دارای Deadline گذشته
                         </h2>
                         <p className="mt-0.5 text-[10.5px] text-gray-400">
                             وظایفی که مهلت انجام آن‌ها به پایان رسیده است
@@ -233,7 +233,7 @@ export default function MyTaskDeadlines() {
                 </div>
             ) : !tasks.length ? (
                 <div className="flex min-h-32 items-center justify-center rounded-2xl border border-dashed border-gray-200 text-[11px] font-semibold text-gray-400 dark:border-white/[0.06]">
-                    هیچ تسک یا تیکتی با Deadline گذشته وجود ندارد.
+                    هیچ تسک یا درخواست داخلی با Deadline گذشته وجود ندارد.
                 </div>
             ) : (
                 <div className="grid gap-2.5">
@@ -250,7 +250,7 @@ export default function MyTaskDeadlines() {
                                     <div className="flex flex-wrap items-center gap-2">
                                         {task.kind === "ticket" && (
                                             <span
-                                                title="تیکت"
+                                                title="درخواست داخلی"
                                                 className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-500/10 text-indigo-400"
                                             >
                                                 <TicketIcon size={12} />

@@ -29,7 +29,7 @@ const TYPE_CONFIG = {
         accentBorder: "oklch(55% 0.18 260 / 0.35)",
     },
     internal_task: {
-        label: "تیکت همکار",
+        label: "درخواست داخلی همکار",
         icon: Users,
         accent: "oklch(58% 0.16 195)",
         accentMuted: "oklch(58% 0.16 195 / 0.12)",

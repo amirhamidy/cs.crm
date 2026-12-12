@@ -75,7 +75,7 @@ export function detectTickets(
     return {
       id: `ticket_received:${t.id}${idSuffix}`,
       kind: "ticket_received",
-      title: `تیکت جدید از ${sender}`,
+      title: `درخواست داخلی جدید از ${sender}`,
       body: t.title.trim() || undefined,
       createdAt: pastIso(idSuffix ? t.updatedAt : t.createdAt, ctx.now),
     };
@@ -133,7 +133,7 @@ export function detectTickets(
         events.push({
           id: `ticket_status:${t.id}:${t.status}:${t.updatedAt}`,
           kind: "ticket_status",
-          title: `تیکت ${q(t.title)} ${text}`,
+          title: `درخواست داخلی ${q(t.title)} ${text}`,
           createdAt: pastIso(t.updatedAt, ctx.now),
         });
       }
@@ -144,8 +144,8 @@ export function detectTickets(
         id: `ticket_deadline:${t.id}:${t.deadline ?? "none"}:${t.updatedAt}`,
         kind: "ticket_deadline",
         title: t.deadline
-          ? `ددلاین تیکت ${q(t.title)} تعیین شد`
-          : `ددلاین تیکت ${q(t.title)} برداشته شد`,
+          ? `ددلاین درخواست داخلی ${q(t.title)} تعیین شد`
+          : `ددلاین درخواست داخلی ${q(t.title)} برداشته شد`,
         body: t.deadline ? formatWhen(t.deadline) : undefined,
         createdAt: pastIso(t.updatedAt, ctx.now),
       });
@@ -184,7 +184,7 @@ export function detectTickets(
         title:
           incoming.length === 1
             ? `پیام جدید از ${who}`
-            : `${fa(incoming.length)} پیام جدید در تیکت ${q(t.title)}`,
+            : `${fa(incoming.length)} پیام جدید در درخواست داخلی ${q(t.title)}`,
         body:
           incoming.length === 1
             ? `در ${q(t.title)}: ${preview(last)}`

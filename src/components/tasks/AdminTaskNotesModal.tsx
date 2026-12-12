@@ -8,10 +8,11 @@ import { AnimatePresence, m } from "framer-motion";
 import { X, AlertCircle, ClipboardList, Paperclip, MessageSquareText, RefreshCw, FileText, ArrowLeftCircle, ArrowRightCircle, ArrowLeftRight, User, Calendar, Clock3, History, CheckCircle2, ShoppingBag, Ban, RotateCcw, Layers3, Hash } from "lucide-react";
 import { Spinner as Loader2 } from "@/components/ui/Spinner";
 import { useTheme } from "next-themes";
-import { tasksApi } from "@/lib/api/index";
+import { historyStepLabel, loadTaskHistory } from "./taskHistory";
 import { toJalali, toPersianDigits, JALALI_MONTHS, pad2 } from "@/lib/jalali";
 import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
 import { resolveMediaUrl } from "@/lib/media";
+import { tasksApi } from "@/lib/api/tasks";
 
 import { ListSkeleton } from "@/components/ui/skeletons";
 interface Attachment {
@@ -29,9 +30,11 @@ interface TaskLog {
     step_name?: string;
     employee?: number[];
     action?: string;
+    action_display?: string;
     note?: string;
     created_at: string;
     attachments?: Attachment[];
+    author_name?: string;
 }
 
 interface Props {
@@ -41,6 +44,7 @@ interface Props {
     taskTitle: string;
     taskDescription?: string;
     attachments?: unknown[];
+    archiveId?: number;
 }
 
 
@@ -55,13 +59,13 @@ const ACTION_META: Record<
     }
 > = {
     advanced: {
-        label: "انتقال به مرحله بعد",
+        label: "پیشروی",
         color: "#6366f1",
         bg: "rgba(99,102,241,0.14)",
         icon: ArrowLeftCircle,
     },
     reverted: {
-        label: "بازگشت به مرحله قبل",
+        label: "بازگشت",
         color: "#ec4899",
         bg: "rgba(236,72,153,0.14)",
         icon: ArrowRightCircle,
@@ -73,7 +77,7 @@ const ACTION_META: Record<
         icon: ArrowLeftRight,
     },
     sold: {
-        label: "فروش ثبت شد",
+        label: "فروخته شد",
         color: "#f59e0b",
         bg: "rgba(245,158,11,0.14)",
         icon: ShoppingBag,
@@ -85,7 +89,7 @@ const ACTION_META: Record<
         icon: RotateCcw,
     },
     cancelled: {
-        label: "تسک لغو شد",
+        label: "لغو شد",
         color: "#ef4444",
         bg: "rgba(239,68,68,0.14)",
         icon: Ban,
@@ -96,8 +100,14 @@ const ACTION_META: Record<
         bg: "rgba(248,113,113,0.14)",
         icon: RotateCcw,
     },
+    comment: {
+        label: "توضیح ثبت‌شده",
+        color: "#0ea5e9",
+        bg: "rgba(14,165,233,0.14)",
+        icon: MessageSquareText,
+    },
     completed: {
-        label: "تسک تکمیل شد",
+        label: "انجام شد",
         color: "#10b981",
         bg: "rgba(16,185,129,0.14)",
         icon: CheckCircle2,
@@ -147,29 +157,20 @@ function getActionMeta(action?: string) {
     );
 }
 
-function LogAuthor({ employeeId }: { employeeId?: number }) {
+function LogAuthor({ employeeId, name }: { employeeId?: number; name?: string }) {
     const { data, loading } = useEmployeeInfo(employeeId ?? 0);
 
-    if (!employeeId) {
-        return (
-            <div className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] px-2.5 py-1.5 text-[10px] font-bold text-gray-500">
-                <User size={10} />
-                ثبت‌کننده نامشخص
-            </div>
-        );
-    }
-
-    const name = loading
-        ? "در حال دریافت..."
-        : data?.full_name ??
-        data?.username ??
-        `کارمند ${toPersianDigits(employeeId)}`;
+    const displayName = name?.trim() || (employeeId
+        ? loading
+            ? "در حال دریافت..."
+            : data?.full_name ?? data?.username ?? `کارمند ${toPersianDigits(employeeId)}`
+        : "ثبت‌کننده نامشخص");
 
     return (
         <div className="flex items-center gap-1.5 rounded-xl bg-indigo-500/10 px-2.5 py-1.5 text-[10px] font-bold text-indigo-400">
             <User size={10} />
             <span>ثبت‌کننده:</span>
-            <span className="text-black dark:text-white">{name}</span>
+            <span className="text-black dark:text-white">{displayName}</span>
         </div>
     );
 }
@@ -207,11 +208,13 @@ export default function AdminTaskNotesModal({
     taskTitle,
     taskDescription,
     attachments,
+    archiveId,
 }: Props) {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
 
     const [logs, setLogs] = useState<TaskLog[]>([]);
+    const [archiveAttachments, setArchiveAttachments] = useState<unknown[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -219,12 +222,83 @@ export default function AdminTaskNotesModal({
         setLoading(true);
         setError(null);
 
-        tasksApi
-            .logs<TaskLog[]>(taskId)
+        if (archiveId) {
+            tasksApi.archiveDetail<Record<string, unknown>>(archiveId)
+                .then((snapshot) => {
+                    setArchiveAttachments([]);
+                    const stepLogs = Array.isArray(snapshot.step_logs_snapshot) ? snapshot.step_logs_snapshot : [];
+                    const archiveFiles = Array.isArray(snapshot.attachments_snapshot) ? snapshot.attachments_snapshot : [];
+                    setArchiveAttachments(archiveFiles.map((entry) => {
+                        const file = entry as Record<string, unknown>;
+                        return {
+                            id: Number(file.id) || 0,
+                            file: String(file.url || file.file || ""),
+                            original_file_name: String(file.original_file_name || "فایل پیوست"),
+                            uploaded_by: Number(file.uploaded_by_id) || undefined,
+                            uploaded_by_username: String(file.uploaded_by_username || ""),
+                            created_at: String(file.created_at || ""),
+                        };
+                    }).filter((file) => Boolean((file as { file: string }).file)));
+                    const comments = Array.isArray(snapshot.comments_snapshot) ? snapshot.comments_snapshot : [];
+                    const mappedLogs: TaskLog[] = stepLogs.map((raw) => {
+                        const item = raw as Record<string, unknown>;
+                        const id = Number(item.id) || 0;
+                        const employees = Array.isArray(item.employees) ? item.employees : [];
+                        const employeeIds = employees.map((entry) => Number((entry as Record<string, unknown>)?.id)).filter((value) => value > 0);
+                        const relatedFiles: Attachment[] = archiveFiles
+                            .filter((entry) => Number((entry as Record<string, unknown>)?.task_step_log_id) === id)
+                            .map((entry) => {
+                                const file = entry as Record<string, unknown>;
+                                return {
+                                    id: Number(file.id) || 0,
+                                    file: String(file.url || file.file || ""),
+                                    original_file_name: String(file.original_file_name || "فایل پیوست"),
+                                    uploaded_by: Number(file.uploaded_by_id) || undefined,
+                                    uploaded_by_username: String(file.uploaded_by_username || ""),
+                                    created_at: String(file.created_at || ""),
+                                };
+                            }).filter((file) => Boolean(file.file));
+                        return {
+                            id,
+                            step: Number(item.step_id) || undefined,
+                            step_name: String(item.step_name || ""),
+                            employee: employeeIds,
+                            action: String(item.action || ""),
+                            action_display: String(item.action_display || ""),
+                            note: String(item.note || ""),
+                            created_at: String(item.created_at || ""),
+                            attachments: relatedFiles,
+                        };
+                    });
+                    const commentLogs: TaskLog[] = comments.map((raw) => {
+                        const item = raw as Record<string, unknown>;
+                        const department = String(item.department_name || "");
+                        const step = String(item.step_name || "");
+                        return {
+                            id: Number(item.id) || 0,
+                            action: "comment",
+                            action_display: "توضیح ثبت‌شده",
+                            note: String(item.text || ""),
+                            created_at: String(item.created_at || ""),
+                            employee: [],
+                            author_name: String(item.full_name || item.username || "کاربر"),
+                            step_name: [department, step].filter(Boolean).join(" · "),
+                            attachments: [],
+                        };
+                    });
+                    setLogs([...mappedLogs, ...commentLogs].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)));
+                })
+                .catch(() => { setArchiveAttachments([]); setError("خطا در دریافت اطلاعات بایگانی"); })
+                .finally(() => setLoading(false));
+            return;
+        }
+
+        setArchiveAttachments([]);
+        loadTaskHistory(taskId)
             .then((res) => setLogs(Array.isArray(res) ? res : []))
             .catch(() => setError("خطا در دریافت یادداشت‌ها"))
             .finally(() => setLoading(false));
-    }, [taskId]);
+    }, [taskId, archiveId]);
 
     useEffect(() => {
         if (isOpen) fetchLogs();
@@ -232,11 +306,10 @@ export default function AdminTaskNotesModal({
 
     if (!isOpen || typeof document === "undefined") return null;
 
-    const totalNotes = logs.filter((l) => l.note?.trim()).length;
-    const totalFiles = logs.reduce(
-        (t, l) => t + (l.attachments?.length ?? 0),
-        0
-    );
+    const totalNotes = logs.filter((l) => l.note?.trim() && (l.action === "comment" || !l.action)).length;
+    const totalFiles = archiveId
+        ? archiveAttachments.length
+        : logs.reduce((t, l) => t + (l.attachments?.length ?? 0), 0) + (attachments?.length ?? 0);
     const totalActions = logs.length;
 
     const surface = isDark ? "#0c1220" : "#ffffff";
@@ -365,7 +438,7 @@ export default function AdminTaskNotesModal({
                         </div>
 
                         <div className="flex-1 overflow-y-auto px-5 py-4">
-<TaskFileButtons attachments={attachments} logs={logs} />
+<TaskFileButtons attachments={archiveId ? archiveAttachments : attachments} logs={logs} />
                             {loading ? (
                                 <ListSkeleton rows={4} />
                             ) : error ? (
@@ -442,18 +515,13 @@ export default function AdminTaskNotesModal({
                                                             }}
                                                         >
                                                             <ActionIcon size={11} />
-                                                            <span>
-                                                                {
-                                                                    actionMeta.label
-                                                                }
-                                                            </span>
+                                                            <span>{log.action_display || actionMeta.label}</span>
                                                         </div>
 
                                                         <div className="flex flex-wrap items-center gap-1.5">
                                                             <LogAuthor
-                                                                employeeId={
-                                                                    employeeId
-                                                                }
+                                                                employeeId={employeeId}
+                                                                name={log.author_name}
                                                             />
 
                                                             {log.step_name && (
@@ -462,9 +530,7 @@ export default function AdminTaskNotesModal({
                                                                         size={10}
                                                                     />
                                                                     <span>
-                                                                        {log.action === "transferred"
-                                                                            ? "مرحله‌ی دپارتمان قبلی:"
-                                                                            : "مرحله:"}
+                                                                        {historyStepLabel(log.action)}
                                                                     </span>
                                                                     <span className="text-black dark:text-white">
                                                                         {
@@ -479,10 +545,7 @@ export default function AdminTaskNotesModal({
                                                                     size={10}
                                                                 />
                                                                 <span>
-                                                                    رویداد{" "}
-                                                                    {toPersianDigits(
-                                                                        log.id
-                                                                    )}
+                                                                    {log.id ? `رویداد ${toPersianDigits(log.id)}` : "وضعیت وظیفه"}
                                                                 </span>
                                                             </div>
                                                         </div>

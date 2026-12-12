@@ -19,8 +19,9 @@ import {
     X,
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
+import { useCurrentEmployee } from "@/hooks/usecurrentemployee";
 import api from "@/lib/axiosInstance";
-import { accountsApi } from "@/lib/api/accounts";
+import { useTicketNames } from "./useTicketNames";
 import type {
     EmployeeListItem,
     InternalTask,
@@ -30,10 +31,6 @@ import {
     uploadInternalTaskAttachments,
 } from "./Api";
 
-interface UserListItem {
-    id: number;
-    username: string;
-}
 
 interface AdminInternalTaskChatModalProps {
     open: boolean;
@@ -43,10 +40,6 @@ interface AdminInternalTaskChatModalProps {
     onUpdated: (task: InternalTask) => void;
 }
 
-type EmployeeRecord = EmployeeListItem & {
-    username?: string;
-    full_name?: string;
-};
 
 function formatTime(value: string) {
     const date = new Date(value);
@@ -93,39 +86,6 @@ function getAttachmentUrl(file: string) {
     return file;
 }
 
-function getCreatorName(
-    task: InternalTask,
-    employees: EmployeeListItem[]
-) {
-    if (!task.created_by) return "کاربر";
-    const createdBy = String(task.created_by).trim();
-    const employee = employees.find(
-        (employee) =>
-            (employee as EmployeeRecord).username?.trim() === createdBy ||
-            String((employee as EmployeeRecord).id) === createdBy
-    ) as EmployeeRecord | undefined;
-    return (
-        employee?.full_name ||
-        employee?.username ||
-        createdBy
-    );
-}
-
-function getSenderName(
-    uploadedById: number,
-    users: UserListItem[],
-    employees: EmployeeListItem[]
-) {
-    const user = users.find((item) => Number(item.id) === uploadedById);
-    if (!user) return "کاربر";
-    const username = user.username.trim();
-
-    const employee = employees.find(
-        (e) => e.username?.trim() === username
-    );
-
-    return employee?.full_name || employee?.username || username;
-}
 
 export default function AdminInternalTaskChatModal({
     open,
@@ -135,7 +95,8 @@ export default function AdminInternalTaskChatModal({
     onUpdated,
 }: AdminInternalTaskChatModalProps) {
     const { userId } = useAuthStore();
-    const [users, setUsers] = useState<UserListItem[]>([]);
+    const { employee: currentEmployee } = useCurrentEmployee();
+    const { users, creatorName, senderName: messageName } = useTicketNames(open, task, employees);
     const [message, setMessage] = useState("");
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [sending, setSending] = useState(false);
@@ -151,15 +112,6 @@ export default function AdminInternalTaskChatModal({
         sendingRef.current = sending;
     }, [sending]);
 
-    useEffect(() => {
-        (accountsApi.users.all() as Promise<UserListItem[]>)
-            .then((list) => {
-                setUsers(Array.isArray(list) ? list : []);
-            })
-            .catch(() => {
-                setUsers([]);
-            });
-    }, []);
 
     useEffect(() => {
         taskRef.current = task;
@@ -424,10 +376,6 @@ export default function AdminInternalTaskChatModal({
             .join("، ")
         : "";
 
-    const creatorName = getCreatorName(
-        task,
-        employees
-    );
 
     return (
         <AnimatePresence>
@@ -518,7 +466,7 @@ export default function AdminInternalTaskChatModal({
                                         </h3>
                                         <p className="mt-2 max-w-xs text-[11px] leading-6 text-black/40 dark:text-white/35">
                                             هنوز پیامی برای این
-                                            تیکت ثبت نشده است.
+                                            درخواست داخلی ثبت نشده است.
                                         </p>
                                     </div>
                                 </div>
@@ -558,16 +506,9 @@ export default function AdminInternalTaskChatModal({
                                                                 Number(
                                                                     userId
                                                                 );
-                                                            const senderName =
-                                                                isMine
-                                                                    ? "شما"
-                                                                    : getSenderName(
-                                                                        Number(
-                                                                            attachment.uploaded_by
-                                                                        ),
-                                                                        users,
-                                                                        employees
-                                                                    );
+                                                            const senderName = isMine
+                                                                ? currentEmployee?.full_name?.trim() || messageName(attachment.uploaded_by)
+                                                                : messageName(attachment.uploaded_by);
                                                             return (
                                                                 <motion.div
                                                                     key={

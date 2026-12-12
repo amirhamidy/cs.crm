@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Info, ListPlus, Loader2, Minus, Plus, Search, Trash2, Upload } from "lucide-react";
 import { orderWorkflowApi } from "@/lib/api/orderWorkflow";
-import { fetchPage } from "@/lib/api/_core";
+import { fetchAllPages, fetchPage } from "@/lib/api/_core";
 import { WAREHOUSE_ENDPOINTS } from "@/lib/warehouseApi";
 import { apiMessage } from "@/lib/apiMessage";
 import { toast } from "@/components/notifications/toast";
@@ -53,12 +53,12 @@ export default function WorkflowOrderInput({
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
-        const page = await fetchPage<ApiProduct>(
+        const products = await fetchAllPages<ApiProduct>(({ page }) => fetchPage<ApiProduct>(
           WAREHOUSE_ENDPOINTS.products,
-          { search: query.trim(), page_size: 12 },
+          { search: query.trim(), page, page_size: 100 },
           controller.signal,
-        );
-        setResults(page.results);
+        ));
+        if (!controller.signal.aborted) setResults(products);
       } catch {
         if (!controller.signal.aborted) setResults([]);
       } finally {

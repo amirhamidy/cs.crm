@@ -10,7 +10,7 @@ export interface TicketAttachment {
   createdAt: string;
 }
 
-/** تیکت داخلی (internal_task) */
+/** درخواست داخلی داخلی (internal_task) */
 export interface Ticket {
   id: number;
   title: string;
@@ -45,7 +45,7 @@ export interface ProjectTask {
 
 /* ─────────── آخرین وضعیتِ دیده‌شده (snapshot) ─────────── */
 
-/** برای هر تیکتی که به کاربر مربوط است (گیرنده یا فرستنده). */
+/** برای هر درخواست داخلی که به کاربر مربوط است (گیرنده یا فرستنده). */
 export interface TicketMark {
   /** status */
   s: string;
@@ -90,7 +90,7 @@ export interface Names {
 }
 
 export interface DetectContext {
-  /** id «کاربر» (User) — برای تیکت‌های داخلی، روتین‌ها و پیوست‌ها */
+  /** id «کاربر» (User) — برای درخواست‌های داخلی داخلی، روتین‌ها و پیوست‌ها */
   userId: number;
   /** id «کارمند» (Employee) — برای تسک‌های پروژه (assigned_employee). null = پروفایل کارمندی پیدا نشده */
   employeeId: number | null;
@@ -99,7 +99,7 @@ export interface DetectContext {
   /** شناسه‌هایی که خود کاربر تازه تغییر داده (نباید برایشان نوتیف بیاید) */
   selfTouched: Set<number>;
   names: Names;
-  /** آیا چت این تیکت همین الان جلوی چشم کاربر باز است؟ */
+  /** آیا چت این درخواست داخلی همین الان جلوی چشم کاربر باز است؟ */
   isTicketActive: (ticketId: number) => boolean;
 }
 

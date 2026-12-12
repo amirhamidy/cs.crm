@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
     AlertTriangle,
     CalendarClock,
-    History,
     Loader,
     Plus,
     RefreshCw,
@@ -151,12 +150,6 @@ function RoutineCard({
                     </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                    <History size={12} className="shrink-0 text-black/30 dark:text-white/25" />
-                    <span className="text-[10px] text-black/40 dark:text-white/35">
-                        آخرین اجرا: {formatDate(routine.last_run_at)}
-                    </span>
-                </div>
             </div>
 
             <AnimatePresence>

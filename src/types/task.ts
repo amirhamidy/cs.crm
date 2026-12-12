@@ -3,17 +3,6 @@ import type { Customer } from "./customer";
 import type { Department } from "./department";
 import type { Employee } from "./employee";
 
-export interface PendingTransfer {
-  id: number;
-  from_department: number | null;
-  from_department_name: string | null;
-  to_department: number | null;
-  to_department_name: string | null;
-  requested_by: number | null;
-  requested_by_name: string | null;
-  note: string;
-  created_at: string;
-}
 
 export type TaskStatus = "cancelled" | "in_progress" | "completed" | "sold";
 
@@ -34,7 +23,6 @@ export interface TaskItem {
   order_workflow_id?: number | null;
   order_workflow_stage?: import("./orderWorkflow").WorkflowStage | null;
   order_workflow_stage_display?: string | null;
-  pending_transfer?: PendingTransfer | null;
   id: number;
   title: string;
   description?: string;
@@ -52,6 +40,8 @@ export interface TaskItem {
   created_at?: string;
   updated_at?: string;
   status?: TaskStatus | string;
+  comments?: TaskComment[];
+  comments_count?: number;
 }
 
 export type Task = TaskItem;
@@ -108,7 +98,6 @@ export interface TransferTaskResponse {
   completed_at?: string | null;
   updated_at?: string;
   attachments?: unknown[];
-  pending_transfer?: PendingTransfer | null;
 }
 
 export interface TaskComment {

@@ -3,15 +3,13 @@
 
 import { useState } from "react";
 import WorkflowLink from "@/components/order-workflow/WorkflowLink";
-import CustomerOrdersSkeleton from "./CustomerOrdersSkeleton";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { CheckCircle2, ShoppingCart, XCircle, X } from "lucide-react";
+import { CheckCircle2, ShoppingCart, XCircle, X, Eye, RefreshCw, Loader, Package, Phone, Building2 } from "lucide-react";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import { customerPortalApi, customersApi } from "@/lib/api";
 import type { PortalOrder, OrderStatus } from "@/types/portal";
 import type { Customer } from "@/types/customer";
 import AsyncSelect, { type AsyncOption } from "@/components/ui/AsyncSelect";
-import PageHeader from "@/components/ui/PageHeader";
 import Pagination from "@/components/ui/Pagination";
 import { NiceSelect, type SelectOption } from "@/components/ui/NiceSelect";
 import { FloatingTextarea } from "@/components/ui/FloatingField";
@@ -70,10 +68,11 @@ function StatusPill({
   size?: "sm" | "md";
 }) {
   const pad =
-    size === "md" ? "px-3 py-1 text-xs" : "px-2.5 py-1 text-[10px]";
+    size === "md" ? "px-3 py-1 text-xs" : "px-3 py-1 text-[10.5px]";
 
   return (
-    <span className={`rounded-full font-bold ${pad} ${TONES[order.status]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border border-current/20 font-bold ${pad} ${TONES[order.status]}`}>
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full bg-current ${order.status === "pending" ? "animate-pulse" : ""}`} />
       {order.status_display || LABELS[order.status]}
     </span>
   );
@@ -346,19 +345,32 @@ export default function CustomerOrdersPage() {
   };
 
   return (
-    <section dir="rtl">
-      <div className="mb-5">
-        <PageHeader
-          icon={ShoppingCart}
-          title="سفارش‌های مشتریان"
-          subtitle="بررسی و تعیین وضعیت سفارش‌های ثبت‌شده"
-          search={{ value: list.search, onChange: list.setSearch, placeholder: "جستجوی مشتری، شرکت یا موبایل" }}
-          onRefresh={list.refetch}
-          refreshing={list.loading}
-        />
+    <section dir="rtl" className="flex flex-col gap-5 p-3 sm:p-4 md:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/[.08] dark:bg-indigo-500/[.14]">
+            <ShoppingCart size={18} className="text-indigo-500" />
+          </div>
+          <div>
+            <h1 className="text-[15px] font-extrabold text-gray-900 dark:text-white">سفارش‌های مشتریان</h1>
+            <p className="mt-0.5 text-[11.5px] text-gray-500 dark:text-gray-400">
+              {list.loading ? "در حال بارگذاری..." : `${list.count} سفارش`}
+            </p>
+          </div>
+        </div>
+        <button onClick={list.refetch} disabled={list.loading} aria-label="به‌روزرسانی" className="flex h-10 w-10 items-center justify-center rounded-2xl bg-black/[.04] text-gray-500 transition-colors disabled:opacity-50 dark:bg-white/[.06] dark:text-gray-400">
+          <RefreshCw size={15} className={list.loading ? "animate-spin" : ""} />
+        </button>
       </div>
 
-      <div className="mb-4 grid gap-2 md:grid-cols-[220px_220px]">
+      <input
+        type="search"
+        value={list.search}
+        onChange={(event) => list.setSearch(event.target.value)}
+        placeholder="جستجوی مشتری، شرکت یا موبایل"
+        className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-[12px] text-gray-700 outline-none transition-colors focus:border-indigo-400 dark:border-white/10 dark:bg-white/[0.03] dark:text-gray-200"
+      />
+      <div className="grid gap-2 md:grid-cols-[220px_220px]">
         <NiceSelect
           label="وضعیت"
           options={STATUS_OPTIONS}
@@ -392,7 +404,10 @@ export default function CustomerOrdersPage() {
       )}
 
       {list.loading ? (
-        <CustomerOrdersSkeleton count={5} />
+        <div className="flex flex-col items-center justify-center gap-3 py-16">
+          <Loader size={24} className="animate-spin text-indigo-500" />
+          <p className="text-[12.5px] text-gray-500 dark:text-gray-400">در حال دریافت لیست سفارش‌ها...</p>
+        </div>
       ) : list.error ? (
         <div className="py-12 text-center text-sm text-rose-500">
           دریافت سفارش‌ها انجام نشد{" "}
@@ -401,50 +416,44 @@ export default function CustomerOrdersPage() {
           </button>
         </div>
       ) : !list.data.length ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 p-12 text-center text-sm text-gray-500 dark:border-white/10">
+        <div className="flex flex-col items-center justify-center gap-2 py-16 text-[12.5px] text-gray-500 dark:text-gray-400">
+          <ShoppingCart size={28} className="text-gray-300 dark:text-gray-700" />
           سفارشی با این فیلتر پیدا نشد
         </div>
       ) : (
-        <div className="space-y-3">
+        <m.div layout className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.data.map((order) => (
-            <article
+            <m.article
               key={order.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.04]"
+              initial="idle"
+              whileHover="hover"
+              className="relative flex min-h-[130px] min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-black/[.06] bg-[#fafafa] p-4 shadow-[0_2px_16px_rgba(0,0,0,.04)] dark:border-white/[.06] dark:bg-white/[.02] dark:shadow-[0_2px_24px_rgba(0,0,0,.2)]"
             >
-              <button
-                onClick={() => setSelected(order)}
-                className="min-w-0 flex-1 text-right"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-extrabold">
-                    #{order.id} · {order.customer_name}
-                  </h2>
-
-                  <StatusPill order={order} />
-                </div>
-
-                <p className="mt-1 text-xs text-gray-500">
-                  {order.company_name} · {order.customer_phone}
-                </p>
-
-                <p className="mt-2 text-[11px] text-gray-400">
-                  {new Date(order.created_at).toLocaleString("fa-IR")} ·{" "}
-                  {order.items.length} قلم
-                </p>
-              </button>
-
-              <div className="text-left">
-                {order.workflow_id != null && <WorkflowLink id={order.workflow_id} stage={order.workflow_stage_display} />}
-                <p className="font-black">
-                  {money(order.total_price)}
-                </p>
+              <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+                <defs>
+                  <linearGradient id={`order-border-${order.id}`}>
+                    <stop offset="0%" stopColor="#6366f1" />
+                    <stop offset="100%" stopColor="#8b5cf6" />
+                  </linearGradient>
+                </defs>
+                <m.rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="15" fill="none"
+                  stroke={`url(#order-border-${order.id})`} strokeWidth="1.5"
+                  variants={{ idle: { pathLength: 0, opacity: 0 }, hover: { pathLength: 1, opacity: 1 } }}
+                  transition={{ duration: 0.55 }} />
+              </svg>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <StatusPill order={order} />
+                <div className="flex items-center gap-1.5">
+                  <button onClick={() => setSelected(order)} title="مشاهده سفارش" className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400">
+                    <Eye size={14} />
+                  </button>
 
                 {!order.workflow_id && order.status === "pending" && (
-                  <div className="mt-2 flex gap-2">
+                  <>
                     <button
                       onClick={() => openDecision(order, "confirmed")}
                       aria-label="تأیید"
-                      className="rounded-lg bg-emerald-600 px-3 py-2 text-white"
+                      className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500"
                     >
                       <CheckCircle2 size={14} />
                     </button>
@@ -452,16 +461,32 @@ export default function CustomerOrdersPage() {
                     <button
                       onClick={() => openDecision(order, "rejected")}
                       aria-label="رد"
-                      className="rounded-lg bg-rose-600 px-3 py-2 text-white"
+                      className="flex h-7 w-7 items-center justify-center rounded-xl bg-red-500/10 text-red-500"
                     >
                       <XCircle size={14} />
                     </button>
-                  </div>
+                  </>
                 )}
+                </div>
               </div>
-            </article>
+              <button onClick={() => setSelected(order)} className="flex flex-col gap-1 break-words text-right">
+                <span className="text-[13.5px] font-extrabold leading-tight text-gray-800 dark:text-gray-100">
+                  #{order.id} · {order.customer_name}
+                </span>
+                <span className="text-[12px] leading-6 text-gray-500 dark:text-gray-400">{money(order.total_price)}</span>
+              </button>
+              {order.workflow_id != null && <WorkflowLink id={order.workflow_id} stage={order.workflow_stage_display} />}
+              <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-black/5 pt-2.5 text-[10.5px] font-bold text-gray-500 dark:border-white/5 dark:text-gray-400 [&>span]:flex [&>span]:items-center [&>span]:gap-1.5 [&>span]:rounded-full [&>span]:border [&>span]:border-black/[.06] [&>span]:bg-black/[.03] [&>span]:px-2.5 [&>span]:py-1 dark:[&>span]:border-white/[.06] dark:[&>span]:bg-white/[.04]">
+                {order.company_name && <span><Building2 size={11} />{order.company_name}</span>}
+                {order.customer_phone && <span><Phone size={11} /><bdi>{order.customer_phone}</bdi></span>}
+                <span><Package size={11} />{order.items.length} قلم</span>
+              </div>
+              <time dateTime={order.created_at} className="text-[10.5px] text-gray-400">
+                {new Date(order.created_at).toLocaleString("fa-IR")}
+              </time>
+            </m.article>
           ))}
-        </div>
+        </m.div>
       )}
 
       {list.totalPages > 1 && (

@@ -234,7 +234,7 @@ export default function TransferRequestManagementPage() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <AnimatePresence mode="popLayout">
             {filteredRequests.map((request, index) => {
               const isPending = request.status === "pending";
@@ -253,7 +253,7 @@ export default function TransferRequestManagementPage() {
                     opacity: { duration: 0.2 },
                     delay: Math.min(index, 8) * 0.03,
                   }}
-                  className="group relative overflow-hidden rounded-[1.2rem] border border-gray-200/70 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.06)] transition-all duration-300 hover:border-gray-300/50 hover:shadow-[0_4px_16px_rgba(15,23,42,0.1)] dark:border-white/[0.07] dark:bg-white/[0.03] dark:shadow-none dark:hover:border-white/[0.12] dark:hover:shadow-[0_0_20px_rgba(99,102,241,0.1)]"
+                  className="group relative flex min-h-[130px] flex-col overflow-hidden rounded-2xl border border-gray-200/70 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.06)] transition-all duration-300 hover:border-gray-300/50 hover:shadow-[0_4px_16px_rgba(15,23,42,0.1)] dark:border-white/[0.07] dark:bg-white/[0.03] dark:shadow-none dark:hover:border-white/[0.12] dark:hover:shadow-[0_0_20px_rgba(99,102,241,0.1)]"
                 >
                   {/* Background gradient accent */}
                   <div
@@ -268,7 +268,7 @@ export default function TransferRequestManagementPage() {
                     }`}
                   />
 
-                  <div className="relative p-4">
+                  <div className="relative flex flex-1 flex-col p-4">
                     {/* Header with status badge */}
                     <div className="mb-3 flex items-start justify-between gap-2">
                       <span
@@ -334,13 +334,13 @@ export default function TransferRequestManagementPage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-2">
+                    <div className="mt-auto flex gap-2 border-t border-gray-100 pt-3 dark:border-white/[0.06]">
                       {isPending ? (
                         <>
                           <button
                             onClick={() => openModal(request, "approve")}
                             disabled={actionLoading === request.id}
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500/10 px-2.5 py-2 text-[10px] font-bold text-emerald-600 transition-all hover:bg-emerald-500/20 disabled:opacity-50 dark:bg-emerald-500/15 dark:text-emerald-400 dark:hover:bg-emerald-500/25"
+                            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 px-2.5 py-2 text-[10px] font-bold text-emerald-600 transition-all hover:bg-emerald-500/20 disabled:opacity-50 dark:bg-emerald-500/15 dark:text-emerald-400 dark:hover:bg-emerald-500/25"
                           >
                             {actionLoading === request.id ? (
                               <Loader size={11} className="animate-spin" />
@@ -354,7 +354,7 @@ export default function TransferRequestManagementPage() {
                           <button
                             onClick={() => openModal(request, "reject")}
                             disabled={actionLoading === request.id}
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-rose-500/10 px-2.5 py-2 text-[10px] font-bold text-rose-600 transition-all hover:bg-rose-500/20 disabled:opacity-50 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
+                            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-500/10 px-2.5 py-2 text-[10px] font-bold text-rose-600 transition-all hover:bg-rose-500/20 disabled:opacity-50 dark:bg-rose-500/15 dark:text-rose-400 dark:hover:bg-rose-500/25"
                           >
                             {actionLoading === request.id ? (
                               <Loader size={11} className="animate-spin" />
@@ -369,7 +369,7 @@ export default function TransferRequestManagementPage() {
                       ) : (
                         <button
                           onClick={() => openModal(request, "view")}
-                          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-indigo-500/10 px-2.5 py-2 text-[10px] font-bold text-indigo-600 transition-all hover:bg-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-400 dark:hover:bg-indigo-500/25"
+                          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-500/10 px-2.5 py-2 text-[10px] font-bold text-indigo-600 transition-all hover:bg-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-400 dark:hover:bg-indigo-500/25"
                         >
                           <Eye size={11} />
                           مشاهده

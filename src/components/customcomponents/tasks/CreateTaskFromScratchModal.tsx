@@ -4,6 +4,7 @@ import { notifySalesOrderCreated } from "@/components/order-workflow/salesOrderN
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check, Loader, AlertCircle, ArrowRight, User, Briefcase, ClipboardList, Upload, Paperclip, UserPlus } from "lucide-react";
+import { listAll } from "@/lib/api/_core";
 import axiosInstance from "@/lib/axiosInstance";
 import { apiRoutes } from "@/lib/apiRoutes";
 import { SourceSelect, NiceSelect, STATUS_OPTIONS, normalizePhoneNumber, getCustomersList, type CaseResource } from "@/components/user/customer/AddCustomerModal";
@@ -127,9 +128,9 @@ export default function CreateTaskFromScratchModal({ onClose, onSuccess }: Props
     const createdCaseId = useRef<number | null>(null);
 
     useEffect(() => {
-        axiosInstance.get("/department/api/v1/department/list/").then((r) => setDepartments(extractList<Department>(r.data))).catch(() => setDepartments([]));
-        axiosInstance.get("/department/api/v1/department_step/").then((r) => setSteps(extractList<DepartmentStep>(r.data))).catch(() => setSteps([]));
-        axiosInstance.get("/department/api/v1/department_employee/list/").then((r) => setEmployees(extractList<DepartmentEmployee>(r.data))).catch(() => setEmployees([]));
+        listAll<Department>("/department/api/v1/department/list/").then(setDepartments).catch(() => setDepartments([]));
+        listAll<DepartmentStep>("/department/api/v1/department_step/").then(setSteps).catch(() => setSteps([]));
+        listAll<DepartmentEmployee>("/department/api/v1/department_employee/list/").then(setEmployees).catch(() => setEmployees([]));
     }, []);
 
     useEffect(() => { setSelectedEmployees([]); setTaskStep(null); }, [department]);

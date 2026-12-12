@@ -88,7 +88,7 @@ interface SentTaskCardProps {
 function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false }: SentTaskCardProps) {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
-    const userId = useAuthStore((state) => state.userId);
+    const username = useAuthStore((state) => state.username);
     const [timeModalOpen, setTimeModalOpen] = useState(false);
     const [deadlineModalOpen, setDeadlineModalOpen] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
@@ -111,15 +111,7 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
     const status = (task.status as InternalTaskStatus) || "in_progress";
     const statusConfig = STATUS_CONFIG[status] ?? STATUS_CONFIG.in_progress;
     const isActiveTask = !["completed", "cancelled", "sold"].includes(status);
-    const latestAttachment = Array.isArray(task.attachments)
-        ? task.attachments.reduce<InternalTask["attachments"][number] | null>(
-            (latest, attachment) => !latest || Number(attachment.id) > Number(latest.id) ? attachment : latest, null)
-        : null;
-    const latestAttachmentAt = latestAttachment ? Date.parse(latestAttachment.created_at) : NaN;
-    const taskUpdatedAt = Date.parse(task.updated_at);
-    const hasResponse = isActiveTask && latestAttachment !== null && userId !== null &&
-        Number(latestAttachment.uploaded_by) !== Number(userId) &&
-        (Number.isNaN(taskUpdatedAt) || Number.isNaN(latestAttachmentAt) || latestAttachmentAt >= taskUpdatedAt - 10_000);
+    const canComplete = isActiveTask && !!username?.trim() && username.trim() === task.created_by.trim();
     const urgency = isActiveTask ? getDeadlineUrgency(stepDeadline.deadline) : null;
     const accent = urgency && urgency !== "normal" ? URGENCY_ACCENT[urgency] : null;
 
@@ -142,7 +134,7 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
             await onDelete(task.id);
             setShowConfirm(false);
         } catch {
-            setDeleteError("خطا در حذف تیکت. دوباره تلاش کنید.");
+            setDeleteError("خطا در حذف درخواست داخلی. دوباره تلاش کنید.");
         } finally {
             setDeleting(false);
         }
@@ -251,17 +243,17 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
                     )}
                 </div>
 
-                {isActiveTask && hasResponse && (
+                {canComplete && (
                     <div className="flex gap-2">
                         <button type="button" onClick={() => setActionModal("complete")} className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 text-[10.5px] font-extrabold text-white transition-opacity hover:opacity-90"><CheckCircle2 size={13} />تأیید انجام</button>
-                        <button type="button" onClick={() => setActionModal("cancel")} className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-500 text-[10.5px] font-extrabold text-white transition-opacity hover:opacity-90"><Ban size={13} />لغو تیکت</button>
+                        <button type="button" onClick={() => setActionModal("cancel")} className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-500 text-[10.5px] font-extrabold text-white transition-opacity hover:opacity-90"><Ban size={13} />لغو درخواست داخلی</button>
                     </div>
                 )}
 
                 {!isActiveTask && (
                     <button type="button" onClick={() => void handleReopen()} disabled={reopening}
                         className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-amber-500 text-[10.5px] font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
-                        {reopening ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}بازگشایی تیکت
+                        {reopening ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}بازگشایی درخواست داخلی
                     </button>
                 )}
                 <TaskCreationFooter task={task} />
@@ -278,12 +270,12 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
                             <div className="flex items-center justify-between px-8 pb-6 pt-8">
                                 <div className="flex items-center gap-2.5">
                                     <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 dark:bg-red-500/10"><Trash2 size={15} className="text-red-500" /></div>
-                                    <div><h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">حذف تیکت</h3><p className="mt-0.5 text-[11px] text-gray-400">این عملیات قابل بازگشت نیست</p></div>
+                                    <div><h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">حذف درخواست داخلی</h3><p className="mt-0.5 text-[11px] text-gray-400">این عملیات قابل بازگشت نیست</p></div>
                                 </div>
                                 <button type="button" onClick={closeConfirm} disabled={deleting} className="flex h-8 w-8 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-white/[.05]"><X size={15} /></button>
                             </div>
                             <div className="px-8 pb-2">
-                                <p className="text-[12.5px] font-semibold leading-6 text-gray-500 dark:text-gray-400">تیکت <span className="font-extrabold text-gray-900 dark:text-white">{task.title}</span> برای همیشه حذف خواهد شد.</p>
+                                <p className="text-[12.5px] font-semibold leading-6 text-gray-500 dark:text-gray-400">درخواست داخلی <span className="font-extrabold text-gray-900 dark:text-white">{task.title}</span> برای همیشه حذف خواهد شد.</p>
                                 {deleteError && <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-red-50 px-3.5 py-3 dark:bg-red-500/10"><ClipboardX size={14} className="mt-0.5 text-red-500" /><p className="text-[11.5px] font-semibold leading-5 text-red-500">{deleteError}</p></div>}
                             </div>
                             <div className="flex items-center gap-2 px-8 pb-8 pt-5">
@@ -295,7 +287,7 @@ function SentTaskCard({ task, index = 0, onDelete, onUpdated, isDeleting = false
                 )}
             </AnimatePresence>
 
-            {actionModal && <InternalTaskActionModal isOpen action={actionModal} task={task} onClose={() => setActionModal(null)} onDone={updatedTask => { onUpdated?.(updatedTask); setActionModal(null); }} />}
+            {canComplete && actionModal && <InternalTaskActionModal isOpen action={actionModal} task={task} onClose={() => setActionModal(null)} onDone={updatedTask => { onUpdated?.(updatedTask); setActionModal(null); }} />}
             <InternalTaskDeadlineModal
                 open={deadlineModalOpen}
                 onClose={() => setDeadlineModalOpen(false)}

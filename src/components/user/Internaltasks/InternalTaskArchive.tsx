@@ -18,7 +18,7 @@ type StatusFilter = "all" | "completed" | "cancelled";
 const TYPE_LABELS: Record<ArchiveTypeFilter, string> = {
     all: "همه انواع",
     routine: "روتین",
-    ticket: "تیکت",
+    ticket: "درخواست داخلی",
 };
 
 const DATE_LABELS: Record<DateFilter, string> = {
@@ -164,7 +164,7 @@ export default function InternalTaskArchive() {
     const setSearch = list.setSearch;
     const loading = list.loading && list.data.length === 0;
     const error = list.error
-        ? "دریافت آرشیو تیکت‌ها با خطا مواجه شد."
+        ? "دریافت آرشیو درخواست‌های داخلی با خطا مواجه شد."
         : null;
 
     
@@ -320,8 +320,8 @@ export default function InternalTaskArchive() {
         <div dir="rtl" className="flex flex-col gap-5">
             <PageHeader
                 icon={Archive}
-                title="بایگانی تیکت‌ها"
-                subtitle={`تیکت‌ها و روتین‌هایی که انجام یا لغو شده‌اند. مجموع: ${toPersianDigits(list.count)} مورد`}
+                title="بایگانی درخواست‌های داخلی"
+                subtitle={`درخواست‌های داخلی و روتین‌هایی که انجام یا لغو شده‌اند. مجموع: ${toPersianDigits(list.count)} مورد`}
                 search={{ value: search, onChange: setSearch, placeholder: "جستجو بر اساس عنوان، شماره یا نام فرد" }}
             />
 
@@ -382,7 +382,7 @@ export default function InternalTaskArchive() {
                             options={[
                                 { value: "all", label: "همه", count: tasks.length },
                                 { value: "routine", label: "روتین", count: routineCount },
-                                { value: "ticket", label: "تیکت", count: ticketCount },
+                                { value: "ticket", label: "درخواست داخلی", count: ticketCount },
                             ]}
                         />
 

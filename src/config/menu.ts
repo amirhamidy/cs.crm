@@ -17,8 +17,6 @@ import {
   ShoppingCart,
   ShieldCheck,
   CreativeCommonsIcon,
-  Factory,
-  ArrowLeftRight,
 } from "lucide-react";
 import { FileSignature } from "lucide-react";
 import { LucideIcon } from "lucide-react";
@@ -46,11 +44,6 @@ export const adminMenuItems: MenuItem[] = [
     href: "/admin/tasks",
   },
   {
-    icon: ArrowLeftRight,
-    label: "درخواست‌های انتقال",
-    href: "/admin/transfer-requests",
-  },
-  {
     icon: Archive,
     label: "بایگانی وظایف",
     href: "/admin/archive",
@@ -62,12 +55,12 @@ export const adminMenuItems: MenuItem[] = [
   },
   {
     icon: MessageSquareText,
-    label: "تیکت به کاربران",
+    label: "درخواست داخلی به کاربران",
     href: "/admin/staffConversation",
   },
   {
     icon: Archive,
-    label: "بایگانی تیکت‌ها",
+    label: "بایگانی درخواست‌های داخلی",
     href: "/admin/Ticketarchive",
   },
   {
@@ -119,11 +112,6 @@ export const adminMenuItems: MenuItem[] = [
     icon: BarChart3,
     label: "آمار و عملکرد",
     href: "/admin/performance",
-  },
-  {
-    icon: Factory,
-    label: "تولید",
-    href: "/admin/production/machines",
   },
   {
     icon: ClipboardCheck,
@@ -180,17 +168,17 @@ export const userMenuItems: MenuItem[] = [
   },
   {
     icon: Ticket,
-    label: "تیکت ارسال شده",
+    label: "درخواست داخلی (ارسالی)",
     href: "/user/Ticketsent",
   },
   {
     icon: Ticket,
-    label: "تیکت دریافت شده",
+    label: "درخواست داخلی (دریافتی)",
     href: "/user/Ticketreceipt",
   },
   {
     icon: Archive,
-    label: "بایگانی تیکت‌ها",
+    label: "بایگانی درخواست‌های داخلی",
     href: "/user/Ticketarchive",
   },
   {

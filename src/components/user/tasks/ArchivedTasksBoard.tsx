@@ -14,6 +14,8 @@ interface ArchiveTask {
     id: number;
     task_id: number;
     title: string;
+    description?: string;
+    comments_count?: number;
     status: "completed" | "cancelled" | "sold";
     case_id: number | null;
     case_title: string;

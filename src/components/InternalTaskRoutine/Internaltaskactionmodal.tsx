@@ -45,26 +45,26 @@ export default function InternalTaskActionModal({
 
     const config = isComplete
         ? {
-            title: "تکمیل تیکت",
+            title: "تکمیل درخواست داخلی",
             subtitle: "در صورت نیاز یادداشت و فایل نهایی را ثبت کن",
             icon: <CheckCircle2 size={15} className="text-emerald-500" />,
             iconBg: "rgba(16,185,129,0.12)",
             buttonGradient: "linear-gradient(135deg, #10b981, #059669)",
             buttonShadow: "0 4px 14px rgba(16,185,129,0.3)",
-            submitLabel: "تکمیل تیکت",
+            submitLabel: "تکمیل درخواست داخلی",
             loadingLabel: "در حال ثبت...",
-            errorLabel: "خطا در تکمیل تیکت",
+            errorLabel: "خطا در تکمیل درخواست داخلی",
         }
         : {
-            title: "لغو تیکت",
+            title: "لغو درخواست داخلی",
             subtitle: "در صورت نیاز یادداشت و فایل اضافه کن",
             icon: <Ban size={15} className="text-red-500" />,
             iconBg: "rgba(239,68,68,0.12)",
             buttonGradient: "linear-gradient(135deg, #ef4444, #dc2626)",
             buttonShadow: "0 4px 14px rgba(239,68,68,0.3)",
-            submitLabel: "لغو تیکت",
+            submitLabel: "لغو درخواست داخلی",
             loadingLabel: "در حال لغو...",
-            errorLabel: "خطا در لغو تیکت",
+            errorLabel: "خطا در لغو درخواست داخلی",
         };
 
     async function handleSubmit(e: React.FormEvent) {

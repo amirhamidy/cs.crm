@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Clock3, Loader2, RefreshCw, ShieldCheck, ShoppingCart, UserCheck, Users, XCircle, type LucideIcon } from "lucide-react";
+import { listAll } from "@/lib/api/_core";
 import axiosInstance from "@/lib/axiosInstance";
 import { toPersianDigits } from "@/lib/jalali";
 import type { ApiPurchasingEmployee, ApiPurchasingStep, ApiPurchasingTask, ApiTaskAttachment } from "@/types/purchasing";
@@ -15,8 +16,6 @@ import PurchasingCreateTaskModal from "./PurchasingCreateTaskModal";
 import PurchasingDeleteModal from "./PurchasingDeleteModal";
 import { usePurchasingAccess } from "@/hooks/usePurchasingAccess";
 
-const normalizeList = <T,>(value: unknown): T[] =>
-    Array.isArray(value) ? (value as T[]) : ((value as { results?: T[] } | null)?.results ?? []);
 
 function errorText(error: unknown, fallback: string) {
     const data = (error as { response?: { data?: { detail?: string; message?: string } } }).response?.data;
@@ -62,15 +61,15 @@ export default function PurchasingPage() {
         setError("");
         try {
             const [e, s, t, a] = await Promise.all([
-                axiosInstance.get("/purchasing/api/v1/employees/"),
-                axiosInstance.get("/purchasing/api/v1/steps/"),
-                axiosInstance.get("/purchasing/api/v1/tasks/"),
-                axiosInstance.get("/purchasing/api/v1/task-attachments/"),
+                listAll<ApiPurchasingEmployee>("/purchasing/api/v1/employees/"),
+                listAll<ApiPurchasingStep>("/purchasing/api/v1/steps/"),
+                listAll<ApiPurchasingTask>("/purchasing/api/v1/tasks/"),
+                listAll<ApiTaskAttachment>("/purchasing/api/v1/task-attachments/"),
             ]);
-            setEmployees(normalizeList<ApiPurchasingEmployee>(e.data));
-            setSteps(normalizeList<ApiPurchasingStep>(s.data).sort((x, y) => x.order - y.order));
-            setTasks(normalizeList<ApiPurchasingTask>(t.data));
-            setAttachments(normalizeList<ApiTaskAttachment>(a.data));
+            setEmployees(e);
+            setSteps(s.sort((x, y) => x.order - y.order));
+            setTasks(t);
+            setAttachments(a);
         } catch (err) {
             setError(errorText(err, "دریافت اطلاعات خرید انجام نشد"));
         } finally {
@@ -262,7 +261,6 @@ export default function PurchasingPage() {
             <PurchasingCreateTaskModal
                 open={createTaskModalOpen}
                 steps={steps}
-                tasks={tasks}
                 onClose={() => setCreateTaskModalOpen(false)}
                 onSaved={() => {
                     setCreateTaskModalOpen(false);

@@ -265,7 +265,7 @@ export default function UserTaskCard({
 
 
     const canTransfer =
-        isActive && !task.order_workflow_id && !task.pending_transfer && staffId > 0 && assigneeIds.includes(Number(staffId));
+        isActive && !task.order_workflow_id && staffId > 0 && assigneeIds.includes(Number(staffId));
 
     const deadline = formatJalali(schedule.deadline);
     const started = formatJalali(schedule.started_at);
@@ -512,6 +512,8 @@ export default function UserTaskCard({
             );
 
             const soldForm = new FormData();
+            if (data.note.trim()) soldForm.append("note", data.note.trim());
+            if (data.file) soldForm.append("files", data.file);
 
             soldForm.append("score", String(data.score));
             soldForm.append("score_reason", data.score_reason);
@@ -586,12 +588,6 @@ export default function UserTaskCard({
                                         : "در حال انجام"}
                         </span>
 
-                        {task.pending_transfer && (
-                            <span className="flex items-center gap-1 rounded-full px-2 py-1 text-[9.5px] font-extrabold bg-purple-500/10 text-purple-500">
-                                <Clock3 size={9} />
-                                در انتظار تأیید انتقال
-                            </span>
-                        )}
                     </div>
 
                     <button
@@ -601,6 +597,9 @@ export default function UserTaskCard({
                     >
                         <History size={11} />
                         تاریخچه
+                        {typeof task.comments_count === "number" && task.comments_count > 0 && (
+                            <span className="rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[8px]">{task.comments_count}</span>
+                        )}
                     </button>
                 </div>
 
@@ -836,7 +835,7 @@ export default function UserTaskCard({
                                     color="accent"
                                     accentColor="#f59e0b"
                                     icon={<StickyNote size={13} />}
-                                    label="ثبت یادداشت"
+                                    label={typeof task.comments_count === "number" && task.comments_count > 0 ? `ثبت یادداشت (${task.comments_count})` : "ثبت یادداشت"}
                                     full
                                 />
 

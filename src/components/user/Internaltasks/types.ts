@@ -1,5 +1,6 @@
 export interface EmployeeRef {
   id: number;
+  username?: string;
   full_name: string;
 }
 
