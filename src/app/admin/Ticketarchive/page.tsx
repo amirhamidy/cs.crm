@@ -1,5 +1,1 @@
-import InternalTaskArchive from "@/components/user/Internaltasks/InternalTaskArchive";
-
-export default function TicketArchivePage() {
-    return <InternalTaskArchive />;
-}
+export { default } from "@/app/user/Ticketarchive/page";
