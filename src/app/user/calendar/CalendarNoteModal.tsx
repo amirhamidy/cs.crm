@@ -176,7 +176,8 @@ export default function CalendarNoteModal({ isOpen, onClose, selectedDate, notes
     const dayEvents = useMemo(() => events.filter((e) => isEventOnDate(e, selectedKey)), [events, selectedKey]);
     const past = isPastDay(selectedDate);
     const holiday = isCalendarHoliday(selectedDate);
-    const disabled = past;
+    const isToday = !!selectedDate && selectedKey === toDateKey(new Date());
+    const disabled = !isToday;
     const holidayText = selectedDate ? (isFriday(selectedDate) ? "جمعه" : isIranHoliday(selectedDate) ? "تعطیل رسمی" : "") : "";
 
     const handleSubmit = async () => {
@@ -197,6 +198,7 @@ export default function CalendarNoteModal({ isOpen, onClose, selectedDate, notes
     };
 
     const handleDelete = async (id: number) => {
+        if (disabled) return;
         setDeletingId(id);
         try {
             await axiosInstance.delete(`/note/api/v1/${id}/delete/`);
@@ -275,7 +277,7 @@ export default function CalendarNoteModal({ isOpen, onClose, selectedDate, notes
                                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                                 <span className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[9.5px] font-bold ${style.bg} ${style.text} ${style.border}`}><Tag size={10} />{getTypeLabel(event.type)}</span>
                                                 <span className="rounded-lg bg-slate-500/10 px-2 py-1 text-[9px] font-bold text-slate-400">#{event.id}</span>
-{getEventType(event.type) === "note" && <button type="button" aria-label="حذف یادداشت" onClick={() => handleDelete(event.id)} disabled={deletingId === event.id} className="mr-auto flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-rose-500/10 disabled:opacity-50">{deletingId === event.id ? <Loader2 size={14} className="animate-spin text-rose-500" /> : <Trash2 size={14} className="text-rose-500" />}</button>}
+                                                {getEventType(event.type) === "note" && !disabled && <button type="button" aria-label="حذف یادداشت" onClick={() => handleDelete(event.id)} disabled={deletingId === event.id} className="mr-auto flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-rose-500/10 disabled:opacity-50">{deletingId === event.id ? <Loader2 size={14} className="animate-spin text-rose-500" /> : <Trash2 size={14} className="text-rose-500" />}</button>}
                                             </div>
                                             <div className="mt-3 grid grid-cols-2 gap-2">
                                                 {[["شروع", event.start], ["پایان", event.end]].map(([label, value]) => (
@@ -332,9 +334,9 @@ export default function CalendarNoteModal({ isOpen, onClose, selectedDate, notes
                                                         <p className="whitespace-pre-wrap break-words text-[11.5px] font-semibold leading-7 text-slate-700 dark:text-slate-200">{note.description}</p>
                                                         {note.created_at && <p className="mt-2 text-[9px] font-medium text-slate-400">{formatEventDate(note.created_at)}</p>}
                                                     </div>
-                                                    <button type="button" aria-label="حذف یادداشت" onClick={() => handleDelete(note.id)} disabled={deletingId === note.id} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:bg-rose-500/10 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-400">
+                                                    {!disabled && <button type="button" aria-label="حذف یادداشت" onClick={() => handleDelete(note.id)} disabled={deletingId === note.id} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:bg-rose-500/10 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-400">
                                                         {deletingId === note.id ? <Loader2 size={15} className="animate-spin text-rose-500" /> : <Trash2 size={15} className="text-rose-500" />}
-                                                    </button>
+                                                    </button>}
                                                 </div>
                                             </motion.div>
                                         ))}
@@ -349,8 +351,19 @@ export default function CalendarNoteModal({ isOpen, onClose, selectedDate, notes
                                 <textarea
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
-                                    onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) handleSubmit(); }}
-                                    placeholder={disabled ? "برای روزهای گذشته امکان ثبت یادداشت وجود ندارد" : "یادداشت این روز را بنویسید..."}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                                            e.preventDefault();
+                                            handleSubmit();
+                                        }
+                                    }}
+                                    placeholder={
+                                        disabled
+                                            ? past
+                                                ? "برای روزهای گذشته امکان ثبت یادداشت وجود ندارد"
+                                                : "یادداشت فقط برای امروز قابل ثبت است"
+                                            : "یادداشت امروز را بنویسید..."
+                                    }
                                     rows={3}
                                     disabled={disabled}
                                     className="w-full resize-none rounded-2xl border border-blue-200/70 bg-white/80 py-3 pl-16 pr-4 text-[12.5px] leading-7 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500/60 focus:ring-4 focus:ring-blue-500/15 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-100"
@@ -371,4 +384,4 @@ export default function CalendarNoteModal({ isOpen, onClose, selectedDate, notes
             )}
         </AnimatePresence>
     );
-} 
+}

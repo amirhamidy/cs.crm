@@ -149,6 +149,7 @@ function DayPanel({ onClose, selectedDate, notes, events, onCreated, onDeleted }
         } finally { setSubmitting(false); }
     };
     const handleDelete = async (id: number) => {
+        if (!canWrite) return;
         setDeletingId(id);
         setError("");
         try {
@@ -196,7 +197,7 @@ function DayPanel({ onClose, selectedDate, notes, events, onCreated, onDeleted }
                                         <span className={`flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold ${style.bg} ${style.text} ${style.border}`}><Tag size={10} />{getTypeLabel(event.type)}</span>
                                         {ongoing && <span className="flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />در جریان</span>}
                                         <span className="rounded-lg bg-black/5 px-2 py-0.5 text-[9.5px] font-bold text-gray-500 dark:bg-white/5 dark:text-gray-400">#{event.id}</span>
-{getEventType(event.type) === "note" && <button type="button" aria-label="حذف یادداشت" onClick={() => handleDelete(event.id)} disabled={deletingId === event.id} className="mr-auto flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-rose-500/10 disabled:opacity-50">{deletingId === event.id ? <Loader2 size={14} className="animate-spin text-rose-500" /> : <Trash2 size={14} className="text-rose-500" />}</button>}
+                                        {getEventType(event.type) === "note" && canWrite && <button type="button" aria-label="حذف یادداشت" onClick={() => handleDelete(event.id)} disabled={deletingId === event.id} className="mr-auto flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-rose-500/10 disabled:opacity-50">{deletingId === event.id ? <Loader2 size={14} className="animate-spin text-rose-500" /> : <Trash2 size={14} className="text-rose-500" />}</button>}
                                     </div>
                                     <div className="mt-3 grid grid-cols-2 gap-2">
                                         {[["شروع", event.start], ["پایان", event.end]].map(([label, value]) => <div key={label} className="flex items-center gap-2 rounded-xl bg-black/[0.04] px-2.5 py-2 dark:bg-white/[0.04]"><Clock3 size={12} className="shrink-0 text-indigo-500" /><div className="min-w-0"><p className="text-[9px] font-bold text-gray-500 dark:text-gray-400">{label}</p><p className="truncate text-[10.5px] font-bold text-gray-700 dark:text-gray-300">{formatEventDate(value)}</p></div></div>)}
@@ -212,7 +213,7 @@ function DayPanel({ onClose, selectedDate, notes, events, onCreated, onDeleted }
                             <h4 className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-gray-800 dark:text-gray-100"><StickyNote size={13} className="text-emerald-500" />یادداشت‌ها</h4>
                             {dayNotes.length === 0 ? <div className={EMPTY_BOX}>هنوز یادداشتی برای این روز نوشته نشده</div> : <AnimatePresence initial={false} mode="popLayout">{dayNotes.map((note) => <motion.div key={note.id} initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: -24, scale: 0.97 }} transition={{ duration: 0.2 }} className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.06] p-4">
                                 <div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><p className="whitespace-pre-wrap break-words text-[12px] font-semibold leading-7 text-gray-700 dark:text-gray-200">{note.description}</p>{note.created_at && <p className="mt-2 text-[9.5px] font-medium text-gray-500 dark:text-gray-400">{formatEventDate(note.created_at)}</p>}</div>
-                                    <button type="button" aria-label="حذف یادداشت" onClick={() => handleDelete(note.id)} disabled={deletingId === note.id} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-rose-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60 disabled:opacity-50">{deletingId === note.id ? <Loader2 size={15} className="animate-spin text-rose-500" /> : <Trash2 size={15} className="text-rose-500" />}</button>
+                                    {canWrite && <button type="button" aria-label="حذف یادداشت" onClick={() => handleDelete(note.id)} disabled={deletingId === note.id} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-rose-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60 disabled:opacity-50">{deletingId === note.id ? <Loader2 size={15} className="animate-spin text-rose-500" /> : <Trash2 size={15} className="text-rose-500" />}</button>}
                                 </div>
                             </motion.div>)}</AnimatePresence>}
                         </section>
