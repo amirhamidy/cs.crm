@@ -742,7 +742,7 @@ export default function WarehouseEmployeeTaskCard({
                                                                     ? "دلیل انجام نشدن وظیفه را وارد کنید..."
                                                                     : "توضیحات مربوط به انجام وظیفه..."
                                                             }
-                                                            className="w-full resize-none rounded-[1.1rem] border border-gray-100 bg-gray-50 px-4 py-3 text-[12.5px] font-bold leading-6 text-gray-900 outline-none transition-all placeholder:text-[11.5px] placeholder:font-medium placeholder:text-gray-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/[0.07] disabled:opacity-60 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-white dark:placeholder:text-white/20 dark:focus:border-blue-500/50"
+                                                            className="w-full resize-none rounded-[1.1rem] border border-gray-100 bg-gray-50 px-4 py-3 text-[12.5px] font-bold leading-6 text-gray-900 outline-none transition-all placeholder:text-[11.5px] placeholder:font-medium placeholder:text-gray-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/[0.07] disabled:opacity-60 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-white dark:placeholder:text-white/20 dark:focus:border-blue-500/50 dark:focus:bg-white/[0.03] dark:focus:text-white"
                                                         />
                                                     </div>
 

@@ -103,7 +103,7 @@ const FloatingInput = forwardRef<HTMLInputElement, FloatingInputProps>(
                     inputMode={numeric ? "decimal" : undefined}
                     autoComplete="new-password"
                     onChange={handleChange}
-                    className={`peer w-full border border-gray-200 rounded-4xl px-5 py-3.5 text-sm text-black outline-none transition-all duration-200 focus:border-gray-400 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:focus:border-blue-500 ${className}`}
+                    className={`peer w-full border border-gray-200 rounded-4xl px-5 py-3.5 text-sm text-black outline-none transition-all duration-200 focus:border-gray-400 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:focus:border-blue-500 dark:focus:bg-white/[0.04] dark:focus:text-white ${className}`}
                     {...props}
                 />
                 <label

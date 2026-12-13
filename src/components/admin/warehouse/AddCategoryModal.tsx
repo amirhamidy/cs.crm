@@ -111,7 +111,7 @@ export default function AddCategoryModal({
                                     setError("");
                                 }}
                                 placeholder="مثال: آهن آلات"
-                                className="w-full rounded-2xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white"
+                                className="w-full rounded-2xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-white dark:focus:bg-white/[0.04] dark:focus:text-white"
                                 dir="rtl"
                             />
                             {error && <p className="mt-2 text-[11px] font-semibold text-red-500">{error}</p>}

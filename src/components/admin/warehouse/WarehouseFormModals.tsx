@@ -8,7 +8,7 @@ import type { ApiWarehouse } from "@/types/warehouse";
 
 import { BusyContent } from "@/components/ui/Button";
 const inputClass =
-    "h-11 w-full rounded-2xl border border-gray-200 bg-white px-3 text-[13px] font-bold text-gray-900 outline-none transition-colors focus:border-indigo-500 dark:border-white/10 dark:bg-white/5 dark:text-white";
+    "h-11 w-full rounded-2xl border border-gray-200 bg-white px-3 text-[13px] font-bold text-gray-900 outline-none transition-colors focus:border-indigo-500 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:bg-white/5 dark:focus:text-white";
 
 function Shell({
     open,
@@ -37,7 +37,7 @@ function Shell({
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 10 }}
                         onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl dark:bg-gray-900"
+                        className="w-full max-w-sm rounded-[2rem] border border-gray-100 bg-white p-5 shadow-xl dark:border-white/[0.06] dark:bg-[#111827]"
                     >
                         {children}
                     </motion.div>
