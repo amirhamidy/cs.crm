@@ -3,6 +3,7 @@
 import { useEffect, useState, forwardRef, InputHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, FolderOpen, CheckCircle2, Loader, AlertCircle } from "lucide-react";
+import { casesApi } from "@/lib/api/cases";
 import axiosInstance from "@/lib/axiosInstance";
 import type { CaseItem } from "@/types/case";
 import type { Customer } from "@/types/customer";
@@ -87,15 +88,33 @@ export default function EditCaseModal({
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
+    const [attempt, setAttempt] = useState(0);
+
     useEffect(() => {
-        if (isOpen && caseItem) {
-            setTitle(caseItem.title || "");
-            setDescription(caseItem.description || "");
-            setSubmitting(false);
-            setSuccess(false);
-            setError(null);
-        }
-    }, [isOpen, caseItem]);
+        if (!isOpen || !caseItem) return;
+        let cancelled = false;
+        setLoadState("loading");
+        setTitle(caseItem.title ?? "");
+        setDescription(caseItem.description ?? "");
+        setSubmitting(false);
+        setSuccess(false);
+        setError(null);
+
+        casesApi.get(caseItem.id).then((detail) => {
+            if (cancelled) return;
+            if (detail.description === undefined) {
+                setLoadState("failed");
+                return;
+            }
+            setTitle(detail.title ?? caseItem.title);
+            setDescription(detail.description ?? "");
+            setLoadState("ready");
+        }).catch(() => {
+            if (!cancelled) setLoadState("failed");
+        });
+        return () => { cancelled = true; };
+    }, [isOpen, caseItem, attempt]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -112,7 +131,8 @@ export default function EditCaseModal({
         onClose();
     };
 
-    const canSubmit = Boolean(title.trim() && caseItem?.id && !submitting);
+    const locked = loadState !== "ready" || submitting || success;
+    const canSubmit = Boolean(title.trim() && caseItem?.id && !locked);
 
     const handleSubmit = async (e?: React.FormEvent) => {
         e?.preventDefault();
@@ -139,6 +159,7 @@ export default function EditCaseModal({
                 description: description.trim(),
             };
 
+            casesApi.invalidate();
             setSuccess(true);
             setTimeout(() => {
                 setSuccess(false);
@@ -173,7 +194,7 @@ export default function EditCaseModal({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 16 }}
                         transition={{ duration: 0.35, ease: "easeOut" }}
-                        className="w-full max-w-sm overflow-hidden rounded-[2rem] border border-gray-100 bg-white shadow-sm dark:border-white/[0.06] dark:bg-[#0f172a]"
+                        className="max-h-[94dvh] w-full max-w-sm overflow-y-auto rounded-[2rem] border border-gray-100 bg-white shadow-sm dark:border-white/[0.06] dark:bg-[#0f172a]"
                         onClick={(e) => e.stopPropagation()}
                         dir="rtl"
                     >
@@ -210,7 +231,7 @@ export default function EditCaseModal({
                                     setTitle(e.target.value);
                                     setError(null);
                                 }}
-                                disabled={submitting || success}
+                                disabled={locked}
                                 dir="rtl"
                             />
 
@@ -222,9 +243,23 @@ export default function EditCaseModal({
                                     setDescription(e.target.value);
                                     setError(null);
                                 }}
-                                disabled={submitting || success}
+                                disabled={locked}
                                 dir="rtl"
                             />
+
+                            {loadState === "loading" && (
+                                <p role="status" className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-300">
+                                    <Loader size={14} className="animate-spin" /> دریافت اطلاعات پرونده…
+                                </p>
+                            )}
+                            {loadState === "failed" && (
+                                <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-xs text-red-600 dark:text-red-400">
+                                    دریافت اطلاعات پرونده ناموفق بود.
+                                    <button type="button" className="font-bold underline" onClick={() => setAttempt(n => n + 1)}>
+                                        تلاش مجدد
+                                    </button>
+                                </div>
+                            )}
 
                             <AnimatePresence>
                                 {error && (

@@ -36,6 +36,11 @@ interface Props {
     onUpdated: () => void;
 }
 
+function displayValue(value: string | number | null | undefined) {
+    const text = String(value ?? "").trim();
+    return /^(null|undefined|nan|infinity)$/i.test(text) ? "" : text;
+}
+
 export default function PurchasingTaskCard({
     task,
     index,
@@ -89,27 +94,20 @@ export default function PurchasingTaskCard({
 
     const filesCount = attachments.length;
 
-    const productName =
-        (task as ApiPurchasingTask & {
-            product_name?: string | null;
-        }).product_name || `محصول #${task.product}`;
-
-    const warehouseId = (
-        task as ApiPurchasingTask & {
-            warehouse?: number | null;
-        }
-    ).warehouse;
-
-    const warehouseName =
-        (task as ApiPurchasingTask & {
-            warehouse_name?: string | null;
-        }).warehouse_name ||
-        (warehouseId != null ? `انبار #${warehouseId}` : "انبار نامشخص");
-
-    const warehouseCode =
-        (task as ApiPurchasingTask & {
-            warehouse_code?: string | null;
-        }).warehouse_code;
+    const productName = displayValue(task.product_name) ||
+        (displayValue(task.product) ? `محصول #${task.product}` : "محصول نامشخص");
+    const warehouseName = displayValue(task.warehouse_name) ||
+        (displayValue(task.warehouse) ? `انبار #${task.warehouse}` : "انبار نامشخص");
+    const warehouseCode = displayValue(task.warehouse_code);
+    const title = displayValue(task.title);
+    const description = displayValue(task.description);
+    const purchaseQuantity = displayValue(task.purchase_quantity);
+    const currentStock = displayValue(task.current_stock);
+    const stockFields = [
+        { label: "حداقل موجودی", value: displayValue(task.minimum_stock) },
+        { label: "حداکثر موجودی", value: displayValue(task.maximum_stock) },
+        { label: "موجودی پس از عملیات", value: displayValue(task.quantity_after) },
+    ].filter(field => field.value !== "");
 
     const handleComplete = async () => {
         if (!canAct || completing || isCompleted) return;
@@ -187,9 +185,9 @@ export default function PurchasingTaskCard({
                                 </div>
                             </div>
 
-                            {task.title && task.title !== productName && (
+                            {title && title !== productName && (
                                 <p className="mb-2 text-[10.5px] font-semibold leading-5 text-gray-500 dark:text-white/50">
-                                    {task.title}
+                                    {title}
                                 </p>
                             )}
                         </div>
@@ -211,10 +209,10 @@ export default function PurchasingTaskCard({
                         </div>
                     </div>
 
-                    {task.description && (
+                    {description && (
                         <div className="mb-3 rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/[0.035]">
                             <p className="whitespace-pre-wrap break-words text-[10px] font-medium leading-5 text-gray-500 dark:text-white/50">
-                                {task.description}
+                                {description}
                             </p>
                         </div>
                     )}
@@ -229,7 +227,7 @@ export default function PurchasingTaskCard({
                             </div>
 
                             <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
-                                {currentStep?.title || "نامشخص"}
+                                {displayValue(currentStep?.title) || "نامشخص"}
                             </p>
                         </div>
 
@@ -242,15 +240,11 @@ export default function PurchasingTaskCard({
                             </div>
 
                             <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
-                                {task.purchase_quantity != null
-                                    ? toPersianDigits(
-                                        task.purchase_quantity
-                                    )
-                                    : "—"}
+                                {purchaseQuantity ? toPersianDigits(purchaseQuantity) : "ثبت نشده"}
                             </p>
                         </div>
 
-                        <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035]">
+                        <div className={`min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035] ${stockFields.length % 2 === 0 ? "col-span-2" : ""}`}>
                             <div className="mb-1 flex items-center gap-1.5 text-gray-400">
                                 <Package size={11} />
                                 <span className="text-[8.5px] font-bold">
@@ -269,36 +263,20 @@ export default function PurchasingTaskCard({
                             )}
                         </div>
 
-                        <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035]">
-                            <div className="mb-1 flex items-center gap-1.5 text-gray-400">
-                                <span className="text-[8.5px] font-bold">حداقل موجودی</span>
+                        {stockFields.map(({ label, value }) => (
+                            <div key={label} className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035]">
+                                <div className="mb-1 text-[8.5px] font-bold text-gray-400">{label}</div>
+                                <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
+                                    {toPersianDigits(value)}
+                                </p>
                             </div>
-                            <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
-                                {toPersianDigits(task.minimum_stock)}
-                            </p>
-                        </div>
-                        <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035]">
-                            <div className="mb-1 flex items-center gap-1.5 text-gray-400">
-                                <span className="text-[8.5px] font-bold">حداکثر موجودی</span>
-                            </div>
-                            <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
-                                {toPersianDigits(task.maximum_stock)}
-                            </p>
-                        </div>
-                        <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035]">
-                            <div className="mb-1 flex items-center gap-1.5 text-gray-400">
-                                <span className="text-[8.5px] font-bold">موجودی پس از عملیات</span>
-                            </div>
-                            <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
-                                {toPersianDigits(task.quantity_after)}
-                            </p>
-                        </div>
+                        ))}
                         <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035]">
                             <div className="mb-1 flex items-center gap-1.5 text-gray-400">
                                 <span className="text-[8.5px] font-bold">منبع</span>
                             </div>
                             <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
-                                {task.source_display || "—"}
+                                {displayValue(task.source_display) || "—"}
                             </p>
                         </div>
                         <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/80 px-2.5 py-2 dark:border-white/[0.04] dark:bg-white/[0.035]">
@@ -306,13 +284,13 @@ export default function PurchasingTaskCard({
                                 <span className="text-[8.5px] font-bold">ایجادکننده</span>
                             </div>
                             <p className="truncate text-[10.5px] font-extrabold text-gray-700 dark:text-gray-200">
-                                {task.created_by_name || "سیستم"}
+                                {displayValue(task.created_by_name) || "سیستم"}
                             </p>
                         </div>
 
                     </div>
 
-                    {task.current_stock != null && (
+                    {currentStock && (
                         <div className="mt-2 flex items-center justify-between rounded-xl bg-blue-500/[0.045] px-3 py-2 dark:bg-blue-500/[0.07]">
                             <div className="flex items-center gap-1.5">
                                 <Package
@@ -326,7 +304,7 @@ export default function PurchasingTaskCard({
                             </div>
 
                             <span className="text-[10.5px] font-extrabold text-blue-600 dark:text-blue-400">
-                                {toPersianDigits(task.current_stock)}
+                                {toPersianDigits(currentStock)}
                             </span>
                         </div>
                     )}
@@ -449,8 +427,8 @@ export default function PurchasingTaskCard({
 
             <TaskHistoryModal
                 open={historyOpen}
-                taskTitle={task.title || productName}
-                taskDescription={task.description}
+                taskTitle={title || productName}
+                taskDescription={description}
                 entries={historyEntries}
                 onClose={() => setHistoryOpen(false)}
                 onRefresh={onUpdated}

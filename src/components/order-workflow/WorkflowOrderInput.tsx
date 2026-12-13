@@ -7,7 +7,7 @@ import { fetchAllPages, fetchPage } from "@/lib/api/_core";
 import { WAREHOUSE_ENDPOINTS } from "@/lib/warehouseApi";
 import { apiMessage } from "@/lib/apiMessage";
 import { toast } from "@/components/notifications/toast";
-import type { ApiProduct } from "@/types/warehouse";
+import type { ApiProduct, ApiStockInfo } from "@/types/warehouse";
 import type { OrderWorkflowDetail, WorkflowMode } from "@/types/orderWorkflow";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -42,6 +42,9 @@ export default function WorkflowOrderInput({
   const [lines, setLines] = useState<Line[]>(() => linesFrom(detail));
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ApiProduct[]>([]);
+  const [stock, setStock] = useState<Map<number, number> | null>(null);
+  const [stockFailed, setStockFailed] = useState(false);
+  const [refresh, setRefresh] = useState(0);
   const [searching, setSearching] = useState(false);
   const [saving, setLocalSaving] = useState(false);
   function setSaving(value: boolean) {
@@ -80,6 +83,40 @@ export default function WorkflowOrderInput({
   }, [query, tab]);
 
   useEffect(() => {
+    if (tab !== "items") return;
+    const controller = new AbortController();
+    setStock(null);
+    setStockFailed(false);
+    fetchAllPages<ApiStockInfo>(({ page }) =>
+      fetchPage<ApiStockInfo>(WAREHOUSE_ENDPOINTS.stock, { page, page_size: 100 }, controller.signal),
+    ).then((rows) => {
+      if (controller.signal.aborted) return;
+      const totals = new Map<number, number>();
+      for (const row of rows) {
+        const id = Number(row.product);
+        const quantity = Number(row.current_quantity);
+        if (!Number.isFinite(quantity) || !id) throw new Error("Invalid stock row");
+        totals.set(id, (totals.get(id) ?? 0) + Math.max(0, quantity));
+      }
+      setStock(totals);
+    }).catch(() => {
+      if (!controller.signal.aborted) setStockFailed(true);
+    });
+    return () => controller.abort();
+  }, [tab, detail.id, refresh]);
+
+  function stockLabel(id: number, requested = 0) {
+    const available = stock?.get(id) ?? 0;
+    const short = available < requested;
+    return (
+      <span className={`block text-[11px] font-medium ${!stock ? "text-gray-500" : short || !available ? "text-red-500" : "text-emerald-600 dark:text-emerald-400"}`}>
+        موجودی: {stock ? fa(available) : stockFailed ? "نامشخص" : "…"}
+        {stock && short && " (کسری موجودی)"}
+      </span>
+    );
+  }
+
+  useEffect(() => {
     if (!file) return setPreview(null);
     const url = URL.createObjectURL(file);
     setPreview(url);
@@ -98,21 +135,40 @@ export default function WorkflowOrderInput({
     setLines((cur) =>
       cur.map((l) => (l.product === id ? { ...l, quantity: String(Math.max(0, Number(l.quantity || 0) + d)) } : l)),
     );
-  const remove = (id: number) => setLines((cur) => cur.filter((l) => l.product !== id));
+  function remove(line: Line) {
+    const remaining = lines.filter((l) => l.product !== line.product);
+    setError("");
+    if (!detail.items?.some((item) => item.product === line.product)) {
+      setLines(remaining);
+      return;
+    }
+    if (!remaining.length) {
+      setError("حذف آخرین قلم ثبت‌شده ممکن نیست. ابتدا کالای جایگزین را اضافه کنید.");
+      return;
+    }
+    if (window.confirm(`«${line.name}» از سفارش حذف و همه تغییرات اقلام باقی‌مانده ثبت شود؟`)) {
+      void saveItems(remaining, line.product);
+    }
+  }
 
-  const invalid = lines.some((l) => !(Number(l.quantity) > 0));
-
-  async function saveItems() {
-    if (!lines.length) return setError("حداقل یک کالا انتخاب کنید");
-    if (invalid) return setError("تعداد هر کالا باید بیشتر از صفر باشد");
+  async function saveItems(next: Line[], removed?: number) {
+    if (!next.length) return setError("حداقل یک کالا انتخاب کنید");
+    if (next.some((l) => !(Number(l.quantity) > 0) || !Number.isFinite(Number(l.quantity)))) {
+      return setError("تعداد هر کالا باید بیشتر از صفر باشد");
+    }
     setSaving(true);
     setError("");
     try {
       const data = await orderWorkflowApi.setItems(
         detail.id,
-        lines.map((l) => ({ product: l.product, quantity: Number(l.quantity) })),
+        next.map((l) => ({ product: l.product, quantity: Number(l.quantity) })),
       );
-      toast.success("اقلام سفارش ثبت شد");
+      if (!data.items?.length || data.items.some((i) => i.product === removed)) {
+        setError("ثبت تغییرات تأیید نشد. سفارش را دوباره بررسی کنید.");
+        return;
+      }
+      setLines(linesFrom(data));
+      toast.success(removed !== undefined ? "کالا از سفارش حذف شد" : "اقلام سفارش ثبت شد");
       onSaved(data);
     } catch (err) {
       setError(apiMessage(err, "ثبت اقلام انجام نشد"));
@@ -201,6 +257,12 @@ export default function WorkflowOrderInput({
 
       {tab === "items" ? (
         <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+          <div className="col-span-full flex items-center justify-between gap-2 text-[11px]">
+            <span role="status">{stockFailed ? "دریافت موجودی انبارها ناموفق بود" : stock ? "مجموع موجودی انبارها" : "در حال دریافت موجودی…"}</span>
+            <button type="button" className="text-indigo-600 dark:text-indigo-300" onClick={() => setRefresh((n) => n + 1)}>
+              {stockFailed ? "تلاش مجدد" : "به‌روزرسانی موجودی"}
+            </button>
+          </div>
           <div className="min-w-0 space-y-2">
             <div className="relative">
               <Search
@@ -232,7 +294,7 @@ export default function WorkflowOrderInput({
                     onClick={() => add(p)}
                     className="flex w-full items-center justify-between gap-2 border-b border-gray-100 px-3 py-2 text-right text-xs last:border-0 hover:bg-indigo-50 dark:border-white/5 dark:hover:bg-indigo-500/10"
                   >
-                    <span className="min-w-0 truncate font-bold text-gray-800 dark:text-gray-100">{p.name}</span>
+                    <span className="min-w-0 truncate font-bold text-gray-800 dark:text-gray-100">{p.name}{stockLabel(p.id)}</span>
                     <span className="flex shrink-0 items-center gap-2 text-[10.5px] text-gray-500">
                       {fa(p.sale_price)} تومان
                       <Plus size={14} className="text-indigo-600" />
@@ -259,7 +321,7 @@ export default function WorkflowOrderInput({
                     className="grid grid-cols-[1fr_auto] items-center gap-1 rounded-xl bg-white p-2 dark:bg-white/5"
                   >
                     <span className="col-span-full min-w-0 text-xs font-bold text-gray-800 dark:text-gray-100">
-                      {l.name}
+                      {l.name}{stockLabel(l.product, Number(l.quantity))}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
@@ -298,8 +360,8 @@ export default function WorkflowOrderInput({
                     </div>
                     <button
                       type="button"
-                      aria-label="حذف کالا"
-                      onClick={() => remove(l.product)}
+                      aria-label={`حذف ${l.name}`}
+                      onClick={() => remove(l)}
                       className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"
                     >
                       <Trash2 size={14} />
@@ -312,13 +374,13 @@ export default function WorkflowOrderInput({
 
           <p className="col-span-full flex items-start gap-2 text-[11px] leading-5 text-gray-500 dark:text-gray-400">
             <Info size={13} className="mt-0.5 shrink-0" />
-            موجودی همین لحظه بررسی می‌شود (رزرو نمی‌شود). بعد از تأیید حسابداری، کالاها خودکار از انبارها برداشته
+            موجودی هنگام ثبت دوباره بررسی می‌شود (رزرو نمی‌شود). بعد از تأیید حسابداری، کالاها خودکار از انبارها برداشته
             می‌شود.
           </p>
 
           <button
             type="button"
-            onClick={saveItems}
+            onClick={() => void saveItems(lines)}
             disabled={saving || !lines.length}
             className="col-span-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
           >

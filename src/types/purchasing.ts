@@ -36,10 +36,10 @@ export interface ApiPurchasingTask {
   process_step: number;
   process_step_title: string;
   process_step_order: number;
-  minimum_stock: number;
-  maximum_stock: number;
-  quantity_after: number;
-  purchase_quantity: number;
+  minimum_stock?: number | string | null;
+  maximum_stock?: number | string | null;
+  quantity_after?: number | string | null;
+  purchase_quantity?: number | string | null;
   status: PurchasingTaskStatus;
   status_display: string;
   created_at: string;
@@ -53,7 +53,7 @@ export interface ApiPurchasingTask {
   created_by_name?: string | null;
   title?: string;
   description?: string;
-  current_stock?: number;
+  current_stock?: number | string | null;
   assigned_to_name?: string;
   assigned_to_username?: string;
 }
