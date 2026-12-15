@@ -4,7 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Loader2, Plus, Minus, SlidersHorizontal } from "lucide-react";
 import { useTheme } from "next-themes";
-import { scoreApi } from "@/lib/api";
+import { range } from '@/components/scores/calendar';
+import { scoreApi, scoreError } from "@/lib/api/score";
 
 type AdjustAction = "add" | "deduct";
 
@@ -40,6 +41,7 @@ export default function AdjustScoreModal({
 
     if (!isOpen) return null;
 
+    const now = new Date();
     const isAdd = action === "add";
     const accent = isAdd ? "#10b981" : "#ef4444";
 
@@ -56,7 +58,7 @@ export default function AdjustScoreModal({
         setError("");
 
         const numeric = Number(amount);
-        if (!amount || !Number.isInteger(numeric) || numeric <= 0) {
+        if (!/^\d+$/.test(amount) || numeric <= 0) {
             setError("مقدار امتیاز باید یک عدد صحیح مثبت باشد");
             return;
         }
@@ -83,16 +85,7 @@ export default function AdjustScoreModal({
             setAction("add");
             onClose();
         } catch (err) {
-            const e = err as {
-                response?: { data?: Record<string, unknown> & { detail?: string; message?: string } };
-            };
-            const data = e.response?.data;
-            let msg = data?.detail || data?.message;
-            if (!msg && data && typeof data === "object") {
-                const first = Object.values(data)[0];
-                msg = Array.isArray(first) ? String(first[0]) : typeof first === "string" ? first : undefined;
-            }
-            setError(msg || "تغییر امتیاز با خطا مواجه شد");
+            setError(scoreError(err));
         } finally {
             setLoading(false);
         }
@@ -115,7 +108,10 @@ export default function AdjustScoreModal({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.18 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-[400px] rounded-[2rem] p-5 shadow-2xl"
+                className="max-h-[90dvh] w-full max-w-[400px] overflow-y-auto rounded-[2rem] p-5 shadow-2xl"
+                role="dialog"
+                aria-modal="true"
+                aria-label="تغییر امتیاز ماه جاری"
                 style={{
                     background: isDark ? "#0f172a" : "#ffffff",
                     border: isDark
@@ -133,15 +129,16 @@ export default function AdjustScoreModal({
                     </div>
                     <div className="min-w-0">
                         <h3 className="text-[14px] font-extrabold text-gray-900 dark:text-white">
-                            تغییر امتیاز
+                            تغییر امتیاز ماه جاری
                         </h3>
                         <p className="truncate text-[11px] text-gray-500 dark:text-gray-400">
                             {employeeName}
-                            {currentScore !== null ? ` • امتیاز فعلی: ${currentScore}` : ""}
+                            {currentScore !== null ? ` • امتیاز فعلی: ${currentScore.toLocaleString('fa-IR')}` : ""}
                         </p>
                     </div>
                 </div>
 
+                <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">بازه ثبت تغییر: {range(now.getUTCFullYear(), now.getUTCMonth() + 1)}</p>
                 {/* انتخاب نوع عملیات */}
                 <div
                     className="mb-3 grid grid-cols-2 gap-1.5 rounded-2xl p-1"
@@ -179,12 +176,11 @@ export default function AdjustScoreModal({
                     مقدار امتیاز
                 </label>
                 <input
-                    type="number"
+                    type="text"
+                    aria-label="مقدار امتیاز"
                     inputMode="numeric"
-                    min={1}
-                    max={MAX_AMOUNT}
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
+                    onChange={(e) => setAmount(e.target.value.replace(/[۰-۹٠-٩]/g, d => String(d.charCodeAt(0) & 15)))}
                     disabled={loading}
                     placeholder="مثلاً 5"
                     dir="ltr"
@@ -197,6 +193,7 @@ export default function AdjustScoreModal({
                     دلیل
                 </label>
                 <textarea
+                    aria-label="دلیل تغییر"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     disabled={loading}

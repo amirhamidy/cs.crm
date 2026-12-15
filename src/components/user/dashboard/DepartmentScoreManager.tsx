@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
 import { Award, Loader2, Plus, Minus, RefreshCw, Users } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
@@ -96,15 +97,10 @@ export default function DepartmentScoreManager() {
     void load();
   }, [load]);
 
-  const handleSuccess = useCallback((action: Action, amount: number) => {
-    if (selected) {
-      setScores((current) => ({
-        ...current,
-        [selected.id]: Math.max(0, (current[selected.id] ?? 0) + (action === "add" ? amount : -amount)),
-      }));
-    }
+  const handleSuccess = useCallback(() => {
+    // Only the server has the uncapped monthly totals behind a zero score.
     void load(true);
-  }, [load, selected]);
+  }, [load]);
 
   if (!hasHydrated || loading) {
     return <div className="flex min-h-28 items-center justify-center rounded-3xl border border-slate-200/70 bg-white p-6 dark:border-white/10 dark:bg-slate-900"><Loader2 className="animate-spin text-indigo-500" size={20} /></div>;
@@ -121,6 +117,7 @@ export default function DepartmentScoreManager() {
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">امتیاز اعضای دپارتمان‌های تحت مدیریت شما</p>
           </div>
         </div>
+        <Link href="/user/scores" className="mr-auto rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700">گزارش ماهانه کارکنان</Link>
         <button onClick={() => void load(true)} disabled={refreshing} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-50 dark:border-white/10 dark:text-slate-300">
           <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} /> بروزرسانی
         </button>

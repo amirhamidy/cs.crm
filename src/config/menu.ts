@@ -1,4 +1,5 @@
 import {
+  Award,
   Home,
   Users,
   ClipboardList,
@@ -107,6 +108,11 @@ export const adminMenuItems: MenuItem[] = [
     icon: ShieldCheck,
     label: "دسترسی کارمندان",
     href: "/admin/access",
+  },
+  {
+    icon: Award,
+    label: "امتیاز کارکنان",
+    href: "/admin/scores",
   },
   {
     icon: BarChart3,

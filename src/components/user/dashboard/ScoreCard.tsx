@@ -11,6 +11,7 @@ interface ScoreData {
     employee: number;
     score: number;
     total_deducted: number;
+    total_added: number;
 }
 
 interface ScoreHistory {
@@ -65,7 +66,8 @@ function getTier(score: number) {
 
 function formatDate(date: string) {
     try {
-        return new Intl.DateTimeFormat("fa-IR", {
+        return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+            timeZone: "Asia/Tehran",
             year: "numeric",
             month: "short",
             day: "numeric",
@@ -118,6 +120,7 @@ export default function ScoreCard({ employeeName }: ScoreCardProps) {
         const employeeId = Number(employee.id);
 
         const scorePath = `/score/api/v1/employees/${employeeId}/`;
+        const now = new Date();
         const historyPath = `/score/api/v1/employees/${employeeId}/history/`;
 
         console.log("SCORE REQUEST:", {
@@ -163,7 +166,9 @@ export default function ScoreCard({ employeeName }: ScoreCardProps) {
             });
 
         axiosInstance
-            .get<ScoreHistory[]>(historyPath)
+            .get<ScoreHistory[] | { results: ScoreHistory[] }>(historyPath, {
+                params: { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 },
+            })
             .then((response) => {
                 if (!alive) return;
 
@@ -172,7 +177,7 @@ export default function ScoreCard({ employeeName }: ScoreCardProps) {
                 setHistory(
                     Array.isArray(response.data)
                         ? response.data
-                        : []
+                        : response.data?.results ?? []
                 );
             })
             .catch((err) => {
@@ -307,7 +312,8 @@ function ScoreBody({
     isDark: boolean;
 }) {
     const tier = getTier(data.score);
-    const pct = Math.min(100, Math.max(0, data.score));
+    const scale = Math.max(100, Math.ceil(data.score / 25) * 25);
+    const pct = (Math.max(0, data.score) / scale) * 100;
 
     return (
         <div className="flex flex-col gap-4">
@@ -330,7 +336,7 @@ function ScoreBody({
                         color: tier.color,
                     }}
                 >
-                    {data.score}
+                    {data.score.toLocaleString('fa-IR')}
                 </motion.span>
 
                 <div className="flex flex-col gap-1 pb-1">
@@ -345,7 +351,7 @@ function ScoreBody({
                     </span>
 
                     <span className="text-[10.5px] text-gray-400 dark:text-gray-500">
-                        از ۱۰۰
+                        امتیاز پایه ماه: ۱۰۰
                     </span>
                 </div>
             </div>
@@ -387,8 +393,8 @@ function ScoreBody({
             >
                 <StatChip
                     icon={<Award size={12} />}
-                    label="امتیاز کسب‌شده"
-                    value={data.score}
+                    label="افزایش ماه جاری"
+                    value={data.total_added}
                     color="#22c55e"
                     bg={
                         isDark
@@ -441,7 +447,7 @@ function ScoreHistory({
         >
             <div className="flex items-center justify-between">
                 <p className="text-[11px] font-bold text-gray-700 dark:text-gray-300">
-                    تاریخچه امتیاز
+                    تغییرات ماه جاری
                 </p>
 
                 {history.length > 0 && (
