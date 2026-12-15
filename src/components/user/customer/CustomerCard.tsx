@@ -11,7 +11,6 @@ import {
     User,
     Star,
     MessageCircle,
-    Loader2,
     MoreVertical,
     AlertCircle,
     KeyRound,
@@ -35,13 +34,6 @@ const CustomerEditModal = dynamic(() => import("./CustomerEditModal"), {
     loading: () => null,
 });
 
-interface ScoreItem {
-    id: number;
-    created_by: number;
-    score: number;
-    reason: string;
-    created_at: string;
-}
 
 interface Props {
     customer: Customer;
@@ -277,8 +269,7 @@ export default function CustomerCard({
     const userType = useAuthStore((state) => state.userType);
     const [tooltipVisible, setTooltipVisible] = useState(false);
 
-    const [scores, setScores] = useState<ScoreItem[]>([]);
-    const [scoresLoading, setScoresLoading] = useState(true);
+
 
     const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -294,41 +285,7 @@ export default function CustomerCard({
         ""
     )}`;
 
-    useEffect(() => {
-        let cancelled = false;
-
-        const fetchScores = async () => {
-            setScoresLoading(true);
-
-            try {
-                const { data } = await axiosInstance.get<ScoreItem[]>(
-                    `/customers/api/v1/customers/${customer.id}/scores/`
-                );
-
-                if (!cancelled) {
-                    setScores(Array.isArray(data) ? data : []);
-                }
-            } catch {
-                if (!cancelled) {
-                    setScores([]);
-                }
-            } finally {
-                if (!cancelled) {
-                    setScoresLoading(false);
-                }
-            }
-        };
-
-        fetchScores();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [customer.id]);
-
-    const average = scores.length
-        ? scores.reduce((sum, s) => sum + s.score, 0) / scores.length
-        : 0;
+    const average = customer.average_score;
 
     const handleDelete = async () => {
         setIsDeleting(true);
@@ -561,18 +518,11 @@ export default function CustomerCard({
                             color: isDark ? "#fbbf24" : "#d97706",
                         }}
                     >
-                        {scoresLoading ? (
-                            <Loader2 size={12} className="animate-spin" />
-                        ) : (
-                            <>
-                                <Star size={12} fill="currentColor" />
-                                <span>
-                                    {scores.length && average > 0
-                                        ? average.toFixed(1)
-                                        : "—"}
-                                </span>
-                            </>
-                        )}
+                        <Star size={12} fill="currentColor" />
+                        <span title="میانگین امتیاز از ۵">
+                            {average == null ? "—" : average.toLocaleString("fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                        </span>
+                        <span className="text-[10px] font-medium">({(customer.scores_count ?? 0).toLocaleString("fa-IR")} امتیاز)</span>
                     </div>
                 </div>
 

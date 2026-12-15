@@ -5,15 +5,13 @@ import { AnimatePresence } from "framer-motion";
 import { Archive, ClipboardList, Loader, Plus, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import axiosInstance from "@/lib/axiosInstance";
-import { apiRoutes } from "@/lib/apiRoutes";
+import TaskStatusTabs, { type TaskFilter } from "@/components/tasks/TaskStatusTabs";
 import type { Task, TaskStatus } from "@/types/task";
 import type { Department } from "@/types/department";
 import type { Employee } from "@/types/employee";
 import TaskCard from "@/components/user/tasks/TaskCardx";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
-import { fetchPage } from "@/lib/api/_core";
-import { cached, listAll, metaApi } from "@/lib/api";
+import { cached, listAll, metaApi, tasksApi } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import Pagination from "@/components/ui/Pagination";
 
@@ -44,48 +42,21 @@ function parseAssignedEmployees(raw: unknown): number[] {
         .filter((id) => Number.isFinite(id) && id > 0);
 }
 
-async function mapLimit<T, R>(
-    items: T[],
-    limit: number,
-    mapper: (item: T) => Promise<R>,
-): Promise<R[]> {
-    const results = new Array<R>(items.length);
-    let cursor = 0;
-
-    const worker = async () => {
-        while (cursor < items.length) {
-            const index = cursor++;
-            results[index] = await mapper(items[index]);
-        }
-    };
-
-    await Promise.all(
-        Array.from({ length: Math.min(limit, items.length) }, worker),
-    );
-
-    return results;
-}
 
 export default function UserTasksPage() {
     const router = useRouter();
     const [departments, setDepartments] = useState<Department[]>([]);
     const [showCreate, setShowCreate] = useState(false);
     const [showCreateNoCase, setShowCreateNoCase] = useState(false);
-    const [taskDetails, setTaskDetails] = useState<Map<number, Task>>(new Map());
+
     const [employeeId, setEmployeeId] = useState<number | null>(null);
     const [employeeLoading, setEmployeeLoading] = useState(true);
     const userId = useAuthStore((state) => state.userId);
     const username = useAuthStore((state) => state.username);
 
-    const list = usePaginatedList<Task>(
-        (params, signal) =>
-            fetchPage<Task>(
-                apiRoutes.tasks,
-                { ...params, status: ACTIVE_STATUS },
-                signal,
-            ),
-        { pageSize: PAGE_SIZE, scrollTop: true },
-    );
+    const list = usePaginatedList<Task, { status: TaskFilter }>(tasksApi.page, {
+        pageSize: PAGE_SIZE, scrollTop: true, filters: { status: ACTIVE_STATUS },
+    });
 
     const visibleTasks = useMemo(() => {
         if (!employeeId) return list.data;
@@ -103,10 +74,7 @@ export default function UserTasksPage() {
         });
     }, [list.data, employeeId, userId]);
 
-    const tasks = useMemo(
-        () => visibleTasks.map((task) => ({ ...task, ...taskDetails.get(task.id) })),
-        [visibleTasks, taskDetails],
-    );
+    const tasks = visibleTasks;
     const loading = list.loading || employeeLoading;
 
     useEffect(() => {
@@ -147,37 +115,7 @@ export default function UserTasksPage() {
     }, [employeeLoading, visibleTasks.length, list.data.length, list.loading, list.page, list.totalPages, list.setPage]);
 
     useEffect(() => {
-        if (!visibleTasks.length) {
-            setTaskDetails(new Map());
-            return;
-        }
-
-        const controller = new AbortController();
-        const { signal } = controller;
-
-        void mapLimit(visibleTasks, 4, async (task) => {
-            try {
-                const { data } = await axiosInstance.get<Task>(
-                    `/tasks/api/v1/tasks/${task.id}/`,
-                    { signal, priority: "low" },
-                );
-                return { id: task.id, data };
-            } catch {
-                return null;
-            }
-        }).then((details) => {
-            if (signal.aborted) return;
-            setTaskDetails(new Map(
-                details
-                    .filter((item): item is { id: number; data: Task } => item !== null)
-                    .map((item) => [item.id, item.data]),
-            ));
-        }).catch(() => undefined);
-
-        return () => controller.abort();
-    }, [visibleTasks]);
-
-    useEffect(() => {
+        if (!showCreate) return;
         let cancelled = false;
 
         metaApi.departments()
@@ -190,7 +128,7 @@ export default function UserTasksPage() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [showCreate]);
 
     const refreshTasks = useCallback(() => {
         list.refetch();
@@ -214,7 +152,7 @@ export default function UserTasksPage() {
                         <ClipboardList size={16} className="text-indigo-500 dark:text-indigo-400" />
                     </div>
                     <div className="min-w-0">
-                        <h1 className="text-[14px] font-extrabold text-gray-900 dark:text-white">وظایف در حال انجام</h1>
+                        <h1 className="text-[14px] font-extrabold text-gray-900 dark:text-white">وظایف</h1>
                         <p className="mt-0.5 text-[11.5px] text-gray-400 dark:text-gray-500">
                             {loading ? "در حال بارگذاری..." : `${tasks.length} وظیفه`}
                         </p>
@@ -222,7 +160,7 @@ export default function UserTasksPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <button type="button" onClick={() => router.push("/user/Ticketarchive")} className="flex h-9 items-center gap-1.5 rounded-xl bg-gray-100 px-3 text-[11.5px] font-bold text-gray-500 transition-colors hover:bg-gray-200 dark:bg-white/5 dark:text-gray-400 dark:hover:bg-white/10">
+                    <button type="button" onClick={() => router.push("/user/archive")} className="flex h-9 items-center gap-1.5 rounded-xl bg-gray-100 px-3 text-[11.5px] font-bold text-gray-500 transition-colors hover:bg-gray-200 dark:bg-white/5 dark:text-gray-400 dark:hover:bg-white/10">
                         <Archive size={13} /> بایگانی
                     </button>
                     <button type="button" onClick={refreshTasks} disabled={loading} className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 disabled:opacity-40 dark:text-gray-500 dark:hover:bg-white/5 dark:hover:text-gray-300" title="بارگذاری مجدد">
@@ -237,6 +175,7 @@ export default function UserTasksPage() {
                 </div>
             </div>
 
+            <TaskStatusTabs value={list.filters.status} onChange={(status) => list.setFilters({ status })} />
             <input value={list.search} onChange={(e) => list.setSearch(e.target.value)} placeholder="جستجو در عنوان یا توضیحات..." className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-[12.5px] text-gray-700 outline-none transition-colors focus:border-indigo-400 dark:border-white/10 dark:bg-white/[0.03] dark:text-gray-200" />
 
             {loading ? (
@@ -246,7 +185,7 @@ export default function UserTasksPage() {
                 </div>
             ) : tasks.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 py-20">
-                    <p className="text-[13px] text-gray-400 dark:text-gray-500">تسک در حال انجامی برای شما یافت نشد</p>
+                    <p className="text-[13px] text-gray-400 dark:text-gray-500">وظیفه‌ای با این فیلتر برای شما یافت نشد</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">

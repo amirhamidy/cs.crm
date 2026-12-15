@@ -20,6 +20,16 @@ export interface TaskDepartmentRef {
 }
 
 export interface TaskItem {
+  case_title?: string | null;
+  customer_name?: string | null;
+  customer_full_name?: string | null;
+  department_name?: string | null;
+  current_step_name?: string | null;
+  current_step_id?: number | null;
+  assigned_employee_names?: string[];
+  assigned_employee_name?: string | null;
+  created_by_full_name?: string | null;
+  final_action_by_full_name?: string | null;
   order_workflow_id?: number | null;
   order_workflow_stage?: import("./orderWorkflow").WorkflowStage | null;
   order_workflow_stage_display?: string | null;

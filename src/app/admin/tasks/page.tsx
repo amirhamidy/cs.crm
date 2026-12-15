@@ -13,10 +13,10 @@ import { Department } from "@/types/department";
 import SuspenseWrapper from "@/components/SuspenseWrapper";
 import TaskCard from "@/components/customcomponents/tasks/TaskCard";
 import type { Customer } from "@/types/customer";
-import type { Employee } from "@/types/employee";
+
 import { usePaginatedList } from "@/hooks/usePaginatedList";
-import { fetchPage } from "@/lib/api/_core";
-import { cached, customersApi, listAll, metaApi, tasksApi } from "@/lib/api";
+import TaskStatusTabs, { type TaskFilter } from "@/components/tasks/TaskStatusTabs";
+import { customersApi, metaApi, tasksApi } from "@/lib/api";
 import Pagination from "@/components/ui/Pagination";
 
 const ACTIVE_STATUS = "in_progress" as TaskStatus;
@@ -45,7 +45,7 @@ function AdminTasksPageContent() {
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [customersLoaded, setCustomersLoaded] = useState(false);
     const [departments, setDepartments] = useState<Department[]>([]);
-    const [employees, setEmployees] = useState<Employee[]>([]);
+
     const [showCreate, setShowCreate] = useState(false);
     const [showCreateNoCase, setShowCreateNoCase] = useState(false);
     const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -54,23 +54,9 @@ function AdminTasksPageContent() {
     const [deepLinkedTask, setDeepLinkedTask] = useState<Task | null>(null);
     const deepLinkRequested = useRef<string | null>(null);
 
-    const list = usePaginatedList<Task>(
-        async (params, signal) => {
-            const page = await fetchPage<Task>(apiRoutes.tasks, { ...params, status: ACTIVE_STATUS }, signal);
-            const results = [...page.results];
-            for (let start = 0; start < results.length && !signal?.aborted; start += 4) {
-                await Promise.all(results.slice(start, start + 4).map(async (row, index) => {
-                    if (row.description !== undefined) return;
-                    try {
-                        const { data } = await axiosInstance.get<Task>(`/tasks/api/v1/tasks/${row.id}/`, { signal, priority: "low" });
-                        results[start + index] = { ...row, description: data.description };
-                    } catch { /* A failed detail must not hide the list row. */ }
-                }));
-            }
-            return { ...page, results };
-        },
-        { pageSize: PAGE_SIZE, scrollTop: true },
-    );
+    const list = usePaginatedList<Task, { status: TaskFilter }>(tasksApi.page, {
+        pageSize: PAGE_SIZE, scrollTop: true, filters: { status: ACTIVE_STATUS },
+    });
 
     const tasks = useMemo(() => {
         if (!deepLinkedTask || list.data.some((task) => task.id === deepLinkedTask.id)) {
@@ -81,27 +67,8 @@ function AdminTasksPageContent() {
     const loading = list.loading;
 
     useEffect(() => {
-        let cancelled = false;
-
-        Promise.all([
-            metaApi.departments(),
-            cached(
-                "admin-tasks:employees",
-                () => listAll<Employee>(apiRoutes.employees),
-                5 * 60_000,
-            ),
-        ])
-            .then(([departmentList, employeeList]) => {
-                if (cancelled) return;
-                setDepartments(departmentList);
-                setEmployees(employeeList);
-            })
-            .catch(() => undefined);
-
-        return () => {
-            cancelled = true;
-        };
-    }, []);
+        if (editingTask) metaApi.departments().then(setDepartments).catch(() => undefined);
+    }, [editingTask]);
 
     const refreshTasks = useCallback(() => {
         tasksApi.invalidate();
@@ -129,7 +96,7 @@ function AdminTasksPageContent() {
 
     useEffect(() => {
         const taskParam = searchParams.get("task");
-        if (!taskParam || loading) return;
+        if (!taskParam || loading || list.filters.status !== ACTIVE_STATUS) return;
 
         const targetId = Number(taskParam);
         if (!Number.isFinite(targetId)) return;
@@ -156,7 +123,7 @@ function AdminTasksPageContent() {
         return () => {
             cancelled = true;
         };
-    }, [searchParams, loading, list.data]);
+    }, [searchParams, loading, list.data, list.filters.status]);
 
     const handleEdit = useCallback((task: Task) => {
         setEditingTask(task);
@@ -226,7 +193,7 @@ function AdminTasksPageContent() {
                     </div>
 
                     <div className="min-w-0">
-                        <h1 className="text-[15px] font-extrabold text-gray-900 dark:text-white">وظایف در حال انجام</h1>
+                        <h1 className="text-[15px] font-extrabold text-gray-900 dark:text-white">وظایف</h1>
                         <p className="mt-0.5 text-[11.5px] text-gray-500 dark:text-gray-400">{loading ? "در حال بارگذاری..." : `${list.count} وظیفه`}</p>
                     </div>
                 </div>
@@ -273,6 +240,10 @@ function AdminTasksPageContent() {
                 </div>
             </div>
 
+            <TaskStatusTabs value={list.filters.status} onChange={(status) => {
+                setDeepLinkedTask(null);
+                list.setFilters({ status });
+            }} />
             <input
                 value={list.search}
                 onChange={(event) => list.setSearch(event.target.value)}
@@ -290,7 +261,7 @@ function AdminTasksPageContent() {
             {!loading && tasks.length === 0 && (
                 <div className="flex flex-col items-center justify-center gap-2 py-16">
                     <ClipboardList size={28} className="text-gray-300 dark:text-gray-700" />
-                    <p className="text-[12.5px] text-gray-500 dark:text-gray-400">تسک در حال انجامی وجود ندارد</p>
+                    <p className="text-[12.5px] text-gray-500 dark:text-gray-400">وظیفه‌ای با این فیلتر یافت نشد</p>
                 </div>
             )}
 
@@ -331,7 +302,7 @@ function AdminTasksPageContent() {
                                     )}
 
                                     <div className={`relative z-20 ${isHighlighted ? "pointer-events-none [&_*:hover]:!border-transparent [&_*:hover]:!ring-0 [&_*:hover]:!shadow-none" : ""}`}>
-                                        <TaskCard task={task} index={index} employees={employees} onEdit={handleEdit} onDelete={handleDelete} onUpdated={handleTaskUpdated} />
+                                        <TaskCard task={task} index={index} readOnly={task.status != null && task.status !== ACTIVE_STATUS} onEdit={handleEdit} onDelete={handleDelete} onUpdated={handleTaskUpdated} />
                                     </div>
 
                                     <AnimatePresence>

@@ -8,6 +8,7 @@ const KEY = "cases:";
 const BASE = "/tasks/api/v1/cases/";
 
 export interface CaseListParams extends PageParams {
+  search?: string;
   customer?: number;
   active?: boolean;
 }

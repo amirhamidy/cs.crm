@@ -9,7 +9,7 @@ import { m } from "framer-motion";
 import { AlarmClock, ArrowLeftCircle, ArrowLeftRight, ArrowRightCircle, Building2, CalendarDays, CheckCircle2, Clock3, History, Layers3, MessageSquareText, RotateCcw, ShoppingBag, StickyNote, XCircle, FileText, Users } from "lucide-react";
 
 import axiosInstance from "@/lib/axiosInstance";
-import { tasksApi, casesApi, customersApi } from "@/lib/api";
+import { tasksApi, casesApi } from "@/lib/api";
 
 import TaskCaseDescriptionModal from "./TaskCaseDescriptionModal";
 import TaskNotesModal from "./TaskNotesModal";
@@ -249,9 +249,7 @@ export default function UserTaskCard({
     const [submitting, setSubmitting] = useState(false);
     const [blockMsg, setBlockMsg] = useState<string | null>(null);
     const [latestLog, setLatestLog] = useState<LatestLog | null>(null);
-    const [customerName, setCustomerName] = useState(
-        ext.customer_name ?? null
-    );
+    const customerName = ext.customer_name;
     const [schedule, setSchedule] = useState<DeadlineResponse>({
         started_at: ext.started_at ?? null,
         deadline: ext.deadline ?? ext.due_date ?? null,
@@ -290,28 +288,6 @@ export default function UserTaskCard({
             .catch(() => undefined);
     }, [task.id, task.current_step]);
 
-    useEffect(() => {
-        if (!ext.case || customerName) return;
-
-        casesApi
-            .get(Number(ext.case))
-            .then(async (caseData) => {
-                const data = caseData as unknown as { customer_name?: string; customer?: number };
-                if (data.customer_name) {
-                    return setCustomerName(data.customer_name);
-                }
-
-                if (data.customer) {
-                    const r = (await customersApi.get(data.customer)) as unknown as {
-                        full_name?: string;
-                        name?: string;
-                    };
-
-                    setCustomerName(r.full_name ?? r.name ?? null);
-                }
-            })
-            .catch(() => undefined);
-    }, [ext.case, customerName]);
 
     async function syncCustomer() {
         try {

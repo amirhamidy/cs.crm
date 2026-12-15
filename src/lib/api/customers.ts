@@ -10,6 +10,7 @@ const DETAIL_TTL = 60_000;
 const COUNTS_TTL = 30_000;
 
 export interface CustomerListParams extends PageParams {
+  scope?: "mine";
   status?: CustomerStatus;
   search?: string;
 }

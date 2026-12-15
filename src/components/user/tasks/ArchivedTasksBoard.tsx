@@ -22,6 +22,7 @@ interface ArchiveTask {
     customer_id: number | null;
     customer_full_name: string;
     department_id: number;
+    current_step_name?: string | null;
     department_name: string;
     created_by_id: number | null;
     created_by_username: string;
@@ -50,7 +51,8 @@ const ARCHIVE_PAGE_SIZE = 12;
 let archiveSafeMode = false;
 
 export default function ArchivedTasksBoard() {
-    const { departments, departmentIds, loading: employeeLoading, error: employeeError } = useCurrentEmployee();
+    const employeeContext = useCurrentEmployee();
+    const { departments, departmentIds, loading: employeeLoading, error: employeeError } = employeeContext;
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
     const [departmentFilter, setDepartmentFilter] = useState<DepartmentFilter>("all");
 
@@ -64,28 +66,28 @@ export default function ArchivedTasksBoard() {
 
     const allowed = useMemo(() => departmentIds.map(Number), [departmentIds]);
 
-    const list = usePaginatedList<ArchiveTask, { department_id?: number; status?: string }>(
+    const list = usePaginatedList<ArchiveTask, { department_id?: number; status: StatusFilter }>(
         async (params, signal) => {
             const { department_id, status, search } = params;
             const page = params.page ?? 1;
             const pageSize = params.page_size ?? ARCHIVE_PAGE_SIZE;
 
             const matches = (task: ArchiveTask) =>
-                (!status || task.status === status) &&
+                (status === "all" || task.status === status) &&
                 (department_id
                     ? Number(task.department_id) === department_id
                     : allowed.includes(Number(task.department_id)));
 
             if (!archiveSafeMode) {
                 const res = await tasksApi.archivePage<ArchiveTask>(
-                    { page, page_size: pageSize, search, department_id, status } as never,
+                    { page, page_size: pageSize, search, status },
                     signal
                 );
                 if (res.results.every(matches)) return res;
                 archiveSafeMode = true;
             }
 
-            const all = (await tasksApi.archiveAll<ArchiveTask>(search)).filter(matches);
+            const all = (await tasksApi.archiveAll<ArchiveTask>(search, status)).filter(matches);
             const start = (page - 1) * pageSize;
             return {
                 count: all.length,
@@ -98,14 +100,14 @@ export default function ArchivedTasksBoard() {
             pageSize: ARCHIVE_PAGE_SIZE,
             scrollTop: true,
             enabled: !employeeLoading && !employeeError && allowed.length > 0,
-            filters: { department_id: effectiveDepartment, status: statusFilter === "all" ? undefined : statusFilter },
+            filters: { department_id: effectiveDepartment, status: statusFilter },
         }
     );
 
     
     const applyStatus = (value: StatusFilter) => {
         setStatusFilter(value);
-        list.setFilters({ status: value === "all" ? undefined : value });
+        list.setFilters({ status: value });
     };
     const applyDepartment = (value: DepartmentFilter) => {
         setDepartmentFilter(value);
@@ -144,7 +146,10 @@ export default function ArchivedTasksBoard() {
         [tasks]
     );
 
-    const handleReopened = () => list.refetch();
+    const handleReopened = () => {
+        tasksApi.invalidate();
+        list.refetch();
+    };
 
     if (employeeLoading) {
         return <div className="space-y-4" dir="rtl"><ArchivedTaskCardSkeleton count={8} /></div>;
@@ -266,6 +271,7 @@ export default function ArchivedTasksBoard() {
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                                 {department.tasks.map((task) => (
                                     <ArchivedTaskCard
+                                        employeeContext={employeeContext}
                                         key={task.id}
                                         task={task}
                                         onReopened={handleReopened}

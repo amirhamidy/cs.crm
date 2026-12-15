@@ -155,26 +155,7 @@ export default function UserTasksKanban() {
                         task.status === "in_progress"
                 );
 
-                const tasksWithDetails = await Promise.all(
-                    employeeTasks.map(async (task) => {
-                        if (task.description?.trim()) return task;
-
-                        try {
-                            const detail = await tasksApi.get<UserTask>(task.id);
-
-                            return {
-                                ...task,
-                                description: detail.description ?? "",
-                            };
-                        } catch {
-                            return task;
-                        }
-                    })
-                );
-
-                if (!cancelled) {
-                    setTasks(tasksWithDetails);
-                }
+                setTasks(employeeTasks);
             })
 
             .catch(() => !cancelled && setError("دریافت تسک‌ها با خطا مواجه شد"))

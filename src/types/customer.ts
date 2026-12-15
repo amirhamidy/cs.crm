@@ -6,6 +6,9 @@ export const CUSTOMER_STATUS = {
 } as const;
 
 export interface CustomerSummary {
+  has_case?: boolean;
+  average_score?: number | null;
+  scores_count?: number;
   id: number;
   full_name: string;
   phone_number: string;

@@ -8,7 +8,7 @@ import { Building2, CalendarClock, FolderKanban, MessageSquareText, Paperclip, U
 import { useTheme } from "next-themes";
 import type { Task, TaskStatus, TaskEmployeeRef } from "@/types/task";
 import type { Employee } from "@/types/employee";
-import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
+
 import TaskHistoryButton from "@/components/tasks/TaskHistoryButton";
 import AdminTaskNotesModal from "./TaskNotesModal";
 import TaskDeadlineModal, { type StepDeadline } from "@/components/tasks/TaskDeadlineModal";
@@ -114,10 +114,8 @@ function Chip({ isDark, children }: { isDark: boolean; children: React.ReactNode
     );
 }
 
-function EmployeeChip({ id, isDark }: { id: number; isDark: boolean }) {
-    const { data, loading } = useEmployeeInfo(id);
+function EmployeeChip({ id, name, isDark }: { id: number; name: string; isDark: boolean }) {
     const gradient = getGradient(id);
-    const name = loading ? "..." : (data?.full_name ?? data?.username ?? `کارمند ${id}`);
 
     return (
         <div
@@ -165,11 +163,10 @@ export default function TaskCard({
     const [, forceTick] = useState(0);
 
     const employeeIds = extractEmployeeIds(task.assigned_employee);
-    const departmentName = extractDepartmentName(task.department);
-    const caseTitle =
-        task.case && typeof task.case === "object" && "title" in task.case
-            ? (task.case as { title?: string }).title
-            : null;
+    const employeeNames = task.assigned_employee_names?.length ? task.assigned_employee_names
+        : task.assigned_employee_name ? [task.assigned_employee_name] : employeeIds.map(id => `کارمند ${id}`);
+    const departmentName = task.department_name || extractDepartmentName(task.department);
+    const caseTitle = task.case_title || (typeof task.case === "object" ? task.case?.title : null);
 
     const stepId = extractId(task.current_step);
     const status = (task.status ?? "cancelled") as TaskStatus;
@@ -362,9 +359,11 @@ export default function TaskCard({
                             : "rgba(0,0,0,0.05)",
                     }}
                 >
-                    {employeeIds.length > 0 ? (
-                        employeeIds.map((id) => (
-                            <EmployeeChip key={id} id={id} isDark={isDark} />
+                    {task.current_step_name && <Chip isDark={isDark}>مرحله: {task.current_step_name}</Chip>}
+                    {task.customer_name && <Chip isDark={isDark}>مشتری: {task.customer_name}</Chip>}
+                    {employeeNames.length > 0 ? (
+                        employeeNames.map((name, i) => (
+                            <EmployeeChip key={i} name={name} id={employeeIds[i] ?? i} isDark={isDark} />
                         ))
                     ) : (
                         <div

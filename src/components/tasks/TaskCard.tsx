@@ -15,7 +15,7 @@ import AdminTaskNotesModal from "./AdminTaskNotesModal";
 import TimeRangeModal from "./TimeRangeModal";
 import TaskDeadlineModal, { fetchStepDeadline, type StepDeadline } from "./TaskDeadlineModal";
 import api from "@/lib/axiosInstance";
-import { useEmployeeInfo } from "@/hooks/useEmployeeInfo";
+
 import type { Employee } from "@/types/employee";
 
 import { BusyContent } from "@/components/ui/Button";
@@ -118,8 +118,7 @@ function Chip({ isDark, children }: { isDark: boolean; children: React.ReactNode
     );
 }
 
-function EmployeeChip({ id, isDark }: { id: number; isDark: boolean }) {
-    const { data, loading } = useEmployeeInfo(id);
+function EmployeeChip({ id, name, isDark }: { id: number; name: string; isDark: boolean }) {
     const gradient = getGradient(id);
 
     return (
@@ -137,7 +136,7 @@ function EmployeeChip({ id, isDark }: { id: number; isDark: boolean }) {
                 <UserRound size={11} />
             </span>
             <span className="text-[10.5px] font-bold" style={{ color: isDark ? "#d1d5db" : "#4b5563" }}>
-                {loading ? "..." : data?.full_name ?? data?.username ?? `کارمند ${id}`}
+                {name}
             </span>
         </div>
     );
@@ -179,11 +178,10 @@ export default function TaskCard({
     const [, forceTick] = useState(0);
 
     const employeeIds = extractEmployeeIds(task.assigned_employee);
-    const departmentName = extractDepartmentName(task.department);
-    const caseTitle =
-        task.case && typeof task.case === "object" && "title" in task.case
-            ? (task.case as { title?: string }).title
-            : null;
+    const employeeNames = task.assigned_employee_name ? [task.assigned_employee_name]
+        : task.assigned_employee_names?.length ? task.assigned_employee_names : employeeIds.map(id => `کارمند ${id}`);
+    const departmentName = task.department_name || extractDepartmentName(task.department);
+    const caseTitle = task.case_title || (typeof task.case === "object" ? task.case?.title : null);
 
     const stepId = extractId(task.current_step);
     const status = (task.status ?? "cancelled") as TaskStatus;
@@ -376,7 +374,11 @@ export default function TaskCard({
                 </div>
 
                 <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-2.5" style={{ borderColor: isDark ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.05)" }}>
-                    {employeeIds.length ? employeeIds.map((id) => <EmployeeChip key={id} id={id} isDark={isDark} />) : (
+                    {task.current_step_name && <Chip isDark={isDark}>مرحله: {task.current_step_name}</Chip>}
+                    {(task.customer_name || task.customer_full_name) && <Chip isDark={isDark}>مشتری: {task.customer_name || task.customer_full_name}</Chip>}
+                    {task.created_by_full_name && <Chip isDark={isDark}>سازنده: {task.created_by_full_name}</Chip>}
+                    {task.final_action_by_full_name && <Chip isDark={isDark}>اقدام نهایی: {task.final_action_by_full_name}</Chip>}
+                    {employeeNames.length ? employeeNames.map((name, i) => <EmployeeChip key={i} name={name} id={employeeIds[i] ?? i} isDark={isDark} />) : (
                         <Chip isDark={isDark}><UserRound size={11} />بدون مسئول</Chip>
                     )}
                     {departmentName && <Chip isDark={isDark}><Building2 size={11} />{departmentName}</Chip>}

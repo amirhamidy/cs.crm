@@ -6,7 +6,7 @@ import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Archive, Ban, Building2, CalendarDays, CheckCircle2, Clock3, FileText, MessageSquareText, RotateCcw, ShoppingBag, User } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
 import { departmentsApi } from "@/lib/api";
-import { useCurrentEmployee } from "@/hooks/usecurrentemployee";
+import type { useCurrentEmployee } from "@/hooks/usecurrentemployee";
 import { NiceSelect } from "@/components/ui/NiceSelect";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { panelMotion } from "@/lib/motion";
@@ -22,6 +22,7 @@ interface ArchiveTask {
     comments_count?: number;
     status: "completed" | "cancelled" | "sold";
     case_id: number | null;
+    current_step_name?: string | null;
     case_title: string;
     customer_id: number | null;
     customer_full_name: string;
@@ -54,6 +55,7 @@ interface DepartmentEmployee {
 
 interface Props {
     task: ArchiveTask;
+    employeeContext: ReturnType<typeof useCurrentEmployee>;
     onReopened: (taskId: number) => void;
 }
 
@@ -114,12 +116,12 @@ function parseError(error: unknown) {
         : String(first ?? "بازگردانی تسک با خطا مواجه شد");
 }
 
-export default function ArchivedTaskCard({ task, onReopened }: Props) {
+export default function ArchivedTaskCard({ task, onReopened, employeeContext }: Props) {
     const {
         departments,
         loading: employeeLoading,
         error: employeeError,
-    } = useCurrentEmployee();
+    } = employeeContext;
 
     const reduced = useReducedMotion() ?? false;
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -285,6 +287,7 @@ export default function ArchivedTaskCard({ task, onReopened }: Props) {
                     <p className="mt-2 whitespace-pre-wrap break-words text-[11px] leading-6 text-gray-500 dark:text-white/45">{task.description}</p>
                 )}
 
+                {task.current_step_name && <p className="text-xs">مرحله: {task.current_step_name}</p>}
                 {task.case_title && (
                     <div className="mt-2 flex items-center gap-1.5 rounded-xl bg-violet-50 px-2.5 py-1.5 text-[10px] font-bold text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
                         <FileText size={11} />

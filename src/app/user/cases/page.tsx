@@ -77,10 +77,14 @@ export default function UserCasesPage() {
     }, []);
 
     useEffect(() => {
+        if (!caseModalOpen && !editTaskModalOpen) return;
         customersApi.listAll().then(setCustomers).catch(() => undefined);
-        metaApi.departments().then(setDepartments).catch(() => undefined);
-        metaApi.employees().then(setEmployees).catch(() => undefined);
-    }, []);
+    }, [caseModalOpen, editTaskModalOpen]);
+
+    useEffect(() => {
+        if (editTaskModalOpen) metaApi.departments().then(setDepartments).catch(() => undefined);
+        if (tasksModalOpen) metaApi.employees().then(setEmployees).catch(() => undefined);
+    }, [editTaskModalOpen, tasksModalOpen]);
 
     useEffect(() => {
         fetchTasks(false, cases);

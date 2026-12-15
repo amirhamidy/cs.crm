@@ -17,7 +17,7 @@ import {
     FileBarChart,
     FileText,
 } from "lucide-react";
-import { casesApi } from "@/lib/api/cases";
+
 import CaseReportModal from "./CaseReportModal";
 import type { CaseItem } from "@/types/case";
 import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
@@ -224,48 +224,13 @@ function SweepButton({
 }
 
 function CaseDescription({ item }: { item: CaseItem }) {
-    const row = useRef<HTMLDivElement>(null);
-    const [detail, setDetail] = useState<string | null>(null);
-    const [failed, setFailed] = useState(false);
-    const listed = item.description?.trim();
-
-    useEffect(() => {
-        if (listed || !row.current) return;
-        let cancelled = false;
-        setDetail(null);
-        setFailed(false);
-        const load = () => {
-            casesApi.get(item.id).then(data => {
-                if (!cancelled) setDetail(data.description?.trim() ?? "");
-            }).catch(() => {
-                if (!cancelled) setFailed(true);
-            });
-        };
-        // Only request missing details for cards near the viewport.
-        let observer: IntersectionObserver | undefined;
-        if (typeof IntersectionObserver === "undefined") {
-            load();
-        } else {
-            observer = new IntersectionObserver(([entry]) => {
-                if (!entry.isIntersecting || cancelled) return;
-                observer?.disconnect();
-                load();
-            }, { rootMargin: "150px" });
-            observer.observe(row.current);
-        }
-        return () => {
-            cancelled = true;
-            observer?.disconnect();
-        };
-    }, [item, listed]);
-
-    const text = listed || detail;
+    const text = item.description?.trim();
     return (
-        <div ref={row} className="flex items-start gap-2 text-[11.5px] leading-5 text-gray-500 dark:text-gray-400">
+        <div className="flex items-start gap-2 text-[11.5px] leading-5 text-gray-500 dark:text-gray-400">
             <FileText className="mt-1 h-3.5 w-3.5 shrink-0" />
             <span className="shrink-0 font-bold">توضیحات:</span>
             <span className="min-w-0 flex-1 whitespace-pre-wrap text-gray-700 [overflow-wrap:anywhere] dark:text-gray-200">
-                {text || (failed ? "دریافت نشد" : text === null ? "در حال دریافت…" : "ثبت نشده")}
+                {text || "ثبت نشده"}
             </span>
         </div>
     );
@@ -303,9 +268,9 @@ function CaseCard({
 
     const customerName = useMemo(
         () =>
-            resolveName(
+            item.customer_name || resolveName(
                 item.customer,
-                item.customerName ?? item.customer_name,
+                item.customerName,
                 customers
             ) || "بدون مشتری",
         [item.customer, item.customerName, item.customer_name, customers]
@@ -530,6 +495,7 @@ function CaseCard({
                         <span className="truncate">{customerName}</span>
                     </div>
 
+                    <p className="break-words text-[11.5px] text-gray-500 dark:text-gray-400">سازنده: {item.created_by_name || "—"}</p>
                     <CaseDescription item={item} />
 
                     <div className="flex items-center justify-between text-[11.5px] text-gray-400 dark:text-gray-500">

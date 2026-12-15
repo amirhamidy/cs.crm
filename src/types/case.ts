@@ -22,6 +22,9 @@ export interface Customer {
 export type CaseStatus = "sold" | "in_progress" | "completed" | "cancelled";
 
 export interface CaseItem {
+  created_by?: number;
+  created_by_name?: string;
+  active?: boolean;
   id: number;
   title: string;
   description?: string;

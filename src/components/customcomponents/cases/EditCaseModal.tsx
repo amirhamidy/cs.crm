@@ -84,7 +84,7 @@ export default function EditCaseModal({
       setSuccess(false);
       setError(null);
 
-      if (caseItem.id) {
+      if (caseItem.id && caseItem.description === undefined) {
         axiosInstance
           .get(`/tasks/api/v1/cases/${caseItem.id}/`)
           .then((res) => {

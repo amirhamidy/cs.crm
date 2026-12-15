@@ -321,6 +321,8 @@ export default function CaseTaskViewCard({
     );
 
     const employees = useMemo(() => {
+        if (task.assigned_employee_names?.length) return task.assigned_employee_names;
+        if (task.assigned_employee_name) return [task.assigned_employee_name];
         if (Array.isArray(rawAssignedEmployee)) {
             return rawAssignedEmployee.map((item) => {
                 const id = extractId(item);
@@ -356,7 +358,7 @@ export default function CaseTaskViewCard({
         }
 
         return [];
-    }, [rawAssignedEmployee, employeesList]);
+    }, [rawAssignedEmployee, employeesList, task.assigned_employee_names, task.assigned_employee_name]);
 
     const description =
         typeof task.description === "string"
@@ -369,7 +371,7 @@ export default function CaseTaskViewCard({
         let active = true;
 
         async function fetchEmployees() {
-            if (assignedEmployeeIds.length === 0) {
+            if (task.assigned_employee_names != null || task.assigned_employee_name != null || assignedEmployeeIds.length === 0) {
                 setEmployeesList([]);
                 return;
             }
@@ -417,7 +419,7 @@ export default function CaseTaskViewCard({
         return () => {
             active = false;
         };
-    }, [assignedEmployeeIds.join(",")]);
+    }, [assignedEmployeeIds.join(","), task.assigned_employee_names, task.assigned_employee_name]);
 
     useEffect(() => {
         let active = true;
@@ -519,6 +521,9 @@ export default function CaseTaskViewCard({
                 </div>
             </div>
 
+            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                {[task.case_title, task.department_name, task.current_step_name].filter(Boolean).join(" • ")}
+            </p>
             {/* Footer */}
             <div className="mt-3 flex items-center justify-between gap-3">
                 {/* Employees */}

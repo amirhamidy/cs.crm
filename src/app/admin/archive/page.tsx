@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+
 import { CountSkeleton, TaskCardSkeleton } from "@/components/ui/skeletons";
 import { AnimatePresence, m } from "framer-motion";
 import { Archive, ArrowRight, Ban, CheckCircle2, ClipboardList, Layers3, ShoppingBag } from "lucide-react";
@@ -27,15 +27,16 @@ export default function AdminArchivedTasksPage() {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === "dark";
 
-    const [filter, setFilter] = useState<ArchiveFilter>("all");
-    const list = usePaginatedList<Task>((params, signal) => tasksApi.archivePage<Task>(params, signal), { pageSize: 12 });
+    const list = usePaginatedList<Task, { status: ArchiveFilter }>(
+        (params, signal) => tasksApi.archivePage<Task>(params, signal),
+        { pageSize: 12, filters: { status: "all" } }
+    );
+    const filter = list.filters.status;
     const loading = list.loading;
     const tasks = list.data;
     const fetchAll = list.refetch;
 
-    const filteredTasks = useMemo(() => (filter === "all" ? tasks : tasks.filter((task) => task.status === filter)), [tasks, filter]);
-
-    const getCount = (id: ArchiveFilter) => (id === "all" ? list.count : tasks.filter((task) => task.status === id).length);
+    const filteredTasks = tasks;
 
     return (
         <div className="flex flex-col gap-5 p-3 sm:p-4 md:p-6" dir="rtl">
@@ -57,13 +58,13 @@ export default function AdminArchivedTasksPage() {
             <div className="flex flex-wrap items-center gap-2">
                 {archiveFilters.map(({ id, label, icon: Icon, color }) => {
                     const isActive = filter === id;
-                    const count = getCount(id);
+
 
                     return (
                         <button
                             key={id}
                             type="button"
-                            onClick={() => setFilter(id)}
+                            onClick={() => !isActive && list.setFilters({ status: id })}
                             className="flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-[11.5px] font-bold transition-all duration-200"
                             style={{
                                 color: isActive ? color : undefined,
@@ -73,9 +74,9 @@ export default function AdminArchivedTasksPage() {
                         >
                             <Icon size={13} style={{ color: isActive ? color : "rgb(148 163 184)" }} />
                             <span className={isActive ? "" : "text-gray-500 dark:text-gray-400"}>{label}</span>
-                            <span className="rounded-full px-1.5 py-0.5 text-[9.5px] font-extrabold tabular-nums" style={{ color, backgroundColor: `${color}18` }}>
-                                {count}
-                            </span>
+                            {isActive && !loading && <span className="rounded-full px-1.5 py-0.5 text-[9.5px] font-extrabold tabular-nums" style={{ color, backgroundColor: `${color}18` }}>
+                                {list.count}
+                            </span>}
                         </button>
                     );
                 })}

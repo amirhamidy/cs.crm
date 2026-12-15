@@ -101,6 +101,10 @@ export default function EditCaseModal({
         setSuccess(false);
         setError(null);
 
+        if (caseItem.description !== undefined) {
+            setLoadState("ready");
+            return;
+        }
         casesApi.get(caseItem.id).then((detail) => {
             if (cancelled) return;
             if (detail.description === undefined) {

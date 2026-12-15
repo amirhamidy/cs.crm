@@ -156,7 +156,9 @@ export default function CaseTasksModal({
 
     const assigneeNames = useCallback(
         (task: TaskItem): string => {
-            const raw = (task as any).assigned_employee;
+            const namesFromList = task.assigned_employee_name || task.assigned_employee_names?.join("، ");
+            if (namesFromList) return namesFromList;
+            const raw = task.assigned_employee;
             const ids: any[] = Array.isArray(raw) ? raw : raw != null ? [raw] : [];
             const names = ids
                 .map((entry) => {

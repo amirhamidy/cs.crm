@@ -9,7 +9,7 @@ import { Users, Plus, RefreshCw, Filter, FileSpreadsheet } from "lucide-react";
 import { Spinner as Loader2 } from "@/components/ui/Spinner";
 import dynamic from "next/dynamic";
 import CustomerCard from "./CustomerCard";
-import ImportExcelModal from "./ImportExcelModal";
+const ImportExcelModal = dynamic(() => import("./ImportExcelModal"), { ssr: false });
 import Pagination from "@/components/ui/Pagination";
 
 
@@ -19,7 +19,7 @@ const AddCustomerModal = dynamic(() => import("./AddCustomerModal"), {
 });
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import type { Customer, CustomerStatus } from "@/types/customer";
-import { cached, customersApi, casesApi, type CustomerCounts } from "@/lib/api";
+import { customersApi, casesApi, type CustomerCounts } from "@/lib/api";
 
 type FilterType = "all" | "potential" | "active";
 
@@ -43,14 +43,14 @@ export default function CustomersPage() {
     const isDark = mounted && resolvedTheme === "dark";
 
     const [counts, setCounts] = useState<CustomerCounts>(EMPTY_COUNTS);
-    const [customersWithCase, setCustomersWithCase] = useState<Set<number>>(new Set());
+
     const [showAdd, setShowAdd] = useState(false);
     const [showImport, setShowImport] = useState(false);
 
     
     const list = usePaginatedList<Customer, { status?: CustomerStatus }>(
         (params, signal) => customersApi.page(params, signal),
-        { pageSize: PAGE_SIZE, filters: { status: STATUS_BY_FILTER.all } },
+        { pageSize: PAGE_SIZE, scrollTop: true, filters: { status: STATUS_BY_FILTER.all } },
     );
     const customers = list.data;
     const page = list.page;
@@ -68,27 +68,16 @@ export default function CustomersPage() {
         }
     }, []);
 
-    const fetchCases = useCallback(async () => {
-        try {
-            const cases = await cached("cases:list:for-customers", () => casesApi.listAll(), 60_000);
-            setCustomersWithCase(new Set(cases.map((c) => Number(c.customer))));
-        } catch {
-            setCustomersWithCase(new Set());
-        }
-    }, []);
-
     useEffect(() => {
         fetchCounts();
-        fetchCases();
-    }, [fetchCounts, fetchCases]);
+    }, [fetchCounts]);
 
     const refreshAll = useCallback(() => {
         customersApi.invalidate();
         casesApi.invalidate();
         list.refetch();
-        fetchCases();
         fetchCounts();
-    }, [list.refetch, fetchCases, fetchCounts]);
+    }, [list.refetch, fetchCounts]);
 
     const handleDeleted = useCallback(() => {
         customersApi.invalidate();
@@ -175,7 +164,10 @@ export default function CustomersPage() {
                 </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <input type="search" value={list.search} onChange={(e) => list.setSearch(e.target.value)}
+                aria-label="جستجوی مشتری" placeholder="جستجوی نام، شماره یا شرکت..."
+                className="w-full rounded-xl border border-gray-200 bg-transparent px-3 py-2 text-xs dark:border-white/10" />
+            <div className="flex flex-wrap items-center gap-2">
                 <div
                     className="flex h-9 items-center gap-1.5 rounded-xl px-3"
                     style={{ background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)" }}
@@ -250,7 +242,7 @@ export default function CustomersPage() {
                                         key={customer.id}
                                         customer={customer}
                                         index={i}
-                                        hasActiveCase={customersWithCase.has(customer.id)}
+                                        hasActiveCase={customer.has_case === true}
                                         onDeleted={handleDeleted}
                                         onEdited={handleEdited}
                                     />
@@ -264,7 +256,7 @@ export default function CustomersPage() {
             {!loading && totalPages > 1 && <Pagination page={page} totalPages={totalPages} onChange={list.setPage} />}
 
             {showAdd && <AddCustomerModal isOpen={showAdd} onClose={() => setShowAdd(false)} onAdded={handleAdded} />}
-            <ImportExcelModal isOpen={showImport} onClose={() => setShowImport(false)} onSuccess={handleAdded} />
+            {showImport && <ImportExcelModal isOpen={showImport} onClose={() => setShowImport(false)} onSuccess={handleAdded} />}
         </div>
     );
 }

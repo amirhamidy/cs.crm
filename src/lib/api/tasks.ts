@@ -1,6 +1,6 @@
 import axiosInstance from "@/lib/axiosInstance";
 import { apiRoutes } from "@/lib/apiRoutes";
-import type { TaskItem, TransferTaskPayload, TransferTaskResponse } from "@/types/task";
+import type { TaskItem, TaskStatus, TransferTaskPayload, TransferTaskResponse } from "@/types/task";
 import type { PageParams } from "@/types/pagination";
 import { cached, dedupe, fetchAllPages, fetchPage, invalidate, listAll as listAllPages, toPaginated, withSignal, type Paginated, type RawList } from "./_core";
 
@@ -14,7 +14,12 @@ type CaseRef =
   | null
   | undefined;
 
-export interface TaskListParams extends PageParams {
+export interface ArchiveListParams extends PageParams {
+  search?: string;
+  status?: TaskStatus | "all";
+}
+
+export interface TaskListParams extends ArchiveListParams {
   case?: number | string;
 }
 
@@ -125,16 +130,16 @@ const listAll = (caseId?: string | number) =>
 const ARCHIVE_URL = "/tasks/api/v1/task_archive/";
 
 
-const archiveAll = <T = unknown>(search?: string) => {
+const archiveAll = <T = unknown>(search?: string, status: TaskStatus | "all" = "all") => {
   const q = search?.trim().replace(/\s+/g, " ") ?? "";
   return cached(
-    `${KEY}archive:${q}`,
-    () => listAllPages<T>(ARCHIVE_URL, q ? { search: q } : {}),
+    `${KEY}archive:${status}:${q}`,
+    () => listAllPages<T>(ARCHIVE_URL, { status, ...(q ? { search: q } : {}) }),
     TTL,
   );
 };
 
-const archivePage = <T = unknown>(params: PageParams = {}, signal?: AbortSignal) =>
+const archivePage = <T = unknown>(params: ArchiveListParams = {}, signal?: AbortSignal) =>
   fetchPage<T>(ARCHIVE_URL, params as Record<string, unknown>, signal);
 
 const page = (params: TaskListParams = {}, signal?: AbortSignal) =>
