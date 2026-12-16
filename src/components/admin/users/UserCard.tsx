@@ -29,12 +29,14 @@ import {
     Building2,
     X,
     KeyRound,
+    Lock,
 } from "lucide-react";
 import axiosInstance from "@/lib/axiosInstance";
 import type { ApiEmployee, ApiUser } from "@/types/users";
 import EditUserModal from "@/components/admin/users/EditUserModal";
 import AdjustScoreModal from "@/components/admin/users/AdjustScoreModal";
 import ChangeCredentialsModal from "@/components/admin/users/ChangeCredentialsModal";
+import UserRolesModal from "@/components/admin/roles/UserRolesModal";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -64,7 +66,7 @@ interface UserCardProps {
 }
 
 type Placement = "left" | "right";
-type ActionKey = "toggleActive" | "edit" | "adjustScore" | "manager" | "delete" | "changeCredentials";
+type ActionKey = "toggleActive" | "edit" | "adjustScore" | "manager" | "delete" | "changeCredentials" | "roles";
 
 type DepartmentMembership = {
     id: number;
@@ -86,6 +88,7 @@ const EMPTY_TITLES: string[] = [];
 const SWEEP_GRADIENTS: Record<string, string> = {
     edit: "linear-gradient(90deg, #3b82f6, #8b5cf6)",
     changeCredentials: "linear-gradient(90deg, #8b5cf6, #6366f1)",
+    roles: "linear-gradient(90deg, #6366f1, #0ea5e9)",
     adjustScore: "linear-gradient(90deg, #f59e0b, #10b981)",
     manager: "linear-gradient(90deg, #f59e0b, #f97316)",
     delete: "#ef4444",
@@ -746,6 +749,7 @@ function MobileSheet({
     onAdjust,
     onManager,
     onChangeCredentials,
+    onRoles,
     onRequestDelete,
 }: {
     employee: ApiEmployee;
@@ -762,6 +766,7 @@ function MobileSheet({
     onAdjust: () => void;
     onManager: () => void;
     onChangeCredentials: () => void;
+    onRoles: () => void;
     onRequestDelete: () => void;
 }) {
     return (
@@ -828,6 +833,13 @@ function MobileSheet({
                         label="تغییر نام کاربری و رمز عبور"
                         disabled={isAdmin || isSelf}
                         onClick={onChangeCredentials}
+                    />
+                    <SheetButton
+                        tone="blue"
+                        icon={<Lock size={18} />}
+                        label="نقش‌های دسترسی"
+                        disabled={isAdmin}
+                        onClick={onRoles}
                     />
                     <SheetButton
                         tone="emerald"
@@ -899,6 +911,7 @@ function UserCard({
     const [showAdjust, setShowAdjust] = useState(false);
     const [showManager, setShowManager] = useState(false);
     const [showChangeCredentials, setShowChangeCredentials] = useState(false);
+    const [showRoles, setShowRoles] = useState(false);
     const [showMobileSheet, setShowMobileSheet] = useState(false);
 
     const editMounted = useMountedOnce(showEdit);
@@ -1068,6 +1081,13 @@ function UserCard({
                 disabled: isAdmin || isSelf,
                 icon: <KeyRound size={16} />,
                 onClick: () => setShowChangeCredentials(true),
+            },
+            {
+                key: "roles",
+                tooltip: isAdmin ? "ادمین همیشه دسترسی کامل دارد و نقش روی او اثر ندارد" : "نقش‌های دسترسی",
+                disabled: isAdmin,
+                icon: <Lock size={16} />,
+                onClick: () => setShowRoles(true),
             },
             {
                 key: "adjustScore",
@@ -1281,6 +1301,9 @@ function UserCard({
                         onChangeCredentials={() => {
                             if (!isAdmin && !isSelf) closeSheetThen(() => setShowChangeCredentials(true));
                         }}
+                        onRoles={() => {
+                            if (!isAdmin) closeSheetThen(() => setShowRoles(true));
+                        }}
                         onAdjust={() => {
                             if (!isAdmin) closeSheetThen(() => setShowAdjust(true));
                         }}
@@ -1343,6 +1366,17 @@ function UserCard({
                         onSuccess={(action, amount) =>
                             onScoreChanged?.(employee.id, action, amount)
                         }
+                    />
+                )}
+            </AnimatePresence>
+
+            {/* ---------- Roles ---------- */}
+            <AnimatePresence>
+                {showRoles && (
+                    <UserRolesModal
+                        key="user-roles"
+                        employee={employee}
+                        onClose={() => setShowRoles(false)}
                     />
                 )}
             </AnimatePresence>

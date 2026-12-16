@@ -17,6 +17,7 @@ import {
   ShoppingCart,
   ShieldCheck,
   CreativeCommonsIcon,
+  Lock,
 } from "lucide-react";
 import { FileSignature } from "lucide-react";
 import { LucideIcon } from "lucide-react";
@@ -107,6 +108,11 @@ export const adminMenuItems: MenuItem[] = [
     icon: Users,
     label: "کاربران",
     href: "/admin/users",
+  },
+  {
+    icon: Lock,
+    label: "نقش‌ها و دسترسی‌ها",
+    href: "/admin/roles",
   },
   {
     icon: BarChart3,

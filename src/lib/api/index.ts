@@ -48,3 +48,5 @@ export type { RankingParams } from "./crm";
 export { accessApi } from "./access";
 
 export { contractsApi, validateSignature as validateContractSignature } from "./contracts";
+
+export { rolesApi } from "./roles";
