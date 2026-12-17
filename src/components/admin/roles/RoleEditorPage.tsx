@@ -279,7 +279,7 @@ function Editor() {
           }`}
         >
           <Users size={13} />
-          کاربران این نقش
+          کارمندان این نقش
           {role && <span className="font-extrabold">{role.user_count.toLocaleString("fa-IR")}</span>}
         </button>
       </div>
@@ -289,6 +289,7 @@ function Editor() {
       ) : (
         roleId !== null && (
           <RoleUsersPanel
+            key={roleId}
             roleId={roleId}
             onSaved={(count) => setRole((r) => (r ? { ...r, user_count: count } : r))}
           />

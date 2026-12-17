@@ -1,214 +1,174 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Check, Loader2, Save, Search, UserRound } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, Check, Loader2, Save, Search, Users, X } from "lucide-react";
+import { useCurrentEmployee } from "@/hooks/usecurrentemployee";
 import { accountsApi } from "@/lib/api/accounts";
 import { rolesApi } from "@/lib/api/roles";
 import { apiMessage } from "@/lib/apiMessage";
 import { toast } from "@/components/notifications/toast";
-import type { ApiEmployee } from "@/types/users";
-import { CARD } from "./roleUi";
+import { memberIds, roleEmployees, type RoleEmployee } from "./roleEmployees";
 
-interface Person {
-  userId: number;
-  name: string;
-  username: string;
-}
+const norm = (v: string) => v.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s‌]+/g, "").toLowerCase();
+const fa = (n: number) => n.toLocaleString("fa-IR");
+const filters = ["همه", "انتخاب‌شده", "انتخاب‌نشده"] as const;
 
-const norm = (v: string) => v.replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase().trim();
-
-const sameSet = (a: Set<number>, b: Set<number>) => a.size === b.size && [...a].every((x) => b.has(x));
-
-export default function RoleUsersPanel({
-  roleId,
-  onSaved,
-}: {
+export default function RoleUsersPanel({ roleId, onSaved }: {
   roleId: number;
   onSaved?: (count: number) => void;
 }) {
-  const [people, setPeople] = useState<Person[]>([]);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [initial, setInitial] = useState<Set<number>>(new Set());
-  const [order, setOrder] = useState<number[]>([]);
+  const { employeeId } = useCurrentEmployee();
+  const [people, setPeople] = useState<RoleEmployee[]>([]);
+  const [selected, setSelected] = useState(new Set<number>());
+  const [initial, setInitial] = useState(new Set<number>());
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<typeof filters[number]>("همه");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const alive = useRef(true);
+  const [directoryFailed, setDirectoryFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-
-  const load = useCallback(async () => {
+    let active = true;
     setLoading(true);
     setError("");
-    try {
-      const [employees, roleUsers] = await Promise.all([
-        accountsApi.employees.all() as Promise<ApiEmployee[]>,
-        rolesApi.users(roleId),
-      ]);
-      if (!alive.current) return;
-
-      const list: Person[] = [];
-      for (const e of employees) {
-        const userId = e.user ?? e.user_id;
-        if (!userId || e.type === 1) continue; // ادمین از نقش‌ها اثر نمی‌گیرد
-        list.push({ userId, name: e.full_name || e.username, username: e.username });
-      }
-      const ids = new Set(roleUsers.map((u) => u.id));
+    Promise.all([
+      accountsApi.employees.all(),
+      accountsApi.users.all().catch(() => null),
+      rolesApi.users(roleId),
+    ]).then(([employees, users, members]) => {
+      if (!active) return;
+      const ids = memberIds(members);
+      const list = roleEmployees(employees, users ?? [], members);
+      list.sort((a, b) => Number(ids.has(b.userId ?? 0)) - Number(ids.has(a.userId ?? 0)) || a.name.localeCompare(b.name, "fa"));
+      setDirectoryFailed(!users);
       setPeople(list);
-      setSelected(ids);
       setInitial(ids);
-      setOrder(list.map((p) => p.userId).sort((a, b) => Number(ids.has(b)) - Number(ids.has(a))));
-    } catch (err) {
-      if (alive.current) setError(apiMessage(err, "دریافت کاربران نقش انجام نشد"));
-    } finally {
-      if (alive.current) setLoading(false);
-    }
-  }, [roleId]);
+      setSelected(ids);
+    }).catch((err) => {
+      if (active) setError(apiMessage(err, "دریافت کارمندان و اعضای نقش انجام نشد"));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [roleId, attempt]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const byId = useMemo(() => new Map(people.map((p) => [p.userId, p])), [people]);
   const q = norm(query);
-  const rows = useMemo(
-    () =>
-      order
-        .map((id) => byId.get(id))
-        .filter((p): p is Person => !!p && (!q || norm(p.name).includes(q) || norm(p.username).includes(q))),
-    [order, byId, q],
-  );
+  const rows = useMemo(() => people.filter(({ name, username, userId }) => {
+    if (q && !norm(name).includes(q) && !norm(username).includes(q)) return false;
+    return filter === "همه" || (userId !== null && selected.has(userId) === (filter === "انتخاب‌شده"));
+  }), [people, q, selected, filter]);
 
-  const dirty = !sameSet(selected, initial);
+  const available = people.filter(p => p.userId !== null);
+  const count = available.filter(p => selected.has(p.userId!)).length;
+  const hidden = selected.size - count;
+  const added = [...selected].filter(id => !initial.has(id)).length;
+  const removed = initial.size - selected.size + added;
+  const dirty = added + removed > 0;
 
-  const toggle = (id: number) =>
-    setSelected((prev) => {
+  function toggle(id: number) {
+    setSelected(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  }
 
-  const save = async () => {
+  async function save() {
+    if (!dirty || saving) return;
     setSaving(true);
     try {
-      const users = await rolesApi.setUsers(roleId, [...selected]);
-      const ids = new Set(users.map((u) => u.id));
-      setSelected(ids);
+      // Include existing memberships not linked to visible employees in the replacement PUT.
+      const ids = memberIds(await rolesApi.setUsers(roleId, [...selected]));
       setInitial(ids);
       onSaved?.(ids.size);
-      toast.success("کاربران نقش ذخیره شد");
+      if (ids.size !== selected.size || [...ids].some(id => !selected.has(id))) {
+        toast.error("همهٔ تغییرات در سرور ثبت نشد. انتخاب‌ها را بررسی کنید.");
+        return;
+      }
+      toast.success("اعضای نقش ذخیره شدند");
     } catch (err) {
-      toast.error(apiMessage(err, "ذخیره‌ی کاربران نقش انجام نشد"));
+      toast.error(apiMessage(err, "ذخیرهٔ اعضای نقش انجام نشد"));
     } finally {
-      if (alive.current) setSaving(false);
+      setSaving(false);
     }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-16">
-        <Loader2 size={22} className="animate-spin text-indigo-500" />
-        <p className="text-[12.5px] text-gray-500 dark:text-gray-400">در حال دریافت کارمندان...</p>
-      </div>
-    );
   }
 
-  if (error) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-3xl border border-red-500/15 bg-red-500/[0.04] py-12">
-        <AlertCircle size={22} className="text-red-500" />
-        <p className="text-[12.5px] font-semibold text-red-500">{error}</p>
-        <button type="button" onClick={() => void load()} className="text-[12px] font-bold text-indigo-500 hover:underline">
-          تلاش مجدد
-        </button>
-      </div>
-    );
-  }
+  if (loading) return (
+    <div role="status" className="flex items-center justify-center gap-2 py-16 text-xs text-gray-500">
+      <Loader2 size={18} className="animate-spin text-indigo-500" /> در حال دریافت کارمندان…
+    </div>
+  );
+
+  const retry = <button type="button" disabled={dirty || saving} onClick={() => setAttempt(n => n + 1)} className="font-bold underline disabled:opacity-40">تلاش مجدد</button>;
+  if (error) return (
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-3xl bg-red-500/5 py-12 text-xs text-red-500">
+      <AlertCircle size={22} />{error}{retry}
+    </div>
+  );
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative sm:w-72">
-          <Search size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="جست‌وجوی نام یا نام کاربری"
-            className="h-10 w-full rounded-2xl border-0 bg-slate-900/5 pl-3 pr-9 text-[12.5px] text-gray-900 outline-none placeholder:text-gray-400 focus-visible:ring-2 focus-visible:ring-indigo-400/50 dark:bg-white/5 dark:text-gray-200"
-          />
+    <section aria-label="انتخاب کارمندان نقش" className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 text-xs text-slate-700 sm:p-5 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Users size={21} className="text-indigo-500" />
+          <div>
+            <h2 className="text-sm font-bold">انتخاب کارمندان</h2>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-slate-400">مدیران کل دسترسی کامل دارند و در فهرست نیستند.</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[12px] font-bold text-gray-600 dark:text-gray-300">
-            {selected.size.toLocaleString("fa-IR")} کاربر انتخاب شده
-          </span>
-          <button
-            type="button"
-            onClick={save}
-            disabled={!dirty || saving}
-            className="flex h-10 items-center gap-2 rounded-2xl bg-indigo-600 px-4 text-[12.5px] font-bold text-white transition-colors hover:bg-indigo-700 disabled:opacity-40"
-          >
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            ذخیره‌ی کاربران
-          </button>
+        <span aria-live="polite" className="rounded-full bg-indigo-500/10 px-3 py-2 font-bold text-indigo-700 dark:text-indigo-300">{fa(count)} از {fa(available.length)} نفر انتخاب شده‌اند</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-0 grow basis-60">
+          <Search size={16} className="absolute right-3 top-3 text-slate-400" />
+          <input value={query} onChange={e => setQuery(e.target.value)} aria-label="جست‌وجوی کارمند" placeholder="نام یا نام کاربری را جست‌وجو کنید" className="h-10 w-full rounded-xl bg-slate-100 px-9 outline-none focus:ring-2 focus:ring-indigo-400 dark:bg-white/5" />
+          {query && <button type="button" aria-label="پاک کردن جست‌وجو" onClick={() => setQuery("")} className="absolute left-2 top-2 p-1"><X size={16} /></button>}
+        </div>
+        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/5">
+          {filters.map(label => (
+            <button type="button" key={label} aria-pressed={filter === label} onClick={() => setFilter(label)} className={`rounded-lg px-2 py-2 text-[11px] font-bold sm:px-3 ${filter === label ? "bg-white text-indigo-600 shadow-sm dark:bg-slate-700 dark:text-indigo-300" : "hover:text-indigo-500"}`}>{label}</button>
+          ))}
         </div>
       </div>
-
-      <p className="text-[11.5px] leading-5 text-gray-500 dark:text-gray-400">
-        مجوزهای چند نقش با هم جمع می‌شوند. ادمین‌ها در این فهرست نیستند چون همیشه دسترسی کامل دارند.
-      </p>
-
-      {rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-12">
-          <UserRound size={26} className="text-gray-300 dark:text-gray-700" />
-          <p className="text-[12.5px] text-gray-500 dark:text-gray-400">
-            {people.length === 0 ? "کارمندی ثبت نشده است" : "موردی پیدا نشد"}
-          </p>
-        </div>
-      ) : (
-        <div className={`${CARD} grid grid-cols-1 gap-px bg-gray-100/60 sm:grid-cols-2 xl:grid-cols-3 dark:bg-white/[0.04]`}>
-          {rows.map((p) => {
-            const on = selected.has(p.userId);
+      {directoryFailed && <p role="alert" className="rounded-xl bg-amber-500/10 p-3 leading-6">فهرست حساب‌ها دریافت نشد. فقط کارمندان با شناسهٔ حساب مشخص قابل انتخاب‌اند. {retry}</p>}
+      {hidden > 0 && <p className="leading-5">{fa(hidden)} عضو فعلی خارج از این فهرست هستند و عضویتشان حفظ می‌شود.</p>}
+      {rows.length ? (
+        <div className="grid max-h-[55vh] grid-cols-1 gap-2 overflow-y-auto p-1 sm:grid-cols-2 xl:grid-cols-3">
+          {rows.map(({ employeeId: id, userId, name, username }) => {
+            const on = userId !== null && selected.has(userId);
             return (
-              <button
-                key={p.userId}
-                type="button"
-                role="checkbox"
-                aria-checked={on}
-                onClick={() => toggle(p.userId)}
-                className={`flex items-center gap-3 px-3.5 py-3 text-right transition-colors ${
-                  on
-                    ? "bg-indigo-500/[0.07] dark:bg-indigo-500/[0.12]"
-                    : "bg-white hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-white/[0.03]"
-                }`}
-              >
-                <span
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                    on ? "border-transparent bg-indigo-600 text-white" : "border-gray-300 dark:border-white/20"
-                  }`}
-                >
-                  {on && <Check size={12} strokeWidth={3} />}
+              <button key={id} type="button" role="checkbox" aria-checked={on} disabled={saving || userId === null}
+                onClick={() => userId !== null && toggle(userId)}
+                className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-right transition-colors focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed ${on ? "border-indigo-400 bg-indigo-500/10" : "border-slate-200 enabled:hover:border-indigo-300 dark:border-white/10"}`}>
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold ${on ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-white/10"}`}>{name.charAt(0)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold" title={name}>{name}{employeeId === id && <span className="mr-2 text-indigo-500">(شما)</span>}</span>
+                  <bdi dir="ltr" className="mt-1 block truncate text-right text-[11px] text-slate-500 dark:text-slate-400">{username}</bdi>
+                  {userId === null && <span className="text-[11px] text-amber-700 dark:text-amber-300">حساب کاربری مشخص نیست</span>}
                 </span>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-[12px] font-extrabold text-white">
-                  {p.name.trim().charAt(0)}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[12.5px] font-bold text-gray-800 dark:text-gray-100">{p.name}</span>
-                  <span className="block truncate text-[11px] text-gray-400" dir="ltr">
-                    {p.username}
-                  </span>
-                </span>
+                {userId !== null && <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${on ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300 dark:border-white/20"}`}>{on && <Check size={13} strokeWidth={3} />}</span>}
               </button>
             );
           })}
         </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-slate-300 py-10 text-center dark:border-white/10">
+          {!people.length ? "کارمندی برای نمایش وجود ندارد" : q ? "کارمندی با این مشخصات پیدا نشد" : filter === "انتخاب‌شده" ? "هنوز کارمندی انتخاب نشده است" : "کارمند انتخاب‌نشده‌ای باقی نمانده است"}
+          {(q || filter !== "همه") && <button type="button" onClick={() => { setQuery(""); setFilter("همه"); }} className="mx-auto mt-3 block font-bold text-indigo-500">نمایش همه</button>}
+        </div>
       )}
-    </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
+        <span aria-live="polite">{dirty ? `${fa(added)} نفر اضافه و ${fa(removed)} نفر حذف می‌شوند` : "تغییر ذخیره‌نشده‌ای ندارید"}</span>
+        <div className="flex items-center gap-3">
+          {dirty && <button type="button" disabled={saving} onClick={() => setSelected(initial)}>لغو تغییرات</button>}
+          <button type="button" onClick={save} disabled={!dirty || saving} className="flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 font-bold text-white hover:bg-indigo-700 disabled:opacity-40">
+            {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} ذخیرهٔ اعضا
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }

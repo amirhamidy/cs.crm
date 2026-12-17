@@ -1375,7 +1375,7 @@ function UserCard({
                 {showRoles && (
                     <UserRolesModal
                         key="user-roles"
-                        employee={employee}
+                        employee={userId ? { ...employee, user: userId } : employee}
                         onClose={() => setShowRoles(false)}
                     />
                 )}
