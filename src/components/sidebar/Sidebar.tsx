@@ -11,6 +11,7 @@ import {
 } from "@/store/mobileSidebarStore";
 import { useMenuItems } from "@/hooks/useMenuItems";
 import { useLogout } from "@/hooks/useLogout";
+import SidebarGroup from "./SidebarGroup";
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -64,6 +65,17 @@ export default function Sidebar() {
 
         <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
           {menuItems.map((item) => {
+            if (item.children?.length) {
+              return (
+                <SidebarGroup
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  onNavigate={closeOnMobile}
+                />
+              );
+            }
+
             const Icon = item.icon;
             const isActive = normalizePath(pathname) === normalizePath(item.href);
 

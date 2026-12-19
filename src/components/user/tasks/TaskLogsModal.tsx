@@ -27,7 +27,7 @@ interface TaskLogAttachment {
     original_file_name: string;
 }
 
-interface TaskLog {
+export interface TaskLog {
     id: number | string;
     step_name?: string;
     employee?: number[];
@@ -56,7 +56,7 @@ function resolveFileUrl(url: string) {
     return resolveMediaUrl(url);
 }
 
-function formatJalaliDate(iso?: string | null) {
+export function formatJalaliDate(iso?: string | null) {
     if (!iso) return "";
     const d = new Date(iso);
     const [jy, jm, jd] = toJalali(d.getFullYear(), d.getMonth() + 1, d.getDate());
@@ -117,7 +117,7 @@ function EmployeeTag({ id, isDark }: { id: number; isDark: boolean }) {
     );
 }
 
-function LogItem({ log, isLast, isDark }: { log: TaskLog; isLast: boolean; isDark: boolean }) {
+export function LogItem({ log, isLast, isDark }: { log: TaskLog; isLast: boolean; isDark: boolean }) {
     const meta = metaOf(log.action);
     const Icon = meta.icon;
 

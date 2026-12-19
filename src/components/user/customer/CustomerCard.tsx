@@ -14,12 +14,14 @@ import {
     MoreVertical,
     AlertCircle,
     KeyRound,
+    Activity,
 } from "lucide-react";
 import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import type { Customer } from "@/types/customer";
 import { useEmployeeDirectory } from "@/hooks/useEmployeeDirectory";
 import CustomerDeleteModal from "./DeleteModal";
 import dynamic from "next/dynamic";
+import { usePathname, useRouter } from "next/navigation";
 import CustomerScoresModal from "./CustomerScoresModal";
 import axiosInstance from "@/lib/axiosInstance";
 import { useAuthStore } from "@/store/authStore";
@@ -64,6 +66,7 @@ const SWEEP_COLORS: Record<string, string> = {
     edit: "linear-gradient(90deg, #3b82f6, #8b5cf6)",
     scores: "#eab308",
     portal: "#8b5cf6",
+    journey: "linear-gradient(90deg, #8b5cf6, #6366f1)",
     call: "#22c55e",
 };
 
@@ -267,6 +270,12 @@ export default function CustomerCard({
     const [showPortalAccess, setShowPortalAccess] = useState(false);
     const [generatedPassword, setGeneratedPassword] = useState("");
     const userType = useAuthStore((state) => state.userType);
+    const router = useRouter();
+    const pathname = usePathname() || "";
+    const openJourney = useCallback(() => {
+        const base = pathname.startsWith("/admin") ? "/admin" : "/user";
+        router.push(`${base}/customer/journey/?id=${customer.id}`);
+    }, [pathname, router, customer.id]);
     const [tooltipVisible, setTooltipVisible] = useState(false);
 
 
@@ -349,11 +358,10 @@ export default function CustomerCard({
 
     const iconColor = isDark ? "#e5e7eb" : "#374151";
 
-    const actions = [
+    const baseActions = [
         {
             key: "delete",
             icon: <Trash2 size={16} />,
-            offset: { x: 0, y: -27 },
             delay: 0,
             disabled: hasActiveCase,
             onClick: (e: React.MouseEvent) => {
@@ -368,7 +376,6 @@ export default function CustomerCard({
         {
             key: "edit",
             icon: <SquarePen size={16} />,
-            offset: { x: -54, y: -27 },
             delay: 0.08,
             disabled: false,
             onClick: (e: React.MouseEvent) => {
@@ -380,7 +387,6 @@ export default function CustomerCard({
         {
             key: "scores",
             icon: <MessageCircle size={16} />,
-            offset: { x: 54, y: -27 },
             delay: 0.16,
             disabled: false,
             onClick: (e: React.MouseEvent) => {
@@ -390,9 +396,19 @@ export default function CustomerCard({
             title: "نظرات",
         },
         {
+            key: "journey",
+            icon: <Activity size={16} />,
+            delay: 0.2,
+            disabled: false,
+            onClick: (e: React.MouseEvent) => {
+                e.stopPropagation();
+                openJourney();
+            },
+            title: "گردش مشتری",
+        },
+        {
             key: "call",
             icon: <Phone size={16} />,
-            offset: { x: -27, y: 27 },
             delay: 0.24,
             disabled: false,
             href: phoneHref,
@@ -404,7 +420,6 @@ export default function CustomerCard({
         ...(userType === 1 ? [{
             key: "portal",
             icon: <KeyRound size={16} />,
-            offset: { x: 27, y: 27 },
             delay: 0.32,
             disabled: false,
             onClick: (e: React.MouseEvent) => {
@@ -413,6 +428,24 @@ export default function CustomerCard({
             },
             title: "ساخت دسترسی پرتال",
         }] : []),
+    ];
+
+    // Two tidy rows (3 + up to 3). Buttons are 44px wide, so a 54px step keeps a clean 10px gap
+    // and nothing overlaps; each row is centred, so a 2-button row (non-admin) stays symmetric.
+    const ROW_GAP_Y = 27;
+    const COL_STEP_X = 54;
+    const placeRow = (keys: string[], y: number) => {
+        const row = keys
+            .map((key) => baseActions.find((action) => action.key === key))
+            .filter((action): action is (typeof baseActions)[number] => !!action);
+        return row.map((action, i) => ({
+            ...action,
+            offset: { x: (i - (row.length - 1) / 2) * COL_STEP_X, y },
+        }));
+    };
+    const actions = [
+        ...placeRow(["edit", "delete", "scores"], -ROW_GAP_Y),
+        ...placeRow(["call", "journey", "portal"], ROW_GAP_Y),
     ];
 
     return (
@@ -829,6 +862,22 @@ export default function CustomerCard({
                                 >
                                     <MessageCircle size={18} />
                                     <span>امتیازها و نظرات</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowMobileSheet(false);
+                                        openJourney();
+                                    }}
+                                    className="flex w-full items-center gap-3 rounded-2xl p-3.5 text-[13.5px] font-bold text-violet-600 transition-all active:scale-[0.98] dark:text-violet-400"
+                                    style={{
+                                        background: isDark ? "rgba(139,92,246,0.12)" : "rgba(139,92,246,0.08)",
+                                        border: `1px solid ${isDark ? "rgba(139,92,246,0.2)" : "rgba(139,92,246,0.14)"}`,
+                                    }}
+                                >
+                                    <Activity size={18} />
+                                    <span>گردش کامل مشتری</span>
                                 </button>
 
                                 {userType === 1 && (

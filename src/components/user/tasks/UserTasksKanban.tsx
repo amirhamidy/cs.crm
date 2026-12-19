@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { m, AnimatePresence } from "framer-motion";
-import { Kanban, Building2, Plus, ChevronLeft, UserRound } from "lucide-react";
+import { Kanban, Building2, Plus, ChevronLeft, UserRound, ClipboardList } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { FreeMode } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/free-mode";
-import { tasksApi, departmentsApi, accountsApi } from "@/lib/api";
+import { tasksApi, departmentsApi, accountsApi, orderWorkflowApi } from "@/lib/api";
+import type { OrderWorkflowListItem } from "@/types/orderWorkflow";
+import { WorkflowStageBoard } from "@/components/order-workflow/WorkflowInbox";
+import { WorkflowDetailModal } from "@/components/order-workflow/WorkflowDetailModal";
 import StageTaskList from "./StageTaskList";
 import type { UserTask, UserStage, EmployeeAPIItem, DepartmentAPIItem, DepartmentEmployeeAPIItem } from "./types";
 import { useCurrentEmployee } from "@/hooks/usecurrentemployee";
@@ -19,6 +22,7 @@ interface DepartmentGroup {
     accent: string;
     stages: KanbanStage[];
     tasks: UserTask[];
+    kind?: "orders";
 }
 
 type KanbanStage = UserStage & {
@@ -26,6 +30,10 @@ type KanbanStage = UserStage & {
     department?: number | string | { id: number; name?: string } | null;
     department_name?: string | null;
 };
+
+const ORDER_DEPT_ID = -7001;
+const ORDER_DEPT_NAME = "فرایند سفارش‌ها";
+const ORDER_DEPT_ACCENT = "#6366f1";
 
 const ACCENT_PALETTE = ["#6366f1", "#ec4899", "#10b981", "#f59e0b", "#3b82f6", "#8b5cf6", "#ef4444", "#14b8a6", "#f472b6", "#0ea5e9"];
 
@@ -88,6 +96,10 @@ export default function UserTasksKanban() {
     const [error, setError] = useState<string | null>(null);
     const [activeDeptId, setActiveDeptId] = useState<number | null>(null);
     const [activeMobileStageId, setActiveMobileStageId] = useState<number | null>(null);
+    const [orderRows, setOrderRows] = useState<OrderWorkflowListItem[]>([]);
+    const [orderLoading, setOrderLoading] = useState(true);
+    const [orderRevision, setOrderRevision] = useState(0);
+    const [selectedWorkflowId, setSelectedWorkflowId] = useState<number | null>(null);
     const isMobile = useMediaQuery("(max-width: 767px)");
 
     useEffect(() => {
@@ -166,6 +178,24 @@ export default function UserTasksKanban() {
         };
     }, [employeeLoading, employee]);
 
+    // سفارش‌های در جریانِ این کارمند؛ اگر چیزی نبود، دپارتمان «فرایند سفارش‌ها» اصلاً نمایش داده نمی‌شود
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        (async () => {
+            const result: OrderWorkflowListItem[] = [];
+            for (let page = 1; !signal.aborted; page++) {
+                const res = await orderWorkflowApi.page({ page, page_size: 200, status: "active" }, signal);
+                result.push(...res.results);
+                if (!res.next || !res.results.length) break;
+            }
+            if (!signal.aborted) setOrderRows(result);
+        })()
+            .catch(() => !signal.aborted && setOrderRows([]))
+            .finally(() => !signal.aborted && setOrderLoading(false));
+        return () => controller.abort();
+    }, [orderRevision]);
+
     const departmentNameMap = useMemo(() => {
         const map = new Map<number, string>();
         departments.forEach((d) => map.set(d.id, d.name));
@@ -192,8 +222,12 @@ export default function UserTasksKanban() {
         tasks.forEach((task) => ensure(extractDeptId(task), (task as any).department_name).tasks.push(task));
 
         map.forEach((group) => group.stages.sort((a, b) => a.order - b.order));
-        return [...map.values()];
-    }, [stages, tasks, departmentNameMap]);
+        const list = [...map.values()];
+        if (orderRows.length) {
+            list.push({ id: ORDER_DEPT_ID, name: ORDER_DEPT_NAME, accent: ORDER_DEPT_ACCENT, stages: [], tasks: [], kind: "orders" });
+        }
+        return list;
+    }, [stages, tasks, departmentNameMap, orderRows.length]);
 
     useEffect(() => {
         if (!departmentGroups.length) return setActiveDeptId(null);
@@ -243,7 +277,7 @@ export default function UserTasksKanban() {
         setActiveDeptId(extractDeptId(updated));
     }
 
-    if (loading || stagesLoading || employeeLoading) {
+    if (loading || stagesLoading || employeeLoading || orderLoading) {
         return <UserTasksKanbanSkeleton columns={3} />;
     }
 
@@ -251,7 +285,7 @@ export default function UserTasksKanban() {
         return <div className="flex h-64 items-center justify-center rounded-3xl border border-red-500/20 bg-red-500/5 text-sm font-semibold text-red-500">{error}</div>;
     }
 
-    if (!tasks.length) {
+    if (!tasks.length && !orderRows.length) {
         return <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-gray-200 dark:border-white/[0.07]"><Kanban size={28} className="text-gray-300 dark:text-gray-700" /><p className="text-[12px] text-gray-400">تسک در حال انجامی وجود ندارد</p></div>;
     }
 
@@ -270,7 +304,7 @@ export default function UserTasksKanban() {
                         <p className="text-[11px] text-gray-400">{departmentGroups.length} دپارتمان</p>
                     </div>
                 </div>
-                <span className="rounded-2xl bg-gray-100 px-3 py-1.5 text-[11px] font-bold text-gray-600 dark:bg-white/[0.06] dark:text-gray-400">{activeGroup?.tasks.length ?? 0} تسک</span>
+                <span className="rounded-2xl bg-gray-100 px-3 py-1.5 text-[11px] font-bold text-gray-600 dark:bg-white/[0.06] dark:text-gray-400">{activeGroup?.kind === "orders" ? `${orderRows.length} سفارش` : `${activeGroup?.tasks.length ?? 0} تسک`}</span>
             </div>
 
             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -278,7 +312,7 @@ export default function UserTasksKanban() {
                     const active = group.id === activeDeptId;
                     return (
                         <button key={group.id} type="button" onClick={() => setActiveDeptId(group.id)} className="flex shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2 text-[11.5px] font-bold" style={{ background: active ? group.accent : `${group.accent}0f`, borderColor: active ? group.accent : `${group.accent}30`, color: active ? "#fff" : group.accent }}>
-                            <Building2 size={12} />{group.name}<span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: active ? "rgba(255,255,255,.25)" : `${group.accent}18` }}>{group.tasks.length}</span>
+                            {group.kind === "orders" ? <ClipboardList size={12} /> : <Building2 size={12} />}{group.name}<span className="rounded-full px-1.5 py-0.5 text-[10px]" style={{ background: active ? "rgba(255,255,255,.25)" : `${group.accent}18` }}>{group.kind === "orders" ? orderRows.length : group.tasks.length}</span>
                         </button>
                     );
                 })}
@@ -294,6 +328,10 @@ export default function UserTasksKanban() {
                         </div>
                     ))}
                 </div>
+            )}
+
+            {activeGroup?.kind === "orders" && (
+                <WorkflowStageBoard rows={orderRows} open={setSelectedWorkflowId} />
             )}
 
             {activeGroup && activeStages.length > 0 && (
@@ -329,6 +367,18 @@ export default function UserTasksKanban() {
                     </Swiper>
                 )
             )}
+
+            <AnimatePresence>
+                {selectedWorkflowId !== null && (
+                    <WorkflowDetailModal
+                        key={selectedWorkflowId}
+                        workflowId={selectedWorkflowId}
+                        isAdmin={false}
+                        onUpdated={() => setOrderRevision((n) => n + 1)}
+                        onClose={() => setSelectedWorkflowId(null)}
+                    />
+                )}
+            </AnimatePresence>
         </div>
     );
 }

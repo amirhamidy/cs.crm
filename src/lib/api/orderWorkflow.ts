@@ -30,6 +30,7 @@ const urls = {
   sync: (id: number) => `${BASE}/${id}/sync/`,
   items: (id: number) => `${BASE}/${id}/items/`,
   photo: (id: number) => `${BASE}/${id}/photo/`,
+  photoDelete: (id: number, imageId: number) => `${BASE}/${id}/photos/${imageId}/`,
   startOrder: (orderId: number) => `${BASE}/orders/${orderId}/start/`,
   startTask: (taskId: number) => `${BASE}/tasks/${taskId}/start/`,
 };
@@ -118,10 +119,26 @@ export const orderWorkflowApi = {
     return data;
   },
 
-  uploadPhoto: async (id: number, image: File) => {
+  uploadPhotos: async (
+    id: number,
+    images: File[],
+    onProgress?: (percent: number) => void,
+  ) => {
     const form = new FormData();
-    form.append("image", image);
-    const { data } = await axiosInstance.post<OrderWorkflowDetail>(urls.photo(id), form);
+    images.forEach((image) => form.append("images", image));
+    const { data } = await axiosInstance.post<OrderWorkflowDetail>(urls.photo(id), form, {
+      onUploadProgress: (event) => {
+        if (event.total) onProgress?.(Math.round((event.loaded / event.total) * 100));
+      },
+    });
+    invalidate(KEY);
+    return data;
+  },
+
+  deletePhoto: async (id: number, imageId: number) => {
+    const { data } = await axiosInstance.delete<OrderWorkflowDetail>(
+      urls.photoDelete(id, imageId),
+    );
     invalidate(KEY);
     return data;
   },

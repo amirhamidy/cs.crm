@@ -89,6 +89,14 @@ export interface WorkflowItem {
   quantity: number | string;
 }
 
+export interface WorkflowOrderImage {
+  id: number;
+  image: string;
+  uploaded_by: number | null;
+  uploaded_by_name: string | null;
+  uploaded_at: string;
+}
+
 export interface WorkflowItemInput {
   product: number;
   quantity: number | string;
@@ -105,6 +113,7 @@ export interface OrderWorkflowDetail extends OrderWorkflowListItem {
   events: OrderWorkflowEvent[];
   payments: OrderPayment[];
   items?: WorkflowItem[];
+  images?: WorkflowOrderImage[];
   order_image_uploaded_by_name?: string | null;
   order_image_uploaded_at?: string | null;
   note_required?: boolean;

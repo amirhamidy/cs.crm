@@ -1,7 +1,13 @@
 "use client";
 
-import { useMemo, useRef } from "react";
-import { ArrowLeft, Building2, ChevronLeft, ChevronRight, Inbox, UserRound, Zap } from "lucide-react";
+import { useMemo, useState } from "react";
+import { m, AnimatePresence } from "framer-motion";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { FreeMode } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/free-mode";
+import { ArrowLeft, Building2, ChevronLeft, Inbox, UserRound, Zap } from "lucide-react";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import type { OrderWorkflowListItem, WorkflowStage } from "@/types/orderWorkflow";
 import CreatedAtFooter from "@/components/ui/CreatedAtFooter";
 import { STAGES } from "./stages";
@@ -30,10 +36,10 @@ type Props = {
   stage?: WorkflowStage;
   open: (id: number) => void;
 };
-const grid = "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
+export const grid = "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4";
 const byKey = new Map(STAGES.map((s, i) => [s.key, { ...s, index: i }]));
 
-function OrderCard({ row, open }: { row: OrderWorkflowListItem; open: Props["open"] }) {
+export function OrderCard({ row, open }: { row: OrderWorkflowListItem; open: Props["open"] }) {
   const stage = byKey.get(row.stage);
   const accent =
     row.status === "cancelled" ? "#f43f5e" : row.status === "completed" ? "#10b981" : (stage?.color ?? "#6366f1");
@@ -128,18 +134,143 @@ function OrderCard({ row, open }: { row: OrderWorkflowListItem; open: Props["ope
   );
 }
 
-export default function WorkflowInbox({ rows, loading, board, stage, open }: Props) {
-  const rail = useRef<HTMLDivElement>(null);
+type BoardProps = {
+  rows: OrderWorkflowListItem[];
+  stage?: WorkflowStage;
+  open: (id: number) => void;
+};
+
+/** مراحل سفارش به‌صورت اسلایدر (همان رفتار صفحهٔ وظایف: Swiper + FreeMode، بدون اسکرول‌بار افقی). */
+export function WorkflowStageBoard({ rows, stage, open }: BoardProps) {
+  const isMobile = useIsMobile();
+  const [mobileStage, setMobileStage] = useState<WorkflowStage>(STAGES[0].key);
   const groups = useMemo(() => {
     const map = new Map<WorkflowStage, OrderWorkflowListItem[]>();
-    if (board)
-      for (const row of rows) {
-        const group = map.get(row.stage) ?? [];
-        group.push(row);
-        map.set(row.stage, group);
-      }
+    for (const row of rows) {
+      const group = map.get(row.stage) ?? [];
+      group.push(row);
+      map.set(row.stage, group);
+    }
     return map;
-  }, [rows, board]);
+  }, [rows]);
+
+  const column = (s: (typeof STAGES)[number], i: number, mode: "full" | "slide") => {
+    const orders = groups.get(s.key) ?? [];
+    const isLast = i === STAGES.length - 1;
+    return (
+      <section
+        key={s.key}
+        className="relative min-w-0 rounded-3xl border border-gray-100 bg-slate-900/[.025] p-2.5 dark:border-white/[.06] dark:bg-white/[.02]"
+      >
+        {mode === "slide" && !isLast && (
+          <div
+            className="pointer-events-none absolute top-7 z-20 flex size-5 items-center justify-center rounded-full border bg-white shadow-sm dark:bg-[#111827]"
+            style={{ insetInlineEnd: -10, borderColor: `${s.color}35`, color: s.color }}
+          >
+            <ChevronLeft size={10} />
+          </div>
+        )}
+        <h3 className="mb-3 flex items-center gap-2.5 px-1 pt-1 text-[13px] font-extrabold">
+          <span
+            className="flex size-8 items-center justify-center rounded-xl text-white"
+            style={{ backgroundColor: s.color }}
+          >
+            {fa(i + 1)}
+          </span>
+          {s.short}
+          <span className="ms-auto rounded-xl bg-white px-2.5 py-1 text-[11px] dark:bg-white/5">
+            {fa(orders.length)} سفارش
+          </span>
+        </h3>
+        {orders.length ? (
+          <div
+            className={
+              mode === "full" && stage
+                ? grid
+                : "scrollbar-thin flex max-h-[66dvh] flex-col gap-3 overflow-y-auto overscroll-contain px-0.5 pb-1 [&>button]:shrink-0"
+            }
+          >
+            {orders.map((row) => (
+              <OrderCard key={row.id} row={row} open={open} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 text-[11.5px] text-gray-500 dark:border-white/10 dark:text-gray-400">
+            <Inbox size={19} />
+            سفارشی در این مرحله نیست
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  // فیلتر مرحله: فقط همان مرحله و تمام‌عرض (بدون اسکرول افقی)
+  if (stage) {
+    const i = STAGES.findIndex((s) => s.key === stage);
+    return <section className="min-w-0">{i >= 0 && column(STAGES[i], i, "full")}</section>;
+  }
+
+  if (isMobile) {
+    const i = Math.max(
+      0,
+      STAGES.findIndex((s) => s.key === mobileStage),
+    );
+    return (
+      <section className="flex min-w-0 flex-col gap-3">
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {STAGES.map((s, idx) => {
+            const active = idx === i;
+            return (
+              <button
+                key={s.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setMobileStage(s.key)}
+                className="flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-[11px] font-bold"
+                style={{
+                  color: active ? s.color : "#9ca3af",
+                  background: active ? `${s.color}14` : undefined,
+                  borderColor: active ? `${s.color}45` : "rgba(148,163,184,.25)",
+                }}
+              >
+                <span
+                  className="flex size-5 items-center justify-center rounded-lg text-[9px] text-white"
+                  style={{ background: s.color }}
+                >
+                  {fa(idx + 1)}
+                </span>
+                {s.short}
+                <span>{fa(groups.get(s.key)?.length ?? 0)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <AnimatePresence mode="wait">
+          <m.div
+            key={STAGES[i].key}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+          >
+            {column(STAGES[i], i, "full")}
+          </m.div>
+        </AnimatePresence>
+      </section>
+    );
+  }
+
+  return (
+    <Swiper modules={[FreeMode]} freeMode slidesPerView="auto" spaceBetween={14} className="!w-full !overflow-hidden">
+      {STAGES.map((s, i) => (
+        <SwiperSlide key={s.key} className="!h-auto !w-[320px] !overflow-visible">
+          {column(s, i, "slide")}
+        </SwiperSlide>
+      ))}
+    </Swiper>
+  );
+}
+
+export default function WorkflowInbox({ rows, loading, board, stage, open }: Props) {
   if (loading)
     return (
       <div role="status" className={grid}>
@@ -173,85 +304,5 @@ export default function WorkflowInbox({ rows, loading, board, stage, open }: Pro
         ))}
       </div>
     );
-  return (
-    <section className="min-w-0 space-y-3">
-      {!stage && (
-        <div className="flex items-center gap-2">
-          <div className="flex flex-1 flex-wrap gap-1.5">
-            {STAGES.map((s, i) => (
-              <button
-                type="button"
-                key={s.key}
-                onClick={() => rail.current?.children[i]?.scrollIntoView({ block: "nearest", inline: "start" })}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-gray-100 px-2.5 py-2 text-[11px] font-bold hover:border-indigo-300 dark:border-white/10 dark:hover:border-indigo-500"
-              >
-                <span className="size-2 rounded-full" style={{ background: s.color }} />
-                {s.short} · {fa(groups.get(s.key)?.length ?? 0)}
-              </button>
-            ))}
-          </div>
-          {(
-            [
-              [1, "قبلی", ChevronRight],
-              [-1, "بعدی", ChevronLeft],
-            ] as const
-          ).map(([dir, label, Icon]) => (
-            <button
-              type="button"
-              key={label}
-              aria-label={`ستون ${label}`}
-              className="hidden size-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 sm:flex dark:text-indigo-300"
-              onClick={() => {
-                const el = rail.current;
-                if (el) el.scrollBy({ left: dir * ((el.firstElementChild?.clientWidth ?? 300) + 12) });
-              }}
-            >
-              <Icon size={16} />
-            </button>
-          ))}
-        </div>
-      )}
-      <div ref={rail} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 motion-safe:scroll-smooth">
-        {STAGES.map((s, i) => {
-          if (stage && stage !== s.key) return null;
-          const orders = groups.get(s.key) ?? [];
-          return (
-            <section
-              key={s.key}
-              className={`min-w-0 shrink-0 snap-start rounded-3xl border border-gray-100 bg-slate-900/[.025] p-2.5 dark:border-white/[.06] dark:bg-white/[.02] ${stage ? "w-full" : "w-[94%] sm:w-[318px]"}`}
-            >
-              <h3 className="mb-3 flex items-center gap-2.5 px-1 pt-1 text-[13px] font-extrabold">
-                <span
-                  className="flex size-8 items-center justify-center rounded-xl text-white"
-                  style={{ backgroundColor: s.color }}
-                >
-                  {fa(i + 1)}
-                </span>
-                {s.short}
-                <span className="ms-auto rounded-xl bg-white px-2.5 py-1 text-[11px] dark:bg-white/5">
-                  {fa(orders.length)} سفارش
-                </span>
-              </h3>
-              {orders.length ? (
-                <div
-                  className={
-                    stage ? grid : "flex max-h-[66dvh] flex-col gap-3 overflow-y-auto px-0.5 pb-1 [&>button]:shrink-0"
-                  }
-                >
-                  {orders.map((row) => (
-                    <OrderCard key={row.id} row={row} open={open} />
-                  ))}
-                </div>
-              ) : (
-                <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 text-[11.5px] text-gray-500 dark:border-white/10 dark:text-gray-400">
-                  <Inbox size={19} />
-                  سفارشی در این مرحله نیست
-                </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
-    </section>
-  );
+  return <WorkflowStageBoard rows={rows} stage={stage} open={open} />;
 }

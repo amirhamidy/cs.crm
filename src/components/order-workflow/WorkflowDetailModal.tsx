@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWorkflowDialog } from "./useWorkflowDialog";
 import { StatusBadge } from "./WorkflowInbox";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   AlertCircle,
   Archive,
@@ -13,7 +13,6 @@ import {
   Clock,
   CreditCard,
   DollarSign,
-  ImageIcon,
   Info,
   Loader2,
   Package,
@@ -22,7 +21,6 @@ import {
   User,
   X,
   XCircle,
-  ZoomIn,
 } from "lucide-react";
 import { orderWorkflowApi } from "@/lib/api/orderWorkflow";
 import { apiMessage } from "@/lib/apiMessage";
@@ -38,6 +36,7 @@ import type {
 } from "@/types/orderWorkflow";
 import { STAGES } from "./stages";
 import WorkflowOrderInput from "./WorkflowOrderInput";
+import WorkflowPhotoGallery from "./WorkflowPhotoGallery";
 
 type FormAction = Exclude<WorkflowAction, "sync">;
 
@@ -396,43 +395,6 @@ function Card({ title, icon: Icon, children }: { title: string; icon: typeof Clo
   );
 }
 
-function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
-  return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-label="عکس سفارش"
-    >
-      <button
-        type="button"
-        aria-label="بستن"
-        onClick={onClose}
-        className="absolute left-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
-      >
-        <X size={20} />
-      </button>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt="عکس سفارش"
-        className="max-h-full max-w-full object-contain"
-        onClick={(e) => e.stopPropagation()}
-      />
-    </div>
-  );
-}
-
 function StageStepper({ detail }: { detail: OrderWorkflowDetail }) {
   const current = STAGES.findIndex((s) => s.key === detail.stage);
   const done = detail.status === "completed";
@@ -491,12 +453,12 @@ export function WorkflowDetailModal({
   const [error, setError] = useState(false);
   const [activeAction, setActiveAction] = useState<FormAction | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [zoom, setZoom] = useState(false);
   const panel = useWorkflowDialog();
   const body = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"info" | "finance" | "history">("info");
   const [savingContent, setSavingContent] = useState(false);
-  const busy = submitting || savingContent;
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const busy = submitting || savingContent || photoUploading;
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -517,13 +479,13 @@ export function WorkflowDetailModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || busy || zoom) return;
+      if (e.key !== "Escape" || busy) return;
       if (activeAction) setActiveAction(null);
       else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, busy, activeAction, zoom]);
+  }, [onClose, busy, activeAction]);
 
   const afterChange = useCallback(
     (data: OrderWorkflowDetail) => {
@@ -612,7 +574,7 @@ export function WorkflowDetailModal({
       transition={{ duration: 0.2 }}
       className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/50 text-xs font-medium text-gray-700 outline-none backdrop-blur-sm sm:items-center sm:p-4 dark:text-gray-200"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !busy && !zoom) onClose();
+        if (e.target === e.currentTarget && !busy) onClose();
       }}
     >
       <motion.div
@@ -624,8 +586,7 @@ export function WorkflowDetailModal({
         role="dialog"
         aria-modal="true"
         aria-label={`جزئیات فرایند سفارش ${workflowId}`}
-        aria-hidden={zoom || undefined}
-        className={`relative flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-gray-100 bg-slate-50 shadow-2xl sm:rounded-3xl dark:border-white/10 dark:bg-gray-900 ${zoom ? "invisible" : ""}`}
+          className={`relative flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-gray-100 bg-slate-50 shadow-2xl sm:rounded-3xl dark:border-white/10 dark:bg-gray-900`}
         dir="rtl"
       >
         <div className="flex items-center justify-between gap-2 bg-white px-4 py-4 sm:px-6 dark:bg-gray-900">
@@ -904,38 +865,13 @@ export function WorkflowDetailModal({
                 </Card>
               )}
 
-              {tab === "info" && isPhoto && detail.order_image && (
-                <Card title="عکس سفارش" icon={ImageIcon}>
-                  <button
-                    type="button"
-                    onClick={() => setZoom(true)}
-                    className="group relative block w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-white/5"
-                    aria-label="بزرگ‌نمایی عکس سفارش"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={detail.order_image}
-                      alt="عکس سفارش"
-                      className="mx-auto max-h-[420px] w-auto object-contain"
-                    />
-                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[10px] font-bold text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
-                      <ZoomIn size={12} />
-                      بزرگ‌نمایی
-                    </span>
-                  </button>
-                  {(detail.order_image_uploaded_by_name || detail.order_image_uploaded_at) && (
-                    <p className="mt-2 text-[10.5px] text-gray-500 dark:text-gray-400">
-                      بارگذاری توسط {detail.order_image_uploaded_by_name || "—"} ·{" "}
-                      {fmtDateTime(detail.order_image_uploaded_at)}
-                    </p>
-                  )}
-                  {detail.stage === "warehouse" && actions.includes("approve") && (
-                    <p className="mt-3 flex items-start gap-2 rounded-xl bg-purple-50 p-3 text-[11.5px] text-purple-800 dark:bg-purple-500/10 dark:text-purple-300">
-                      <Info size={14} className="mt-0.5 shrink-0" />
-                      عکس را با موجودی انبار تطبیق دهید و بعد با نوشتن توضیحات، مرحلهٔ انبار را تأیید کنید.
-                    </p>
-                  )}
-                </Card>
+              {tab === "info" && (
+                <WorkflowPhotoGallery
+                  detail={detail}
+                  onUpdated={afterChange}
+                  disabled={busy || !!activeAction}
+                  onUploadingChange={setPhotoUploading}
+                />
               )}
 
               {tab === "finance" && (
@@ -1004,9 +940,6 @@ export function WorkflowDetailModal({
           )}
         </div>
       </motion.div>
-      <AnimatePresence>
-        {zoom && detail?.order_image && <Lightbox src={detail.order_image} onClose={() => setZoom(false)} />}
-      </AnimatePresence>
     </motion.div>,
     document.body,
   );

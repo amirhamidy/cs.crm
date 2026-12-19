@@ -252,6 +252,7 @@ export const ACCESS_SECTIONS: AccessSection[] = [
     accent: "#ec4899",
     group: "menu",
     sidebar: [
+      "درخواست‌های داخلی",
       "درخواست داخلی (ارسالی)",
       "درخواست داخلی (دریافتی)",
       "وظایف تکرارشونده",
@@ -471,7 +472,7 @@ export const ACCESS_SECTIONS: AccessSection[] = [
     icon: ShoppingCart,
     accent: "#f97316",
     group: "menu",
-    sidebar: ["فرآیند خرید و تولید"],
+    sidebar: ["فرآیند خرید", "فرآیند خرید و تولید"],
     summary: "وظایف خرید، مرحله‌ها، ماشین‌ها و گزارش تولید",
     items: [
       {
@@ -539,7 +540,7 @@ export const ACCESS_SECTIONS: AccessSection[] = [
     icon: ClipboardCheck,
     accent: "#06b6d4",
     group: "menu",
-    sidebar: ["سفارش‌های مشتریان", "حساب‌های پرتال مشتریان"],
+    sidebar: ["پرتال مشتری", "سفارش‌های مشتریان", "حساب‌های پرتال مشتریان"],
     summary: "سفارش‌هایی که مشتری از پرتال ثبت می‌کند و حساب‌های پرتال",
     items: [
       {
@@ -627,7 +628,7 @@ export const ACCESS_SECTIONS: AccessSection[] = [
     icon: UserCog,
     accent: "#ef4444",
     group: "manage",
-    sidebar: ["کاربران"],
+    sidebar: ["کارمندان", "کاربران"],
     summary: "حساب ورود و پروفایل کارمندان",
     items: [
       {

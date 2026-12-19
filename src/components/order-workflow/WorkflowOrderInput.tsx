@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Info, ListPlus, Loader2, Minus, Plus, Search, Trash2, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ImagePlus, Info, ListPlus, Loader2, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { orderWorkflowApi } from "@/lib/api/orderWorkflow";
 import { fetchAllPages, fetchPage } from "@/lib/api/_core";
 import { WAREHOUSE_ENDPOINTS } from "@/lib/warehouseApi";
@@ -9,9 +9,6 @@ import { apiMessage } from "@/lib/apiMessage";
 import { toast } from "@/components/notifications/toast";
 import type { ApiProduct, ApiStockInfo } from "@/types/warehouse";
 import type { OrderWorkflowDetail, WorkflowMode } from "@/types/orderWorkflow";
-
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 interface Line {
   product: number;
@@ -52,9 +49,6 @@ export default function WorkflowOrderInput({
     onSaving(value);
   }
   const [error, setError] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (tab !== "items") return;
@@ -116,13 +110,6 @@ export default function WorkflowOrderInput({
     );
   }
 
-  useEffect(() => {
-    if (!file) return setPreview(null);
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
   const add = (p: ApiProduct) =>
     setLines((cur) =>
       cur.some((l) => l.product === p.id)
@@ -177,30 +164,6 @@ export default function WorkflowOrderInput({
     }
   }
 
-  function pickFile(f: File | undefined) {
-    setError("");
-    if (!f) return;
-    if (!IMAGE_TYPES.includes(f.type)) return setError("فرمت عکس باید jpg، png، webp یا gif باشد");
-    if (f.size > MAX_IMAGE_BYTES) return setError("حجم عکس نباید بیشتر از ۱۰ مگابایت باشد");
-    setFile(f);
-  }
-
-  async function savePhoto() {
-    if (!file) return setError("ابتدا عکس سفارش را انتخاب کنید");
-    setSaving(true);
-    setError("");
-    try {
-      const data = await orderWorkflowApi.uploadPhoto(detail.id, file);
-      toast.success("عکس سفارش ثبت شد");
-      setFile(null);
-      onSaved(data);
-    } catch (err) {
-      setError(apiMessage(err, "بارگذاری عکس انجام نشد"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
   const switching = detail.mode && detail.mode !== tab;
 
   return (
@@ -212,7 +175,7 @@ export default function WorkflowOrderInput({
         محتوای سفارش
       </h3>
       <p className="mt-1 text-[11px] text-gray-600 dark:text-gray-400">
-        تا قبل از تأیید بازاریابی یکی از دو حالت را انتخاب کنید. هر ثبت جدید، ورودی قبلی را جایگزین می‌کند.
+        تا قبل از تأیید بازاریابی، روش ثبت سفارش را انتخاب کنید. اقلام و تصاویر دو حالت مستقل سفارش هستند.
       </p>
 
       <div
@@ -247,10 +210,10 @@ export default function WorkflowOrderInput({
         ))}
       </div>
 
-      {switching && (
+      {switching && tab === "items" && (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[11px] text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
           <Info size={14} className="mt-0.5 shrink-0" />
-          با ثبت در این تب، {detail.mode === "items" ? "اقلام ثبت‌شده" : "عکس ثبت‌شده"} جایگزین می‌شود و تسک‌های انبارِ
+          با ثبت در این تب، {detail.mode === "items" ? "اقلام ثبت‌شده" : "تصاویر ثبت‌شده"} جایگزین می‌شود و تسک‌های انبارِ
           نگه‌داشته‌شده لغو می‌شوند.
         </p>
       )}
@@ -389,55 +352,15 @@ export default function WorkflowOrderInput({
           </button>
         </div>
       ) : (
-        <div className="mt-3 flex flex-col gap-3">
-          <input
-            ref={fileRef}
-            type="file"
-            accept={IMAGE_TYPES.join(",")}
-            className="hidden"
-            onChange={(e) => {
-              pickFile(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              pickFile(e.dataTransfer.files?.[0]);
-            }}
-            className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-indigo-400 bg-indigo-500/[.04] p-7 text-xs text-gray-600 hover:bg-indigo-500/10 dark:border-indigo-500/40 dark:text-gray-300"
-          >
-            <Upload size={22} className="text-indigo-500" />
-            <span className="font-bold">{file ? file.name : "انتخاب یا رها کردن عکس سفارش"}</span>
-            <span className="text-[10.5px] text-gray-500">jpg، png، webp، gif — حداکثر ۱۰ مگابایت</span>
-          </button>
-
-          {(preview || detail.order_image) && (
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/10">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={preview ?? detail.order_image ?? ""}
-                alt="پیش‌نمایش عکس سفارش"
-                className="mx-auto max-h-64 w-auto object-contain"
-              />
-              <p className="border-t border-gray-100 py-1 text-center text-[10.5px] text-gray-500 dark:border-white/10">
-                {preview ? "پیش‌نمایش (هنوز ثبت نشده)" : "عکس ثبت‌شده فعلی"}
-              </p>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={savePhoto}
-            disabled={saving || !file}
-            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {saving && <Loader2 size={14} className="animate-spin" />}
-            ثبت عکس سفارش
-          </button>
+        <div className="mt-3 flex items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-[11px] leading-6 text-indigo-800 dark:border-indigo-500/20 dark:bg-indigo-500/[.06] dark:text-indigo-200">
+          <ImagePlus size={18} className="mt-1 shrink-0" />
+          <div>
+            <p className="font-extrabold">مدیریت تصاویر در گالری سفارش</p>
+            <p className="mt-1">
+              برای افزودن چند تصویر، مشاهده تصاویر قبلی و حذف مستقل هر تصویر، از بخش «تصاویر سفارش» در همین صفحه استفاده کنید.
+              تصاویر جدید به تصاویر قبلی اضافه می‌شوند و جایگزین آن‌ها نخواهند شد.
+            </p>
+          </div>
         </div>
       )}
 

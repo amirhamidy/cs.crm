@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import axiosInstance from "@/lib/axiosInstance";
 import type { Customer, CustomerDetail, CustomerPayload, CustomerStatus } from "@/types/customer";
+import type { CustomerJourney } from "@/types/customerJourney";
 import type { PageParams } from "@/types/pagination";
 import { cached, createSearch, dedupe, fetchPage, getOne, invalidate, listAll as listAllPages, normalizeQuery, toPaginated, uniqueIds, type Paginated, type RawList } from "./_core";
 
@@ -132,6 +133,12 @@ export const customersApi = {
   counts,
   search,
   getMany,
+
+  journey: async (id: number, sections?: string[]) => {
+    const params = sections?.length ? { sections: sections.join(",") } : undefined;
+    const { data } = await axiosInstance.get<CustomerJourney>(`${detailUrl(id)}journey/`, { params });
+    return data;
+  },
 
   peek: (id: number) => summaries.get(id),
 
