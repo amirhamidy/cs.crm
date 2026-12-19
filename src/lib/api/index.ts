@@ -4,6 +4,8 @@ export type { TaskListParams, FetchAllTasksOptions } from "./tasks";
 export { metaApi } from "./meta";
 export { customersApi } from "./customers";
 export type { CustomerListParams, CustomerCounts } from "./customers";
+export { customerJourneyApi, JourneyError } from "./customerJourney";
+export type { JourneyErrorKind } from "./customerJourney";
 export { casesApi } from "./cases";
 export type { CaseListParams, CreateCasePayload } from "./cases";
 export { departmentsApi } from "./departments";

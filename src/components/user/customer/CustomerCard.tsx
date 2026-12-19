@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence, animate } from "framer-motion";
 import { useTheme } from "next-themes";
@@ -16,6 +18,7 @@ import {
     Loader2,
     MoreVertical,
     AlertCircle,
+    Route,
 } from "lucide-react";
 import type { Customer } from "@/types/customer";
 import { useEmployeeDirectory } from "@/hooks/useEmployeeDirectory";
@@ -71,6 +74,7 @@ const SWEEP_COLORS: Record<string, string> = {
     edit: "linear-gradient(90deg, #3b82f6, #8b5cf6)",
     scores: "#eab308",
     call: "#22c55e",
+    journey: "linear-gradient(90deg, #6366f1, #8b5cf6)",
 };
 
 function SweepButton({
@@ -388,12 +392,18 @@ export default function CustomerCard({
     const perm = usePermission();
     const canDelete = perm.can("customers", "delete");
     const canUpdate = perm.can("customers", "update");
+    // گردش مشتری هم «مشاهده‌ی مشتریان» و هم «مشاهده‌ی پرونده‌ها» می‌خواهد
+    const canJourney = perm.can("cases", "view");
+
+    const router = useRouter();
+    const pathname = usePathname() || "";
+    const journeyHref = `${pathname.startsWith("/admin") ? "/admin" : "/user"}/customer/${customer.id}`;
 
     const actions = [
         {
             key: "delete",
             icon: <Trash2 size={16} />,
-            offset: { x: 36, y: -22 },
+            offset: { x: 48, y: -26 },
             delay: 0,
             disabled: hasActiveCase,
             onClick: (e: React.MouseEvent) => {
@@ -408,7 +418,7 @@ export default function CustomerCard({
         {
             key: "edit",
             icon: <SquarePen size={16} />,
-            offset: { x: -36, y: -22 },
+            offset: { x: -48, y: -26 },
             delay: 0.08,
             disabled: false,
             onClick: (e: React.MouseEvent) => {
@@ -418,9 +428,21 @@ export default function CustomerCard({
             title: "ویرایش",
         },
         {
+            key: "journey",
+            icon: <Route size={16} />,
+            offset: { x: 0, y: -26 },
+            delay: 0.04,
+            disabled: false,
+            onClick: (e: React.MouseEvent) => {
+                e.stopPropagation();
+                router.push(journeyHref);
+            },
+            title: "گردش مشتری",
+        },
+        {
             key: "scores",
             icon: <MessageCircle size={16} />,
-            offset: { x: 36, y: 30 },
+            offset: { x: -24, y: 26 },
             delay: 0.16,
             disabled: false,
             onClick: (e: React.MouseEvent) => {
@@ -432,7 +454,7 @@ export default function CustomerCard({
         {
             key: "call",
             icon: <Phone size={16} />,
-            offset: { x: -36, y: 30 },
+            offset: { x: 24, y: 26 },
             delay: 0.24,
             disabled: false,
             href: phoneHref,
@@ -565,9 +587,18 @@ export default function CustomerCard({
                     <Avatar name={customer.full_name} id={customer.id} />
 
                     <div className="flex min-w-0 flex-col gap-0.5">
-                        <p className="truncate text-[13.5px] font-extrabold leading-tight text-gray-800 dark:text-gray-100">
-                            {customer.full_name}
-                        </p>
+                        {canJourney ? (
+                            <Link
+                                href={journeyHref}
+                                className="truncate rounded text-[13.5px] font-extrabold leading-tight text-gray-800 outline-none transition-colors hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500/60 dark:text-gray-100 dark:hover:text-indigo-300"
+                            >
+                                {customer.full_name}
+                            </Link>
+                        ) : (
+                            <p className="truncate text-[13.5px] font-extrabold leading-tight text-gray-800 dark:text-gray-100">
+                                {customer.full_name}
+                            </p>
+                        )}
 
                         <p className="text-[11px] text-gray-400 dark:text-gray-500">
                             #{customer.id}
@@ -655,7 +686,7 @@ export default function CustomerCard({
                             }}
                         >
                             <div className="relative h-24 w-40">
-                                {actions.filter((a) => (a.key === "delete" ? canDelete : a.key === "edit" ? canUpdate : true)).map((action) => (
+                                {actions.filter((a) => (a.key === "delete" ? canDelete : a.key === "edit" ? canUpdate : a.key === "journey" ? canJourney : true)).map((action) => (
                                     <div
                                         key={action.key}
                                         className="absolute left-1/2 top-1/2"
@@ -825,6 +856,26 @@ export default function CustomerCard({
                                     <Phone size={18} />
                                     <span>تماس با مشتری</span>
                                 </a>
+
+{canJourney && (
+                                <Link
+                                    href={journeyHref}
+                                    onClick={() => setShowMobileSheet(false)}
+                                    className="flex w-full items-center gap-3 rounded-2xl p-3.5 text-[13.5px] font-bold text-indigo-600 transition-all active:scale-[0.98] dark:text-indigo-300"
+                                    style={{
+                                        background: isDark
+                                            ? "rgba(99,102,241,0.14)"
+                                            : "rgba(99,102,241,0.08)",
+                                        border: `1px solid ${isDark
+                                                ? "rgba(99,102,241,0.24)"
+                                                : "rgba(99,102,241,0.16)"
+                                            }`,
+                                    }}
+                                >
+                                    <Route size={18} />
+                                    <span>گردش مشتری</span>
+                                </Link>
+                                )}
 
 <Can resource="customers" action="update">
                                 <button
