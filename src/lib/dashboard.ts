@@ -278,6 +278,7 @@ function mapExpert(item: Record<string, unknown>, index: number) {
   const count = Number(
     pick<number>(item, [
       "count",
+      "customers",
       "customers_count",
       "customer_count",
       "total",
@@ -301,7 +302,7 @@ function mapExpert(item: Record<string, unknown>, index: number) {
   } else {
     const direction = pick<string>(item, ["trend", "direction"]);
     trendPct = Math.abs(
-      Number(pick<number>(item, ["trend_percent", "trendPct", "percent"]) ?? 0),
+      Number(pick<number>(item, ["trend_percent", "trendPct"]) ?? 0),
     );
     trend =
       direction === "up" ? "up" : direction === "down" ? "down" : "same";
@@ -322,7 +323,7 @@ function mapExpert(item: Record<string, unknown>, index: number) {
         "department_name",
         "position",
       ]) ?? "کارشناس فروش",
-    avatar: pick<string>(item, ["avatar"]) ?? label.charAt(0).toUpperCase(),
+    avatar: (pick<string>(item, ["avatar", "initial"]) ?? label.charAt(0)).toUpperCase(),
     count,
     trend,
     trendPct,
