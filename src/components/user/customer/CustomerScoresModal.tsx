@@ -23,9 +23,19 @@ interface ScoreItem {
 
 interface Employee {
     id: number;
-    full_name: string;
-    username: string;
+    full_name?: string | null;
+    username?: string | null;
 }
+
+interface PaginatedResponse<T> {
+    count?: number;
+    results?: T[];
+}
+
+const getList = <T,>(data: T[] | PaginatedResponse<T> | null | undefined): T[] => {
+    if (Array.isArray(data)) return data;
+    return Array.isArray(data?.results) ? data.results : [];
+};
 
 interface CustomerScoresModalProps {
     customerId: number;
@@ -34,11 +44,15 @@ interface CustomerScoresModalProps {
     onClose: () => void;
 }
 
-const formatDate = (date: string) =>
-    new Intl.DateTimeFormat("fa-IR", {
+const formatDate = (date: string) => {
+    const value = new Date(date);
+    if (Number.isNaN(value.getTime())) return "تاریخ نامشخص";
+
+    return new Intl.DateTimeFormat("fa-IR", {
         dateStyle: "medium",
         timeStyle: "short",
-    }).format(new Date(date));
+    }).format(value);
+};
 
 const Stars = ({ score }: { score: number }) => (
     <div className="flex items-center gap-1" dir="ltr">
@@ -77,25 +91,17 @@ export default function CustomerScoresModal({
 
                 const [scoresResponse, employeesResponse] =
                     await Promise.all([
-                        axiosInstance.get(
+                        axiosInstance.get<PaginatedResponse<ScoreItem> | ScoreItem[]>(
                             `/customers/api/v1/customers/${customerId}/scores/`
                         ),
-                        axiosInstance.get(
+                        axiosInstance.get<PaginatedResponse<Employee> | Employee[]>(
                             "/accounts/api/v1/employee/list/"
                         ),
                     ]);
 
-                setScores(
-                    Array.isArray(scoresResponse.data)
-                        ? scoresResponse.data
-                        : []
-                );
-
-                setEmployees(
-                    Array.isArray(employeesResponse.data)
-                        ? employeesResponse.data
-                        : []
-                );
+                // The scores endpoint is paginated: { count, next, previous, results }.
+                setScores(getList(scoresResponse.data));
+                setEmployees(getList(employeesResponse.data));
             } catch {
                 setError("دریافت امتیازها و لیست کارمندان انجام نشد.");
             } finally {
@@ -271,7 +277,7 @@ export default function CustomerScoresModal({
                                                                     item.created_by
                                                                 )
                                                             ) ||
-                                                                "کارمند ناشناس"}
+                                                                `کارمند ${item.created_by}`}
                                                         </p>
 
                                                         <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">

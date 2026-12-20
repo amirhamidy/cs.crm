@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/media";
 import type { CustomerJourney, JourneyCase } from "@/types/customerJourney";
-import TaskDetail from "./TaskDetail";
+import CaseBoard from "./JourneyBoard";
 import { Avatar, Chip, Empty, FilterChips, MUTED, PANEL, Section, StatusChip, Stars, StepTrack } from "./JourneyParts";
 import {
   EVENT_KIND, STATUS, accentFor, buildTimeline, deptAccent, deptName, fileKind, fmtDate, fmtDateTime, fmtDuration, fmtNum, fmtRelative, fmtSize, fmtTime, groupByDay, personText, scoreDistribution, stepName, taskStatus, toTime, type EventKind,
@@ -205,9 +205,7 @@ function CaseBlock({ cs, data, focusTaskId, defaultOpen }: { cs: JourneyCase; da
           {!!cs.resources?.length && (
             <div className="flex flex-wrap items-center gap-1.5"><span className={`text-[11px] font-bold ${MUTED}`}>منابع:</span>{cs.resources.map((r) => <Chip key={r.id ?? r.title} color="#6366f1">{r.title}</Chip>)}</div>
           )}
-          {tasks.length ? tasks.map((t, i) => (
-            <TaskDetail key={`${t.id}-${focusTaskId === t.id}`} task={t} index={i} comments={data.comments || []} files={data.files || []} defaultOpen={focusTaskId === t.id} />
-          )) : <p className={`py-4 text-center text-[11.5px] ${MUTED}`}>وظیفه‌ای در این پرونده ثبت نشده است.</p>}
+          <CaseBoard tasks={tasks} comments={data.comments || []} files={data.files || []} focusTaskId={focusTaskId} />
         </div>
       )}
     </section>
@@ -219,11 +217,6 @@ export function CasesTab({ data, focusTaskId }: { data: CustomerJourney; focusTa
   const [filter, setFilter] = useState<"all" | "active" | "closed">("all");
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (focusTaskId === null) return;
-    const id = window.setTimeout(() => document.getElementById(`task-${focusTaskId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
-    return () => window.clearTimeout(id);
-  }, [focusTaskId]);
 
   const shown = cases.filter((c) => filter === "all" || (filter === "active" ? c.active : !c.active));
   return (
@@ -247,21 +240,31 @@ export function CommentsTab({ data, onOpenTask }: { data: CustomerJourney; onOpe
   const [q, setQ] = useState("");
   const [taskId, setTaskId] = useState<number | "all">("all");
   const comments = data.comments || [];
+  const taskById = useMemo(() => new Map((data.cases || []).flatMap((c) => (c.tasks || []).map((t) => [t.id, t] as const))), [data.cases]);
   const taskOptions = useMemo(() => {
     const m = new Map<number, string>();
-    comments.forEach((c) => { if (c.task_id) m.set(c.task_id, c.task_title || `وظیفه #${c.task_id}`); });
+    comments.forEach((c) => { if (c.task_id) m.set(c.task_id, c.task_title || taskById.get(c.task_id)?.title || `وظیفه #${c.task_id}`); });
     return Array.from(m.entries());
-  }, [comments]);
+  }, [comments, taskById]);
 
   const filtered = comments.filter((c) => {
     if (taskId !== "all" && c.task_id !== taskId) return false;
     const needle = q.trim();
     return !needle || [c.text, personText(c.by), c.task_title, c.step_name, c.department_name].some((v) => (v || "").includes(needle));
   });
-  const groups = groupByDay(filtered.map((c) => ({ ...c, at: c.created_at || "" })));
+
+  // هر وظیفه یک گروه؛ گروهِ دارای تازه‌ترین نظر بالاتر
+  const groups = useMemo(() => {
+    const m = new Map<number, typeof comments>();
+    filtered.forEach((c) => { const k = c.task_id ?? 0; m.set(k, [...(m.get(k) ?? []), c]); });
+    return Array.from(m.entries())
+      .map(([id, items]) => ({ id, items: items.slice().sort((a, b) => toTime(b.created_at) - toTime(a.created_at)) }))
+      .sort((a, b) => toTime(b.items[0]?.created_at) - toTime(a.items[0]?.created_at));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comments, q, taskId]);
 
   return (
-    <Section icon={MessageSquareText} accent="#ec4899" title="نظرات و تعاملات" hint="نظرهای ثبت‌شده روی وظایف این مشتری">
+    <Section icon={MessageSquareText} accent="#ec4899" title="نظرات و تعاملات" hint="نظرها بر اساس وظیفه جدا شده‌اند؛ بالای هر گروه می‌بینید نظرها مربوط به کدام وظیفه است">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder="جستجو در متن و نام کارمند…" />
         {taskOptions.length > 1 && (
@@ -270,35 +273,67 @@ export function CommentsTab({ data, onOpenTask }: { data: CustomerJourney; onOpe
             {taskOptions.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select>
         )}
-        <span className={`mr-auto text-[11px] ${MUTED}`}>{fmtNum(filtered.length)} از {fmtNum(comments.length)} نظر</span>
+        <span className={`mr-auto text-[11px] ${MUTED}`}>{fmtNum(filtered.length)} از {fmtNum(comments.length)} نظر · {fmtNum(groups.length)} وظیفه</span>
       </div>
       {!groups.length ? <Empty icon={MessageSquareText} text={comments.length ? "نظری با این فیلتر پیدا نشد." : "هنوز نظری برای این مشتری ثبت نشده است."} /> : (
-        <div className="space-y-5">
-          {groups.map((g) => (
-            <div key={g.key}>
-              <div className={`mb-2 text-[11px] font-extrabold ${MUTED}`}>{g.label}</div>
-              <div className="space-y-2">
-                {g.items.map((c) => (
-                  <article key={c.id} className="flex gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-3 dark:border-white/[0.06] dark:bg-white/[0.025]">
-                    <Avatar name={personText(c.by)} size={34} color="#ec4899" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <span className="text-[12px] font-extrabold text-gray-800 dark:text-gray-100">{personText(c.by)}</span>
-                        <span className={`text-[10.5px] tabular-nums ${MUTED}`}>{fmtTime(c.created_at)} · {fmtRelative(c.created_at)}</span>
+        <div className="space-y-4">
+          {groups.map((g) => {
+            const task = g.id ? taskById.get(g.id) : undefined;
+            const first = g.items[0];
+            const title = g.id ? task?.title || first.task_title || `وظیفه #${g.id}` : "نظرهای بدون وظیفه مشخص";
+            const dept = task?.department ?? (first.department_name ? { name: first.department_name } : undefined);
+            const accent = g.id ? deptAccent(dept) : "#9ca3af";
+            return (
+              <section key={g.id} className="overflow-hidden rounded-[1.45rem] border bg-white dark:bg-white/[0.025]" style={{ borderColor: `${accent}30` }}>
+                <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3" style={{ borderColor: `${accent}1a`, backgroundColor: `${accent}0b` }}>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="h-10 w-1 shrink-0 rounded-full" style={{ background: `linear-gradient(180deg,${accent},${accent}55)` }} />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`text-[10.5px] font-bold ${MUTED}`}>وظیفه:</span>
+                        <h4 className="truncate text-[13px] font-extrabold text-gray-900 dark:text-white">{title}</h4>
+                        {task && <StatusChip status={taskStatus(task)} label={task.result?.status_display || task.status_display} />}
                       </div>
-                      <p className="mt-1.5 whitespace-pre-wrap break-words text-[12px] leading-7 text-gray-700 dark:text-gray-300">{c.text || "—"}</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        {c.task_title && <Chip color="#6366f1" icon={Workflow}>{c.task_title}</Chip>}
-                        {c.department_name && <Chip>{c.department_name}</Chip>}
-                        {c.step_name && <Chip>{c.step_name}</Chip>}
-                        {c.task_id && <button type="button" onClick={() => onOpenTask(c.task_id!)} className="mr-auto flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-extrabold text-indigo-600 hover:bg-indigo-500/10 dark:text-indigo-300">مشاهده وظیفه<ExternalLink size={10} /></button>}
-                      </div>
+                      {g.id > 0 && (
+                        <div className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] ${MUTED}`}>
+                          <span className="font-bold" style={{ color: accent }}>{deptName(dept)}</span>
+                          {task?.current_step?.name && <span>مرحله فعلی: {task.current_step.name}</span>}
+                          {task?.case_title && <span>پرونده: {task.case_title}</span>}
+                        </div>
+                      )}
                     </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full px-2.5 py-1 text-[10.5px] font-extrabold" style={{ backgroundColor: `${accent}18`, color: accent }}>{fmtNum(g.items.length)} نظر</span>
+                    {g.id > 0 && task && (
+                      <button type="button" onClick={() => onOpenTask(g.id)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-extrabold text-indigo-600 hover:bg-indigo-500/10 dark:text-indigo-300">مشاهده وظیفه<ExternalLink size={10} /></button>
+                    )}
+                  </div>
+                </header>
+                <div className="space-y-2 p-3">
+                  {g.items.map((c) => (
+                    <article key={c.id} className="flex gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-3 dark:border-white/[0.06] dark:bg-white/[0.025]">
+                      <Avatar name={personText(c.by)} size={34} color="#ec4899" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                          <span className="text-[12px] font-extrabold text-gray-800 dark:text-gray-100">{personText(c.by)}</span>
+                          <span className={`text-[10.5px] tabular-nums ${MUTED}`}>{fmtDateTime(c.created_at)} · {fmtRelative(c.created_at)}</span>
+                        </div>
+                        <p className="mt-1.5 whitespace-pre-wrap break-words text-[12px] leading-7 text-gray-700 dark:text-gray-300">{c.text || "—"}</p>
+                        {(c.department_name || c.step_name) && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <span className={`text-[10.5px] font-bold ${MUTED}`}>ثبت‌شده در:</span>
+                            {c.department_name && <Chip>{c.department_name}</Chip>}
+                            {c.step_name && <Chip>{`مرحله ${c.step_name}`}</Chip>}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
     </Section>
