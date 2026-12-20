@@ -322,8 +322,6 @@ interface SourceSelectProps {
     onCancelAdd: () => void;
     onConfirmAdd: () => void;
     creating: boolean;
-    onDelete: (e: React.MouseEvent, id: number) => void;
-    deletingId: number | null;
 }
 
 export function SourceSelect({
@@ -339,8 +337,6 @@ export function SourceSelect({
     onCancelAdd,
     onConfirmAdd,
     creating,
-    onDelete,
-    deletingId,
 }: SourceSelectProps) {
     const [open, setOpen] = useState(false);
     const [dropUp, setDropUp] = useState(false);
@@ -476,7 +472,6 @@ export function SourceSelect({
                                 <div className="flex flex-col gap-1">
                                     {options.map((opt) => {
                                         const active = value === opt.id;
-                                        const isDeleting = deletingId === opt.id;
                                         return (
                                             <button
                                                 key={opt.id}
@@ -490,40 +485,10 @@ export function SourceSelect({
                                                         : "hover:bg-gray-100 dark:hover:bg-white/[0.05]"
                                                     }`}
                                             >
-                                                <BusyContent busy={isDeleting}>
-                                                    <span
-                                                        className={`truncate text-sm font-bold ${active
-                                                                ? "text-white"
-                                                                : "text-gray-900 dark:text-white"
-                                                            }`}
-                                                    >
-                                                        {opt.title}
-                                                    </span>
-                                                    <span className="flex shrink-0 items-center gap-1.5">
-                                                        {active && (
-                                                            <Check
-                                                                size={14}
-                                                                className="text-white"
-                                                            />
-                                                        )}
-                                                        <span
-                                                            role="button"
-                                                            tabIndex={0}
-                                                            onClick={(e) =>
-                                                                onDelete(e, opt.id)
-                                                            }
-                                                            className={`flex h-5 w-5 items-center justify-center rounded-full transition-all ${active
-                                                                    ? "text-blue-100 hover:bg-white/20 hover:text-white"
-                                                                    : "text-gray-400 hover:bg-gray-100 hover:text-red-500 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-red-400"
-                                                                }`}
-                                                        >
-                                                            <X
-                                                                    size={11}
-                                                                    strokeWidth={2.5}
-                                                                />
-                                                        </span>
-                                                    </span>
-                                                </BusyContent>
+                                                <span className={`truncate text-sm font-bold ${active ? "text-white" : "text-gray-900 dark:text-white"}`}>
+                                                    {opt.title}
+                                                </span>
+                                                {active && <Check size={14} className="shrink-0 text-white" />}
                                             </button>
                                         );
                                     })}
@@ -567,9 +532,6 @@ export default function AddCustomerModal({
     const [isAddingResource, setIsAddingResource] = useState(false);
     const [newResourceTitle, setNewResourceTitle] = useState("");
     const [creatingResource, setCreatingResource] = useState(false);
-    const [deletingResourceId, setDeletingResourceId] = useState<number | null>(
-        null
-    );
 
     const fetchResourcesList = useCallback(async () => {
         try {
@@ -602,7 +564,6 @@ export default function AddCustomerModal({
             setIsAddingResource(false);
             setNewResourceTitle("");
             setCreatingResource(false);
-            setDeletingResourceId(null);
         }
     }, [isOpen]);
 
@@ -676,28 +637,6 @@ export default function AddCustomerModal({
             setCreatingResource(false);
         }
     }, [newResourceTitle, creatingResource, fetchResourcesList]);
-
-    const handleDeleteResource = useCallback(
-        async (e: React.MouseEvent, id: number) => {
-            e.stopPropagation();
-            if (deletingResourceId !== null) return;
-            try {
-                setDeletingResourceId(id);
-                await axiosInstance.delete(
-                    `/tasks/api/v1/cases/resources/${id}/delete/`
-                );
-                setResources((prev) => prev.filter((r) => r.id !== id));
-                setForm((f) =>
-                    Number(f.source) === id ? { ...f, source: "" } : f
-                );
-            } catch (err) {
-                console.error(err);
-            } finally {
-                setDeletingResourceId(null);
-            }
-        },
-        [deletingResourceId]
-    );
 
     const handleClose = () => {
         if (loading || success) return;
@@ -933,8 +872,6 @@ export default function AddCustomerModal({
                                     }}
                                     onConfirmAdd={handleCreateResource}
                                     creating={creatingResource}
-                                    onDelete={handleDeleteResource}
-                                    deletingId={deletingResourceId}
                                 />
                             </div>
 

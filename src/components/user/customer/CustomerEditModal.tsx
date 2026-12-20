@@ -309,8 +309,6 @@ interface SourceSelectProps {
     onCancelAdd: () => void;
     onConfirmAdd: () => void;
     creating: boolean;
-    onDelete: (e: React.MouseEvent, id: number) => void;
-    deletingId: number | null;
 }
 
 function SourceSelect({
@@ -326,8 +324,6 @@ function SourceSelect({
     onCancelAdd,
     onConfirmAdd,
     creating,
-    onDelete,
-    deletingId,
 }: SourceSelectProps) {
     const [open, setOpen] = useState(false);
     const [dropUp, setDropUp] = useState(false);
@@ -471,7 +467,6 @@ function SourceSelect({
                                 <div className="flex flex-col gap-1">
                                     {options.map((opt) => {
                                         const active = value === opt.id;
-                                        const isDeleting = deletingId === opt.id;
                                         return (
                                             <button
                                                 key={opt.id}
@@ -491,24 +486,7 @@ function SourceSelect({
                                                 >
                                                     {opt.title}
                                                 </span>
-                                                <span className="flex shrink-0 items-center gap-1.5">
-                                                    {active && <Check size={14} className="text-white" />}
-                                                    <span
-                                                        role="button"
-                                                        tabIndex={0}
-                                                        onClick={(e) => onDelete(e, opt.id)}
-                                                        className={`flex h-5 w-5 items-center justify-center rounded-full transition-all ${active
-                                                                ? "text-blue-100 hover:bg-white/20 hover:text-white"
-                                                                : "text-gray-400 hover:bg-gray-100 hover:text-red-500 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-red-400"
-                                                            }`}
-                                                    >
-                                                        {isDeleting ? (
-                                                            <Loader size={10} className="animate-spin" />
-                                                        ) : (
-                                                            <X size={11} strokeWidth={2.5} />
-                                                        )}
-                                                    </span>
-                                                </span>
+                                                {active && <Check size={14} className="shrink-0 text-white" />}
                                             </button>
                                         );
                                     })}
@@ -557,7 +535,6 @@ export default function CustomerEditModal({
     const [isAddingResource, setIsAddingResource] = useState(false);
     const [newResourceTitle, setNewResourceTitle] = useState("");
     const [creatingResource, setCreatingResource] = useState(false);
-    const [deletingResourceId, setDeletingResourceId] = useState<number | null>(null);
 
     const fetchResourcesList = useCallback(async () => {
         try {
@@ -581,7 +558,6 @@ export default function CustomerEditModal({
             setIsAddingResource(false);
             setNewResourceTitle("");
             setCreatingResource(false);
-            setDeletingResourceId(null);
         }
     }, [isOpen]);
 
@@ -678,21 +654,6 @@ export default function CustomerEditModal({
             setCreatingResource(false);
         }
     }, [newResourceTitle, creatingResource, fetchResourcesList]);
-
-    const handleDeleteResource = useCallback(async (e: React.MouseEvent, id: number) => {
-        e.stopPropagation();
-        if (deletingResourceId !== null) return;
-        try {
-            setDeletingResourceId(id);
-            await axiosInstance.delete(`/tasks/api/v1/cases/resources/${id}/delete/`);
-            setResources((prev) => prev.filter((r) => r.id !== id));
-            setForm((f) => (Number(f.source) === id ? { ...f, source: "" } : f));
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setDeletingResourceId(null);
-        }
-    }, [deletingResourceId]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -834,8 +795,6 @@ export default function CustomerEditModal({
                                             }}
                                             onConfirmAdd={handleCreateResource}
                                             creating={creatingResource}
-                                            onDelete={handleDeleteResource}
-                                            deletingId={deletingResourceId}
                                         />
                                     </div>
 

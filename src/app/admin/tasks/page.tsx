@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import axiosInstance from "@/lib/axiosInstance";
 import { apiRoutes } from "@/lib/apiRoutes";
 import { Task, TaskStatus } from "@/types/task";
+import type { Employee } from "@/types/employee";
 import { Department } from "@/types/department";
 import SuspenseWrapper from "@/components/SuspenseWrapper";
 import TaskCard from "@/components/customcomponents/tasks/TaskCard";
@@ -45,6 +46,15 @@ function AdminTasksPageContent() {
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [customersLoaded, setCustomersLoaded] = useState(false);
     const [departments, setDepartments] = useState<Department[]>([]);
+    const [employees, setEmployees] = useState<Employee[]>([]);
+
+    useEffect(() => {
+        let cancelled = false;
+        metaApi.employees().then(rows => {
+            if (!cancelled) setEmployees(rows);
+        }).catch(() => undefined);
+        return () => { cancelled = true; };
+    }, []);
 
     const [showCreate, setShowCreate] = useState(false);
     const [showCreateNoCase, setShowCreateNoCase] = useState(false);
@@ -302,7 +312,7 @@ function AdminTasksPageContent() {
                                     )}
 
                                     <div className={`relative z-20 ${isHighlighted ? "pointer-events-none [&_*:hover]:!border-transparent [&_*:hover]:!ring-0 [&_*:hover]:!shadow-none" : ""}`}>
-                                        <TaskCard task={task} index={index} readOnly={task.status != null && task.status !== ACTIVE_STATUS} onEdit={handleEdit} onDelete={handleDelete} onUpdated={handleTaskUpdated} />
+                                        <TaskCard task={task} employees={employees} index={index} readOnly={task.status != null && task.status !== ACTIVE_STATUS} onEdit={handleEdit} onDelete={handleDelete} onUpdated={handleTaskUpdated} />
                                     </div>
 
                                     <AnimatePresence>

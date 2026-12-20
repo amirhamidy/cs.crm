@@ -17,6 +17,7 @@ import TaskDeadlineModal, { fetchStepDeadline, type StepDeadline } from "./TaskD
 import api from "@/lib/axiosInstance";
 
 import type { Employee } from "@/types/employee";
+import { taskEmployeeNames } from "./taskEmployeeNames";
 
 import { BusyContent } from "@/components/ui/Button";
 import WorkflowLink from "@/components/order-workflow/WorkflowLink";
@@ -96,13 +97,6 @@ function extractDepartmentName(value: unknown) {
     return (value as { name?: string }).name ?? null;
 }
 
-function toTask(task: TaskWithStep): Task {
-    const employee = Array.isArray(task.assigned_employee)
-        ? task.assigned_employee[0] ?? null
-        : task.assigned_employee ?? null;
-    return { ...task, assigned_employee: employee as Task["assigned_employee"] } as Task;
-}
-
 function Chip({ isDark, children }: { isDark: boolean; children: React.ReactNode }) {
     return (
         <div
@@ -157,6 +151,7 @@ interface TaskCardProps {
 
 export default function TaskCard({
     task,
+    employees,
     index = 0,
     readOnly = false,
     onEdit,
@@ -178,8 +173,7 @@ export default function TaskCard({
     const [, forceTick] = useState(0);
 
     const employeeIds = extractEmployeeIds(task.assigned_employee);
-    const employeeNames = task.assigned_employee_name ? [task.assigned_employee_name]
-        : task.assigned_employee_names?.length ? task.assigned_employee_names : employeeIds.map(id => `کارمند ${id}`);
+    const employeeNames = taskEmployeeNames(task, employeeIds, employees);
     const departmentName = task.department_name || extractDepartmentName(task.department);
     const caseTitle = task.case_title || (typeof task.case === "object" ? task.case?.title : null);
 
@@ -342,7 +336,7 @@ export default function TaskCard({
                                 <button onClick={openTimeModal} className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400" title="تعیین بازه زمانی">
                                     <Clock size={11} />
                                 </button>
-                                <button onClick={() => onEdit?.(toTask(task))} className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400" title="ویرایش تسک">
+                                <button onClick={() => onEdit?.(task)} className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400" title="ویرایش تسک">
                                     <Pencil size={11} />
                                 </button>
                                 {!task.order_workflow_id && (

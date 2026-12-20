@@ -11,7 +11,7 @@ import type { Department } from "@/types/department";
 import type { Employee } from "@/types/employee";
 import TaskCard from "@/components/user/tasks/TaskCardx";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
-import { cached, listAll, metaApi, tasksApi } from "@/lib/api";
+import { metaApi, tasksApi } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import Pagination from "@/components/ui/Pagination";
 
@@ -49,6 +49,7 @@ export default function UserTasksPage() {
     const [showCreate, setShowCreate] = useState(false);
     const [showCreateNoCase, setShowCreateNoCase] = useState(false);
 
+    const [employees, setEmployees] = useState<Employee[]>([]);
     const [employeeId, setEmployeeId] = useState<number | null>(null);
     const [employeeLoading, setEmployeeLoading] = useState(true);
     const userId = useAuthStore((state) => state.userId);
@@ -80,12 +81,9 @@ export default function UserTasksPage() {
     useEffect(() => {
         let cancelled = false;
 
-        cached(
-            "user-tasks:employees",
-            () => listAll<Employee>("/accounts/api/v1/employee/list/"),
-            5 * 60_000,
-        ).then((employeeList) => {
+        metaApi.employees().then((employeeList) => {
             if (cancelled) return;
+            setEmployees(employeeList);
             const matched = employeeList.find((employee) => {
                 const record = employee as Employee & {
                     user_id?: number | string;
@@ -190,7 +188,7 @@ export default function UserTasksPage() {
             ) : (
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
                     {tasks.map((task) => (
-                        <TaskCard key={task.id} task={task} />
+                        <TaskCard key={task.id} task={task} employees={employees} />
                     ))}
                 </div>
             )}

@@ -8,6 +8,7 @@ import { Building2, CalendarClock, FolderKanban, MessageSquareText, Paperclip, U
 import { useTheme } from "next-themes";
 import type { Task, TaskStatus, TaskEmployeeRef } from "@/types/task";
 import type { Employee } from "@/types/employee";
+import { taskEmployeeNames } from "@/components/tasks/taskEmployeeNames";
 
 import TaskHistoryButton from "@/components/tasks/TaskHistoryButton";
 import AdminTaskNotesModal from "./TaskNotesModal";
@@ -163,8 +164,7 @@ export default function TaskCard({
     const [, forceTick] = useState(0);
 
     const employeeIds = extractEmployeeIds(task.assigned_employee);
-    const employeeNames = task.assigned_employee_names?.length ? task.assigned_employee_names
-        : task.assigned_employee_name ? [task.assigned_employee_name] : employeeIds.map(id => `کارمند ${id}`);
+    const employeeNames = taskEmployeeNames(task, employeeIds, employees);
     const departmentName = task.department_name || extractDepartmentName(task.department);
     const caseTitle = task.case_title || (typeof task.case === "object" ? task.case?.title : null);
 

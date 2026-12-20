@@ -103,7 +103,6 @@ export default function CreateTaskFromScratchModal({ onClose, onSuccess }: Props
     const [isAddingResource, setIsAddingResource] = useState(false);
     const [newResourceTitle, setNewResourceTitle] = useState("");
     const [creatingResource, setCreatingResource] = useState(false);
-    const [deletingResourceId, setDeletingResourceId] = useState<number | null>(null);
     const [phoneAvail, setPhoneAvail] = useState<"idle" | "checking" | "available" | "taken">("idle");
     const phoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastChecked = useRef("");
@@ -165,16 +164,6 @@ export default function CreateTaskFromScratchModal({ onClose, onSuccess }: Props
             else await fetchResources();
             setNewResourceTitle(""); setIsAddingResource(false);
         } catch { setError("خطا در افزودن منبع آشنایی"); } finally { setCreatingResource(false); }
-    }
-    async function handleDeleteResource(e: React.MouseEvent, id: number) {
-        e.stopPropagation();
-        if (deletingResourceId !== null) return;
-        try {
-            setDeletingResourceId(id);
-            await axiosInstance.delete(`/tasks/api/v1/cases/resources/${id}/delete/`);
-            setResources((p) => p.filter((r) => r.id !== id));
-            setSource((s) => (s === id ? null : s));
-        } catch { setError("خطا در حذف منبع آشنایی"); } finally { setDeletingResourceId(null); }
     }
 
     async function checkPhone(n: string) {
@@ -350,7 +339,7 @@ export default function CreateTaskFromScratchModal({ onClose, onSuccess }: Props
                                         <SourceSelect label="منبع آشنایی" options={resources} value={source} onChange={(id) => { setSource(id); setError(""); }}
                                             loading={loadingResources} isAdding={isAddingResource} newTitle={newResourceTitle} onNewTitleChange={setNewResourceTitle}
                                             onStartAdd={() => setIsAddingResource(true)} onCancelAdd={() => { setIsAddingResource(false); setNewResourceTitle(""); }}
-                                            onConfirmAdd={handleCreateResource} creating={creatingResource} onDelete={handleDeleteResource} deletingId={deletingResourceId} />
+                                            onConfirmAdd={handleCreateResource} creating={creatingResource} />
                                         <NiceSelect label="وضعیت مشتری" options={STATUS_OPTIONS} value={custStatus} onChange={setCustStatus} disabled={customerLocked} />
                                         <Field label="توضیحات مشتری (اختیاری)">
                                             <textarea value={custDesc} disabled={customerLocked} onChange={(e) => setCustDesc(e.target.value)} rows={2} className={`${inputCls} py-3 resize-none`} />
