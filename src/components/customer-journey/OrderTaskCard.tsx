@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Boxes, CalendarDays, Receipt, UserRound, Warehouse } from "lucide-react";
 import type { JourneyOrderTask } from "@/types/customerJourney";
 import { faDate, faNum, fileUrl, nameOf } from "./format";
@@ -23,6 +24,7 @@ function itemRows(raw: unknown) {
 }
 
 export default function OrderTaskCard({ order, highlighted }: { order: JourneyOrderTask; highlighted?: boolean }) {
+  const [expanded, setExpanded] = useState(false);
   const tone = ORDER_TONE(order.status);
   const items = itemRows(order.items);
   const warehouse = nameOf(order.warehouse);
@@ -70,12 +72,14 @@ export default function OrderTaskCard({ order, highlighted }: { order: JourneyOr
         </div>
       )}
 
-      {order.attachments?.length > 0 && (
+      {order.attachments?.some((f) => f.url || f.note) && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold text-gray-400">پیوست‌ها</span>
-          {order.attachments.map((f) => (
-            <FileChip key={f.id} href={fileUrl(f)} label={f.note || "پیوست سفارش"} sub={[f.performed_by, faDate(f.created_at)].filter(Boolean).join(" · ")} />
-          ))}
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="text-[11px] font-bold text-indigo-500">اقدام‌ها و پیوست‌های سفارش {expanded ? '−' : '+'}</button>
+          {expanded && order.attachments.map((f) => f.url ? (
+            <FileChip key={f.id} href={fileUrl({ url: f.url })} label={f.note || "پیوست سفارش"} sub={[f.performed_by, faDate(f.created_at)].filter(Boolean).join(" · ")} />
+          ) : f.note ? (
+            <span key={f.id} className="break-words text-[11px] text-gray-600 dark:text-gray-300">{[f.note, f.performed_by, faDate(f.created_at)].filter(Boolean).join(" · ")}</span>
+          ) : null)}
         </div>
       )}
     </article>

@@ -33,10 +33,29 @@ export interface JourneyAttachment {
   created_at: string;
 }
 
+export type JourneyFileKind = "task_attachment" | "step_attachment" | "order_file" | "order_action_file";
+
+/** A visible attachment in the journey's flat files list, newest first. */
+export interface JourneyFile {
+  id: string;
+  kind: JourneyFileKind;
+  kind_display: string;
+  name: string;
+  url: string;
+  uploaded_by: string | null;
+  uploaded_at: string | null;
+  case_id: number;
+  case_title: string;
+  task_id: number | null;
+  task_title: string | null;
+  step_name: string | null;
+  order_task_id: number | null;
+}
+
 export interface JourneyOrderAttachment {
   id: number;
   note: string | null;
-  url: string;
+  url: string | null;
   performed_by: string | null;
   created_at: string;
 }
@@ -163,6 +182,7 @@ export interface JourneySummary {
   tasks_count: number;
   order_tasks_count: number;
   comments_count: number;
+  files_count: number;
   tasks_by_status: Record<string, number> | Array<{ status: string; count: number; status_display?: string }>;
 }
 
@@ -227,6 +247,7 @@ export interface CustomerJourney {
   scores: JourneyScores;
   /** از جدید به قدیم */
   cases: JourneyCase[];
+  files: JourneyFile[];
   comments: JourneyComment[];
   /** از قدیم به جدید */
   timeline: JourneyEvent[];
