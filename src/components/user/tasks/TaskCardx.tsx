@@ -1,7 +1,7 @@
 "use client";
 
 import TaskCreationFooter from "@/components/tasks/TaskCreationFooter";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useVisibleInterval } from "@/hooks/useVisibility";
 import { Building2, CalendarClock, FolderKanban, MessageSquareText, Paperclip, UserRound } from "lucide-react";
@@ -10,9 +10,10 @@ import type { Task, TaskStatus, TaskEmployeeRef } from "@/types/task";
 import type { Employee } from "@/types/employee";
 import { taskEmployeeNames } from "@/components/tasks/taskEmployeeNames";
 
+import TaskManageActions from "@/components/tasks/TaskManageActions";
 import TaskHistoryButton from "@/components/tasks/TaskHistoryButton";
 import AdminTaskNotesModal from "./TaskNotesModal";
-import TaskDeadlineModal, { type StepDeadline } from "@/components/tasks/TaskDeadlineModal";
+import TaskDeadlineModal, { fetchStepDeadline, type StepDeadline } from "@/components/tasks/TaskDeadlineModal";
 const AVATAR_GRADIENTS = [
     ["#6366f1", "#8b5cf6"],
     ["#3b82f6", "#6366f1"],
@@ -146,12 +147,14 @@ interface TaskCardProps {
     task: TaskWithStep;
     index?: number;
     employees?: Employee[];
+    onChanged?: () => void;
 }
 
 export default function TaskCard({
     task,
     index = 0,
     employees,
+    onChanged,
 }: TaskCardProps) {
     const reduced = useReducedMotion() ?? false;
     const { resolvedTheme } = useTheme();
@@ -180,6 +183,18 @@ export default function TaskCard({
     const urgency = isActiveTask ? getDeadlineUrgency(stepDeadline?.deadline) : null;
     const accent =
         urgency && urgency !== "normal" ? URGENCY_ACCENT[urgency] : null;
+
+    useEffect(() => {
+        if (!stepId) return;
+        let active = true;
+        setStepDeadline(null);
+        fetchStepDeadline(task.id, stepId)
+            .then((value) => active && setStepDeadline(value))
+            .catch(() => undefined);
+        return () => {
+            active = false;
+        };
+    }, [task.id, stepId]);
 
     useVisibleInterval(
         () => forceTick((t) => t + 1),
@@ -302,7 +317,16 @@ export default function TaskCard({
                         )}
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {isActiveTask && (
+                            <TaskManageActions
+                                task={task as unknown as Task}
+                                stepId={stepId}
+                                deadline={stepDeadline}
+                                onDeadline={setStepDeadline}
+                                onChanged={() => onChanged?.()}
+                            />
+                        )}
                         <TaskHistoryButton taskId={task.id} taskTitle={task.title} />
                         <button
                             type="button"

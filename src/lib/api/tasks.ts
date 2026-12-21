@@ -200,7 +200,7 @@ export const tasksApi = {
   
   transfer: async (
     id: number | string,
-    { department, note, files = [] }: TransferTaskPayload,
+    { department, note, files = [], started_at, deadline }: TransferTaskPayload,
   ): Promise<TransferTaskResponse> => {
     const form = new FormData();
     form.append("department", String(department));
@@ -209,6 +209,8 @@ export const tasksApi = {
     if (trimmed) form.append("note", trimmed);
 
     files.forEach((file) => form.append("files", file));
+    if (started_at) form.append("started_at", started_at);
+    if (deadline) form.append("deadline", deadline);
 
     const { data } = await axiosInstance.post<TransferTaskResponse>(
       apiRoutes.transferTask(Number(id)),

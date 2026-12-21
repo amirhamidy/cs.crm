@@ -316,6 +316,7 @@ export default function UserTaskCard({
             score: number;
             score_reason: string;
             next_assigned_employee: number[];
+            next_range: { started_at: string; deadline: string } | null;
         }
     ) {
         setSubmitting(true);
@@ -334,6 +335,10 @@ export default function UserTaskCard({
                 data.next_assigned_employee.forEach((id) => {
                     form.append("next_assigned_employee", String(id));
                 });
+                if (data.next_range) {
+                    form.append("next_started_at", data.next_range.started_at);
+                    form.append("next_deadline", data.next_range.deadline);
+                }
             }
 
             if (

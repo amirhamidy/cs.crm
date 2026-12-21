@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePermissions } from "@/hooks/usePermissions";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTheme } from "next-themes";
 import {
@@ -79,6 +80,7 @@ export default function CaseTasksModal({
     onTasksLoaded,
 }: CaseTasksModalProps) {
     const { resolvedTheme } = useTheme();
+    const { can } = usePermissions();
     const isDark = resolvedTheme === "dark";
 
     const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -477,40 +479,44 @@ export default function CaseTasksModal({
                                                             </>
                                                         ) : (
                                                             <>
-                                                                <button
-                                                                    type="button"
-                                                                    title="ویرایش وظیفه"
-                                                                    onClick={() => onEditTask(task)}
-                                                                    className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
-                                                                    style={{
-                                                                        background: "rgba(99,102,241,0.08)",
-                                                                        color: isDark ? "#a5b4fc" : "#6366f1",
-                                                                    }}
-                                                                >
-                                                                    <Pencil size={11} />
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    title="حذف وظیفه"
-                                                                    onClick={() => {
-                                                                        setDeleteError("");
-                                                                        setConfirmId(t.id);
-                                                                    }}
-                                                                    className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
-                                                                    style={{
-                                                                        background: "rgba(239,68,68,0.08)",
-                                                                        color: "#ef4444",
-                                                                    }}
-                                                                >
-                                                                    {isDeleting ? (
-                                                                        <Loader2
-                                                                            size={11}
-                                                                            className="animate-spin"
-                                                                        />
-                                                                    ) : (
-                                                                        <Trash2 size={11} />
-                                                                    )}
-                                                                </button>
+                                                                {t.can_manage && can("tasks", "edit") && (
+                                                                    <button
+                                                                        type="button"
+                                                                        title="ویرایش وظیفه"
+                                                                        onClick={() => onEditTask(task)}
+                                                                        className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
+                                                                        style={{
+                                                                            background: "rgba(99,102,241,0.08)",
+                                                                            color: isDark ? "#a5b4fc" : "#6366f1",
+                                                                        }}
+                                                                    >
+                                                                        <Pencil size={11} />
+                                                                    </button>
+                                                                )}
+                                                                {t.can_manage && can("tasks", "delete") && (
+                                                                    <button
+                                                                        type="button"
+                                                                        title="حذف وظیفه"
+                                                                        onClick={() => {
+                                                                            setDeleteError("");
+                                                                            setConfirmId(t.id);
+                                                                        }}
+                                                                        className="flex h-7 w-7 items-center justify-center rounded-xl transition-colors"
+                                                                        style={{
+                                                                            background: "rgba(239,68,68,0.08)",
+                                                                            color: "#ef4444",
+                                                                        }}
+                                                                    >
+                                                                        {isDeleting ? (
+                                                                            <Loader2
+                                                                                size={11}
+                                                                                className="animate-spin"
+                                                                            />
+                                                                        ) : (
+                                                                            <Trash2 size={11} />
+                                                                        )}
+                                                                    </button>
+                                                                )}
                                                             </>
                                                         )}
                                                     </div>

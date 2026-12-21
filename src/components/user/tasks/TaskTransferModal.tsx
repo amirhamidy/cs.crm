@@ -10,6 +10,7 @@ import type { LucideIcon } from "lucide-react";
 import { AlertTriangle, ArrowLeft, ArrowLeftRight, Building2, Check, FileText, Layers3, Paperclip, Search, Trash2, UserRound, X } from "lucide-react";
 import { ListSkeleton } from "@/components/ui/skeletons";
 import { departmentsApi, tasksApi, parseTransferError } from "@/lib/api";
+import SendDeadlineField, { type SendRange } from "@/components/tasks/SendDeadlineField";
 import type { DepartmentChoice } from "@/lib/api/departments";
 import AsyncSelect, { type AsyncOption } from "@/components/ui/AsyncSelect";
 import { toast } from "@/components/notifications/toast";
@@ -87,6 +88,7 @@ export default function TaskTransferModal({
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [note, setNote] = useState("");
     const [files, setFiles] = useState<File[]>([]);
+    const [range, setRange] = useState<SendRange | null>(null);
     const [confirming, setConfirming] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -98,6 +100,7 @@ export default function TaskTransferModal({
         setSelectedId(null);
         setNote("");
         setFiles([]);
+        setRange(null);
         setConfirming(false);
         setSubmitting(false);
         setError("");
@@ -249,6 +252,7 @@ export default function TaskTransferModal({
                 department: selected.id,
                 note,
                 files,
+                ...(range ?? {}),
             });
 
             toast.success("تسک منتقل شد", {
@@ -468,6 +472,7 @@ export default function TaskTransferModal({
 
                                     
                                     <div className="mt-4">
+                                        <SendDeadlineField value={range} onChange={setRange} disabled={submitting} />
                                         <div className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold text-gray-600 dark:text-gray-300">
                                             <FileText size={13} />
                                             توضیح

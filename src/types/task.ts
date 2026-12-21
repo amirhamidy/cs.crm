@@ -52,6 +52,9 @@ export interface TaskItem {
   status?: TaskStatus | string;
   comments?: TaskComment[];
   comments_count?: number;
+  created_by?: number;
+  /** از بک‌اند: ادمین، یا سازنده‌ای که خودش هنوز مسئول تسک است */
+  can_manage?: boolean;
 }
 
 export type Task = TaskItem;
@@ -79,6 +82,8 @@ export type UpdateTaskPayload = Partial<CreateTaskPayload>;
 
 
 export interface TransferTaskPayload {
+  started_at?: string;
+  deadline?: string;
   
   department: number;
   

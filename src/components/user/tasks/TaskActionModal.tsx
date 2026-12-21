@@ -12,6 +12,7 @@ import { ListSkeleton } from "@/components/ui/skeletons";
 import axiosInstance from "@/lib/axiosInstance";
 
 import { BusyContent } from "@/components/ui/Button";
+import SendDeadlineField, { type SendRange } from "@/components/tasks/SendDeadlineField";
 interface Employee {
     id: number;
     name: string;
@@ -32,6 +33,7 @@ interface Props {
         score: number;
         score_reason: string;
         next_assigned_employee: number[];
+        next_range: SendRange | null;
     }) => Promise<void>;
     submitting: boolean;
     hideReview?: boolean;
@@ -55,6 +57,7 @@ export default function TaskActionModal({
     const [reason, setReason] = useState("");
     const [score, setScore] = useState(0);
     const [files, setFiles] = useState<File[]>([]);
+    const [range, setRange] = useState<SendRange | null>(null);
     const [error, setError] = useState("");
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
@@ -74,6 +77,7 @@ export default function TaskActionModal({
             setReason("");
             setScore(0);
             setFiles([]);
+            setRange(null);
             setError("");
             setSelectedEmployees([]);
         }
@@ -172,6 +176,7 @@ export default function TaskActionModal({
             next_assigned_employee: needsNextAssignee
                 ? selectedEmployees
                 : [],
+            next_range: needsNextAssignee ? range : null,
         });
     }
 
@@ -282,6 +287,10 @@ export default function TaskActionModal({
                                         </div>
                                     )}
                                 </div>
+                            )}
+
+                            {needsNextAssignee && (
+                                <SendDeadlineField value={range} onChange={setRange} disabled={submitting} />
                             )}
 
                             <div>

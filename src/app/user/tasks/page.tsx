@@ -129,6 +129,7 @@ export default function UserTasksPage() {
     }, [showCreate]);
 
     const refreshTasks = useCallback(() => {
+        tasksApi.invalidate();
         list.refetch();
     }, [list.refetch]);
 
@@ -188,7 +189,7 @@ export default function UserTasksPage() {
             ) : (
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
                     {tasks.map((task) => (
-                        <TaskCard key={task.id} task={task} employees={employees} />
+                        <TaskCard key={task.id} task={task} employees={employees} onChanged={refreshTasks} />
                     ))}
                 </div>
             )}
