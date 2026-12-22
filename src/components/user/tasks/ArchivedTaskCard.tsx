@@ -264,7 +264,7 @@ export default function ArchivedTaskCard({ task, onReopened, admin = false }: Pr
                     </span>
                 </div>
 
-                <h3 className="text-[14px] font-extrabold leading-6 text-gray-900 dark:text-white">
+                <h3 className="break-words [overflow-wrap:anywhere] text-[14px] font-extrabold leading-7 text-gray-900 dark:text-white">
                     {task.title || "تسک بدون عنوان"}
                 </h3>
 
@@ -420,7 +420,7 @@ export default function ArchivedTaskCard({ task, onReopened, admin = false }: Pr
                         </div>
 
                         <div className="mt-3 rounded-2xl bg-gray-50 px-3 py-2.5 dark:bg-white/[0.035]">
-                            <p className="line-clamp-2 text-[10.5px] font-bold leading-5 text-gray-600 dark:text-gray-300">
+                            <p className="break-words [overflow-wrap:anywhere] text-[10.5px] font-bold leading-6 text-gray-600 dark:text-gray-300">
                                 {task.title}
                             </p>
                         </div>

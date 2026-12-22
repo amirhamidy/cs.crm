@@ -106,14 +106,42 @@ interface Props {
 type Full = Record<string, any>;
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 
+function archivedAttachmentUrl(value?: string | null): string {
+    if (!value) return "";
+    const path = value.trim();
+    if (/^https?:\/\//i.test(path) || path.startsWith("/")) {
+        return resolveMediaUrl(path);
+    }
+
+    // در خروجی آرشیو، مقدار file ممکن است فقط مسیر upload_to باشد و
+    // پیشوند MEDIA_URL در آن وجود نداشته باشد.
+    return resolveMediaUrl(`/media/${path.replace(/^\/+/, "")}`);
+}
+
 export default function ArchivedTaskDetailModal({ task: summary, onClose }: Props) {
     const [full, setFull] = useState<Full | null>(null);
+    const [detailsLoading, setDetailsLoading] = useState(true);
+    const [detailsError, setDetailsError] = useState<string | null>(null);
+
     useEffect(() => {
         let alive = true;
+        setDetailsLoading(true);
+        setDetailsError(null);
+
         axiosInstance
             .get(`/tasks/api/v1/task_archive/${summary.id}/`)
-            .then((r) => alive && setFull(r.data))
-            .catch(() => {});
+            .then((r) => {
+                if (!alive) return;
+                setFull(r.data);
+            })
+            .catch(() => {
+                if (!alive) return;
+                setDetailsError("دریافت جزئیات کامل تسک و پیوست‌ها انجام نشد.");
+            })
+            .finally(() => {
+                if (alive) setDetailsLoading(false);
+            });
+
         return () => {
             alive = false;
         };
@@ -212,8 +240,25 @@ export default function ArchivedTaskDetailModal({ task: summary, onClose }: Prop
                     <Field icon={Hash} label="شناسه آرشیو" value={`#${task.id}`} />
                 </div>
 
+                {detailsLoading && !full ? (
+                    <div className="mt-4 rounded-2xl bg-gray-50 px-3 py-3 text-[10.5px] font-semibold text-gray-400 dark:bg-white/[0.035]">
+                        در حال دریافت توضیحات، تاریخچه و پیوست‌ها...
+                    </div>
+                ) : null}
+
+                {detailsError ? (
+                    <p className="mt-4 rounded-2xl bg-rose-500/10 px-3 py-2.5 text-[10.5px] font-bold leading-6 text-rose-500">
+                        {detailsError}
+                    </p>
+                ) : null}
+
                 {task.description ? (
-                    <p className="mt-4 whitespace-pre-line rounded-2xl bg-gray-50 px-3 py-2.5 text-[11px] font-semibold leading-6 text-gray-600 dark:bg-white/[0.035] dark:text-gray-300">{task.description}</p>
+                    <div className="mt-4 rounded-2xl bg-gray-50 px-3 py-3 dark:bg-white/[0.035]">
+                        <p className="mb-1.5 text-[9.5px] font-extrabold text-gray-400">توضیحات وظیفه</p>
+                        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[11px] font-semibold leading-7 text-gray-600 dark:text-gray-300">
+                            {task.description}
+                        </p>
+                    </div>
                 ) : null}
 
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -258,7 +303,7 @@ export default function ArchivedTaskDetailModal({ task: summary, onClose }: Prop
                                         <span>{l.step_name} · {l.action_display || l.action}</span>
                                         <span className="text-[9.5px] font-bold text-gray-400">{fmtDateTime(l.created_at)}</span>
                                     </div>
-                                    {l.note ? <p className="mt-1 whitespace-pre-line text-[10.5px] font-semibold leading-5 text-gray-500 dark:text-gray-400">{l.note}</p> : null}
+                                    {l.note ? <p className="mt-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[10.5px] font-semibold leading-6 text-gray-500 dark:text-gray-400">{l.note}</p> : null}
                                     {arr(l.employees).length > 0 && <p className="mt-1 text-[9.5px] font-bold text-indigo-500">{arr(l.employees).map((e: any) => e.full_name || e.username).join("، ")}</p>}
                                 </div>
                             ))}
@@ -271,10 +316,18 @@ export default function ArchivedTaskDetailModal({ task: summary, onClose }: Prop
                         <p className="mb-2 text-[10.5px] font-extrabold text-gray-500 dark:text-gray-400">پیوست‌ها</p>
                         <div className="space-y-1.5">
                             {files.map((f: any, i: number) => (
-                                <a key={f.id ?? i} href={resolveMediaUrl(f.file || f.url)} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl bg-gray-50 px-3 py-2 text-[10.5px] font-bold text-gray-600 hover:text-indigo-500 dark:bg-white/[0.035] dark:text-gray-300">
-                                    <FileText size={12} className="shrink-0" />
-                                    <span className="min-w-0 flex-1 truncate">{f.original_file_name || f.file_name || "فایل"}</span>
-                                    {f.uploaded_by_username ? <span className="text-[9px] text-gray-400">{f.uploaded_by_username}</span> : null}
+                                <a
+                                    key={f.id ?? i}
+                                    href={archivedAttachmentUrl(f.file || f.url)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex min-w-0 items-start gap-2 rounded-xl bg-gray-50 px-3 py-2.5 text-[10.5px] font-bold text-gray-600 transition-colors hover:bg-indigo-500/[0.06] hover:text-indigo-500 dark:bg-white/[0.035] dark:text-gray-300 dark:hover:bg-indigo-500/[0.08]"
+                                >
+                                    <FileText size={13} className="mt-0.5 shrink-0" />
+                                    <span className="min-w-0 flex-1 break-all [overflow-wrap:anywhere] leading-5">
+                                        {f.original_file_name || f.file_name || "مشاهده فایل پیوست"}
+                                    </span>
+                                    {f.uploaded_by_username ? <span className="shrink-0 text-[9px] text-gray-400">{f.uploaded_by_username}</span> : null}
                                 </a>
                             ))}
                         </div>
