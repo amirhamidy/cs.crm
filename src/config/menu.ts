@@ -78,6 +78,7 @@ export const adminMenuItems: MenuItem[] = [
   { icon: ShieldCheck, label: "کنترل کیفی", href: "/admin/qualityControl" },
   { icon: FileText, label: "صورت جلسه", href: "/admin/minutes/" },
   { icon: FileSignature, label: "قراردادها", href: "/admin/contracts" },
+  { icon: Users, label: "منابع انسانی", href: "/admin/human-resources" },
   { icon: Lock, label: "دسترسی‌ها", href: "/admin/roles" },
   { icon: BarChart3, label: "آمار و عملکرد", href: "/admin/performance" },
 ];
