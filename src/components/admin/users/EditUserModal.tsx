@@ -4,6 +4,12 @@ import { useState, useEffect, InputHTMLAttributes, forwardRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader, User } from "lucide-react";
 import { accountsApi } from "@/lib/api";
+import {
+    FULL_NAME_ERROR,
+    FULL_NAME_HINT,
+    isCompleteName,
+    normalizeFullName,
+} from "@/lib/fullName";
 import type { ApiEmployee, ApiUser } from "@/types/users";
 
 interface EditUserModalProps {
@@ -132,13 +138,17 @@ export default function EditUserModal({
             setError("نام و نام خانوادگی الزامی است");
             return;
         }
+        if (!isCompleteName(fullName)) {
+            setError(FULL_NAME_ERROR);
+            return;
+        }
 
         setLoading(true);
         setError("");
 
         try {
             const employeePayload: Record<string, unknown> = {
-                full_name: fullName.trim(),
+                full_name: normalizeFullName(fullName),
             };
             if ("user" in employee && employee.user !== undefined) {
                 employeePayload.user = employee.user;
@@ -163,7 +173,7 @@ export default function EditUserModal({
             onUpdated({
                 ...employee,
                 ...updatedData,
-                full_name: updatedData?.full_name ?? fullName.trim(),
+                full_name: updatedData?.full_name ?? normalizeFullName(fullName),
             });
             onClose();
         } catch (err) {
@@ -218,17 +228,22 @@ export default function EditUserModal({
                         </div>
 
                         <form onSubmit={handleSubmit} autoComplete="off" className="flex flex-col gap-6">
-                            <FloatingInput
-                                label="نام و نام خانوادگی"
-                                id="edit_full_name"
-                                type="text"
-                                value={fullName}
-                                onChange={(e) => {
-                                    setFullName(e.target.value);
-                                    setError("");
-                                }}
-                                dir="rtl"
-                            />
+                            <div>
+                                <FloatingInput
+                                    label="نام و نام خانوادگی"
+                                    id="edit_full_name"
+                                    type="text"
+                                    value={fullName}
+                                    onChange={(e) => {
+                                        setFullName(e.target.value);
+                                        setError("");
+                                    }}
+                                    dir="rtl"
+                                />
+                                <p className="mt-1 px-2 text-[10.5px] text-gray-400">
+                                    {FULL_NAME_HINT}
+                                </p>
+                            </div>
 
                             <FloatingInput
                                 label="شماره موبایل"

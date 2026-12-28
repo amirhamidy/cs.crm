@@ -15,6 +15,7 @@ import {
   Status,
   useScoreData,
 } from "./shared";
+import ScoreBar from "./ScoreBar";
 
 function normalize(text: string) {
   return text
@@ -157,6 +158,9 @@ function Report() {
                       {fa(row.score)}
                     </strong>{" "}
                     امتیاز
+                  </span>
+                  <span className="mt-4 block">
+                    <ScoreBar score={row.score} />
                   </span>
                   <span className="my-4 grid grid-cols-2 gap-2 font-bold">
                     <span className="flex justify-between rounded-xl bg-emerald-500/10 p-2.5 text-emerald-600 dark:text-emerald-400">

@@ -55,11 +55,7 @@ interface UserCardProps {
     score?: number | null;
     onDelete: (id: number) => void;
     onUpdated: (employee: ApiEmployee) => void;
-    onScoreChanged?: (
-        employeeId: number,
-        action: "add" | "deduct",
-        amount: number
-    ) => void;
+    onScoreChanged?: (employeeId: number) => void;
 }
 
 type Placement = "left" | "right";
@@ -1321,9 +1317,7 @@ function UserCard({
                         employeeName={employee.full_name || employee.username}
                         currentScore={score}
                         onClose={() => setShowAdjust(false)}
-                        onSuccess={(action, amount) =>
-                            onScoreChanged?.(employee.id, action, amount)
-                        }
+                        onChanged={() => onScoreChanged?.(employee.id)}
                     />
                 )}
             </AnimatePresence>

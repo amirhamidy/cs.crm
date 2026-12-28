@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
 import { Award, Loader2, Plus, Minus, RefreshCw, Users } from "lucide-react";
-import axiosInstance from "@/lib/axiosInstance";
 import { listAll } from "@/lib/api";
+import { scoreApi } from "@/lib/api/score";
+import ScoreBar from "@/components/scores/ScoreBar";
 import { useAuthStore } from "@/store/authStore";
 import AdjustScoreModal from "@/components/admin/users/AdjustScoreModal";
 
@@ -18,7 +19,6 @@ type Assignment = {
   department_name?: string;
   is_manager?: boolean;
 };
-type Score = { score?: number; total_score?: number };
 type Action = "add" | "deduct";
 
 export default function DepartmentScoreManager() {
@@ -76,15 +76,11 @@ export default function DepartmentScoreManager() {
         assignmentList.filter((item) => item.is_manager && Number(item.employee) === Number(current?.id)).map((item) => Number(item.department)),
       );
       const targetIds = [...new Set(assignmentList.filter((item) => managerDepartmentIds.has(Number(item.department)) && Number(item.employee) !== Number(current?.id)).map((item) => Number(item.employee)))];
-      const results = await Promise.allSettled(targetIds.map((id) => axiosInstance.get<Score>(`/score/api/v1/employees/${id}/`)));
-      const next: Record<number, number> = {};
-      results.forEach((result, index) => {
-        if (result.status !== "fulfilled") return;
-        const data = result.value.data;
-        const value = typeof data.score === "number" ? data.score : data.total_score;
-        if (typeof value === "number") next[targetIds[index]] = value;
-      });
-      setScores(next);
+      // گزارش مدیر فقط برای مدیر دپارتمان در دسترس است و با یک درخواست همه‌ی امتیازها را می‌دهد
+      if (!targetIds.length) return;
+      const now = new Date();
+      const report = await scoreApi.report(now.getUTCFullYear(), now.getUTCMonth() + 1, undefined);
+      setScores(Object.fromEntries(report.map((row) => [row.employee, row.score])));
     } catch {
       setError("دریافت اطلاعات دپارتمان و امتیازها انجام نشد.");
     } finally {
@@ -97,7 +93,7 @@ export default function DepartmentScoreManager() {
     void load();
   }, [load]);
 
-  const handleSuccess = useCallback(() => {
+  const handleChanged = useCallback(() => {
     // Only the server has the uncapped monthly totals behind a zero score.
     void load(true);
   }, [load]);
@@ -141,6 +137,7 @@ export default function DepartmentScoreManager() {
                     <p className="text-[10px] text-slate-500">امتیاز</p>
                   </div>
                 </div>
+                {score !== undefined && <div className="mt-3"><ScoreBar score={score} /></div>}
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <button onClick={() => { setSelectedAction("add"); setSelected(employee); }} className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-xs font-extrabold text-emerald-600 transition hover:bg-emerald-500/15"><Plus size={15} /> افزایش امتیاز</button>
                   <button onClick={() => { setSelectedAction("deduct"); setSelected(employee); }} className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-500/10 px-3 py-2.5 text-xs font-extrabold text-rose-600 transition hover:bg-rose-500/15"><Minus size={15} /> کسر امتیاز</button>
@@ -151,7 +148,7 @@ export default function DepartmentScoreManager() {
         </div>
       )}
       <AnimatePresence>
-        {selected && <AdjustScoreModal isOpen employeeId={selected.id} employeeName={selected.full_name || selected.username} currentScore={scores[selected.id]} initialAction={selectedAction} onClose={() => setSelected(null)} onSuccess={handleSuccess} />}
+        {selected && <AdjustScoreModal isOpen employeeId={selected.id} employeeName={selected.full_name || selected.username} currentScore={scores[selected.id]} initialAction={selectedAction} onClose={() => setSelected(null)} onChanged={handleChanged} />}
       </AnimatePresence>
     </section>
   );

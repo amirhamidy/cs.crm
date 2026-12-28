@@ -16,6 +16,39 @@ export const fa = (value: number) =>
     maximumFractionDigits: 1,
   });
 
+// زمان‌های سرور UTC هستند و به وقت تهران و تقویم شمسی نمایش داده می‌شوند
+const dateTime = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Tehran",
+});
+export const formatDateTime = (iso: string) => {
+  const value = new Date(iso);
+  return Number.isNaN(value.getTime()) ? "—" : dateTime.format(value);
+};
+
+export function SignedAmount({
+  action,
+  amount,
+}: {
+  action: "add" | "deduct";
+  amount: number;
+}) {
+  const add = action === "add";
+  return (
+    <b
+      dir="ltr"
+      className={`inline-block ${add ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
+    >
+      {add ? "+" : "−"}
+      {fa(amount)}
+    </b>
+  );
+}
+
 export function PeriodFilter({
   year,
   month,

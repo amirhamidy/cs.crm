@@ -138,6 +138,11 @@ export const userMenuItems: MenuItem[] = [
     href: "/user/dashboard",
   },
   {
+    icon: Award,
+    label: "امتیاز من",
+    href: "/user/my-score",
+  },
+  {
     icon: FolderKanban,
     label: "پرونده‌ها",
     href: "/user/cases",

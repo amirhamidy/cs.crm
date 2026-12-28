@@ -63,4 +63,5 @@ export const routePermissions: Record<string, string | string[]> = {
   "/user/dashboard": [],
   "/user/calendar": [],
   "/user/profile": [],
+  "/user/my-score": [],
 };

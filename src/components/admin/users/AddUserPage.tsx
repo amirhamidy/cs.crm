@@ -19,6 +19,12 @@ import {
     X,
 } from "lucide-react";
 import { accountsApi } from "@/lib/api";
+import {
+    FULL_NAME_ERROR,
+    FULL_NAME_HINT,
+    isCompleteName,
+    normalizeFullName,
+} from "@/lib/fullName";
 import { parseApiErrors, type FieldErrors } from "@/lib/parseApiErrors";
 
 type Step1Form = {
@@ -311,6 +317,8 @@ export default function AddUserModal({ onClose, onSuccess, onNotify }: Props) {
 
         if (!step2.full_name.trim()) {
             nextErrors.full_name = "نام کامل الزامی است";
+        } else if (!isCompleteName(step2.full_name)) {
+            nextErrors.full_name = FULL_NAME_ERROR;
         }
 
         setErrors2(nextErrors);
@@ -454,7 +462,7 @@ export default function AddUserModal({ onClose, onSuccess, onNotify }: Props) {
 
             await accountsApi.employees.create({
                 user: userId,
-                full_name: step2.full_name.trim(),
+                full_name: normalizeFullName(step2.full_name),
             });
 
             resetAll();
@@ -840,6 +848,9 @@ export default function AddUserModal({ onClose, onSuccess, onNotify }: Props) {
                                             }}
                                         />
 
+                                        <p className="mt-1 px-2 text-[10.5px] text-gray-400">
+                                            {FULL_NAME_HINT}
+                                        </p>
                                         {(errors2.full_name || apiError.full_name) && (
                                             <p className="mt-1 text-[11px] font-semibold text-red-500">
                                                 {errors2.full_name ?? apiError.full_name}

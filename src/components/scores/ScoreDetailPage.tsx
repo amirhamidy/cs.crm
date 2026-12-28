@@ -59,9 +59,12 @@ function EmployeePage({ id, base }: { id: number; base: string }) {
       <Status state={report}>
         {employee ? (
           <ScoreDetail
-            employee={employee}
+            id={id}
+            name={employee.employee_name}
+            initialYear={year}
             initialMonth={month}
             backHref={backHref}
+            canAdjust
           />
         ) : (
           <p>کارمند در فهرست کارکنان فعال پیدا نشد.</p>

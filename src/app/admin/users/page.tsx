@@ -168,14 +168,8 @@ export default function UsersPage() {
             const next = new Map<number, number>();
             results.forEach((result, idx) => {
                 if (result.status !== "fulfilled") return;
-                const data = result.value;
-                const value =
-                    typeof data?.score === "number"
-                        ? data.score
-                        : typeof data?.total_score === "number"
-                            ? data.total_score
-                            : null;
-                if (value !== null) next.set(targets[idx].id, value);
+                const value = result.value?.score;
+                if (typeof value === "number") next.set(targets[idx].id, value);
             });
             setScoreMap(next);
         });
@@ -219,6 +213,20 @@ export default function UsersPage() {
 
     const handleUpdated = useCallback((updatedEmployee: ApiEmployee) => {
         setOverrides((prev) => new Map(prev).set(updatedEmployee.id, updatedEmployee));
+    }, []);
+
+    const handleScoreChanged = useCallback(async (id: number) => {
+        try {
+            const data = await scoreApi.employee(id);
+            setScoreMap((prev) => new Map(prev).set(id, data.score));
+        } catch {
+            // مقدار قدیمی نشان داده نشود
+            setScoreMap((prev) => {
+                const next = new Map(prev);
+                next.delete(id);
+                return next;
+            });
+        }
     }, []);
 
     const handleNoop = useCallback(() => undefined, []);
@@ -350,6 +358,7 @@ export default function UsersPage() {
                                 score={scoreMap.get(employee.id) ?? null}
                                 onDelete={handleDelete}
                                 onUpdated={handleUpdated}
+                                onScoreChanged={handleScoreChanged}
                             />
                         ))}
                         {adminEmployees.map((adminEmployee, index) => (

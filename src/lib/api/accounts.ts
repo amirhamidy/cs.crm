@@ -116,12 +116,17 @@ const employeeByUsername = (username: string) =>
   cached(
     `${KEY}employees:username:${username}`,
     async () => {
-      const page = await listEmployees({
-        page: 1,
-        page_size: 50,
-        search: username,
-      });
-      return page.results.find((e) => e.username === username) ?? null;
+      // جستجو ممکن است نام‌های مشابه زیادی برگرداند؛ تا پیدا شدن تطابق دقیق ادامه می‌دهیم
+      for (let page = 1; ; page += 1) {
+        const data = await listEmployees({
+          page,
+          page_size: 100,
+          search: username,
+        });
+        const match = data.results.find((e) => e.username === username);
+        if (match) return match;
+        if (!data.next || data.results.length === 0) return null;
+      }
     },
     TTL,
   );

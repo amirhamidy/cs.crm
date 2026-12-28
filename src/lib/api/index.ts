@@ -26,7 +26,15 @@ export type {
   UserPayload,
 } from "./accounts";
 export { scoreApi } from "./score";
-export type { EmployeeScore, AdjustScorePayload } from "./score";
+export type {
+  ScoreAction,
+  AdjustScorePayload,
+  AdjustScoreResult,
+  CurrentScore,
+  MonthlyScore,
+  ScoreChange,
+  HistoryParams,
+} from "./score";
 export { internalTasksApi } from "./internalTasks";
 export type {
   InternalTaskSummary,
