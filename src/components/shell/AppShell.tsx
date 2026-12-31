@@ -5,6 +5,7 @@ import Topbar from "@/components/topbar/Topbar";
 import PermissionsInitializer from "@/components/access/PermissionsInitializer";
 import { useSidebarIsOpen } from "@/store/mobileSidebarStore";
 import { cn } from "@/lib/utils";
+import PushPrompt from "@/components/push/PushPrompt";
 
 export default function AppShell({
     children,
@@ -25,7 +26,10 @@ export default function AppShell({
                     isOpen ? "md:mr-64" : "md:mr-0",
                 )}
             >
-                <div className="mx-auto max-w-[1600px] p-6">{children}</div>
+                <div className="mx-auto max-w-[1600px] p-6">
+                    <PushPrompt />
+                    {children}
+                </div>
             </main>
         </div>
     );

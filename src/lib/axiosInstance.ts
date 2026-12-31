@@ -103,6 +103,16 @@ axiosInstance.interceptors.response.use(
     }
 
     if (!token) {
+      // The refresh token is no longer valid, so the server-side DELETE may
+      // be unauthorized. Still unsubscribe locally before clearing credentials
+      // to prevent this browser from receiving the previous account's pushes.
+      try {
+        const { disablePush } = await import("@/lib/push");
+        await disablePush({ removeFromServer: false });
+      } catch {
+        // Authentication cleanup must continue even if the browser API fails.
+      }
+
       clearSession();
       redirectToLogin();
       return Promise.reject(error);
