@@ -19,6 +19,7 @@ import {
   CreativeCommonsIcon,
   Lock,
   FileText,
+  BrainCircuit,
 } from "lucide-react";
 import { FileSignature } from "lucide-react";
 import { LucideIcon } from "lucide-react";
@@ -81,6 +82,7 @@ export const adminMenuItems: MenuItem[] = [
   { icon: Users, label: "منابع انسانی", href: "/admin/human-resources" },
   { icon: Lock, label: "دسترسی‌ها", href: "/admin/roles" },
   { icon: BarChart3, label: "آمار و عملکرد", href: "/admin/performance" },
+  { icon: BrainCircuit, label: "تحلیل هوش مصنوعی", href: "/admin/ai-analysis" },
 ];
 
 export const userMenuItems: MenuItem[] = [
